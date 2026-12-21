@@ -6,7 +6,7 @@ Questions that aren't about LangChain, for building and testing the app. Task 8L
 
 ### Topic One
 
-Q: What color is a clear daytime sky?
+Q: What color is the sky on a clear day?
 W: Green
 A: Blue
 W: Red
