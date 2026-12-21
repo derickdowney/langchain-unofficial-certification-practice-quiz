@@ -13,8 +13,16 @@ dist/
 .env.*
 !.env.example
 
+# Terraform: downloaded providers, saved plans, and state, which lives in S3 and can hold
+# sensitive values. .terraform.lock.hcl is committed.
+.terraform/
+*.tfplan
+*.tfstate
+*.tfstate.*
+
 # macOS
 .DS_Store
 
 # personal
 .personal-notes.md
+.personal-review.md

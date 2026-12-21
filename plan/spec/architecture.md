@@ -90,6 +90,7 @@ What this means for the app:
 - **Rolling back** means pointing Lambda at the previous version of the app, which is kept.
 - **Costs stay bounded:** the AWS account is a project in the AWS projects console, with a **spend limit of $20 a month** (the lowest it allows). It emails at 50%, 75% and 90%, and texts at 90%. At the limit the project **pauses**: its resources stop, so the site goes down, but the data is kept. Raising the limit resumes it, and some resources may then need starting by hand. **After 90 days paused, AWS deletes the project and everything in it.** API Gateway also limits how many requests it accepts, so a flood of requests can't use up the limit quickly.
 - **Region:** the project's account allows only `us-east-2` (Ohio). In other regions, a service control policy set by AWS refuses Lambda, Parameter Store, ECR, API Gateway and the rest. Global services such as IAM and Route 53 work as usual.
+- **Certificates:** ACM refuses the project's own sign-in (`AccountFullAccessRole`, as `aws login` gives it) with "Caller is not authorized to perform action in KMS", but works for an ordinary IAM role. So Terraform runs as `langchain-quiz-terraform`, a role with administrator rights that only that sign-in may switch to ([infra/README.md](../../infra/README.md)). Found in 4L, in December 2026. The console's sign-in wasn't tried.
 
 The same image also runs outside Lambda, so the app isn't tied to it. [ecs-fargate.md](ecs-fargate.md) describes a bigger AWS setup as a possible future step.
 

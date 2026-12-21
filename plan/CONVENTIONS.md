@@ -68,6 +68,9 @@ The Makefile must work with GNU Make 3.81, the version macOS ships. Each recipe 
 | `make check-backend` / `make check-frontend` / `make check-content` | One part of `make check` each. In CI, the backend and frontend run as separate jobs, and the content check is a step in the backend job |
 | `make image` | Build the production image, `langchain-quiz:latest` |
 | `make run-image` | Run that image on http://localhost:8080 with the development database. Like the dev servers, start it in the background. Stop it with `docker stop langchain-quiz-image` |
+| `make infra-init` | Connect Terraform in `infra/` to its state in S3. Run it once per clone, after `aws login --profile langchain-quiz`, and with `args="-upgrade"` after raising a version in `infra/versions.tf`. [infra/README.md](../infra/README.md) explains the AWS setup |
+| `make infra-plan` | Show what Terraform would change in AWS, and save that plan as `infra/reviewed.tfplan`. Extra options go in `args`, e.g. `make infra-plan args="-destroy"` |
+| `make infra-apply` | Apply the saved plan, and nothing else. It changes real things that cost money: never run it without showing the owner the plan and getting a yes |
 | `make fmt` | Fix formatting and lint problems automatically where possible |
 
 `make check` needs Postgres running (`make db-up`), and it must pass before a task is done. A task that changes a page, or the API a page uses, must pass `make e2e` as well. If Docker isn't running, ask the owner to start Docker Desktop.

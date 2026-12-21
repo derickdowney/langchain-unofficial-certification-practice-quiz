@@ -1,4 +1,4 @@
-.PHONY: check check-backend check-content import-questions fmt db-up db-down db-reset migrate migration dev-backend check-frontend dev-frontend e2e image run-image
+.PHONY: check check-backend check-content import-questions fmt db-up db-down db-reset migrate migration dev-backend check-frontend dev-frontend e2e image run-image infra-init infra-plan infra-apply
 
 check: check-backend check-frontend check-content
 
@@ -73,3 +73,23 @@ run-image:
 		-e APP_ENV=development \
 		-e DATABASE_URL=postgresql+psycopg://quiz:quiz@host.docker.internal:5432/quiz \
 		langchain-quiz:latest
+
+# Terraform for the AWS setup (infra/README.md). Sign in first: aws login --profile langchain-quiz
+# Terraform then runs as the role langchain-quiz-terraform, which that sign-in switches to,
+# because ACM refuses the sign-in itself. The state bucket's name holds the account ID, worked
+# out here so that it stays out of git.
+AWS_PROFILE ?= langchain-quiz-terraform
+
+# After raising a version in infra/versions.tf: make infra-init args="-upgrade"
+infra-init:
+	cd infra && AWS_PROFILE=$(AWS_PROFILE) terraform init -backend-config="bucket=langchain-quiz-tfstate-$$(aws sts get-caller-identity --profile $(AWS_PROFILE) --query Account --output text)" $(args)
+
+# Saves the plan, so that infra-apply does exactly what you reviewed and nothing else.
+# Extra options go in args, e.g. make infra-plan args="-target=aws_ecr_repository.app"
+infra-plan:
+	cd infra && AWS_PROFILE=$(AWS_PROFILE) terraform plan -out=reviewed.tfplan $(args)
+
+# Applies the plan saved by infra-plan, without asking again: read the plan first.
+infra-apply:
+	cd infra && AWS_PROFILE=$(AWS_PROFILE) terraform apply reviewed.tfplan
+	rm -f infra/reviewed.tfplan
