@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router";
 import {
   percent,
   score,
+  scoreBySection,
   scoreByTopic,
   type AnsweredQuestion,
+  type SectionScore,
   type TopicScore,
 } from "@/features/review_results/logic";
 
@@ -12,9 +14,15 @@ interface ResultsSummaryProps {
   answered: readonly AnsweredQuestion[];
   /** Every topic's path, in course order. */
   topics: readonly string[][];
+  /** After an exam: also show the score of each exam section. */
+  exam: boolean;
 }
 
-export function ResultsSummary({ answered, topics }: ResultsSummaryProps) {
+export function ResultsSummary({
+  answered,
+  topics,
+  exam,
+}: ResultsSummaryProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const overall = score(answered);
   const topicScores = scoreByTopic(answered, topics);
@@ -32,6 +40,7 @@ export function ResultsSummary({ answered, topics }: ResultsSummaryProps) {
         Out of {overall.total} total questions, you got {overall.correct}{" "}
         correct and {overall.total - overall.correct} wrong.
       </p>
+      {exam && <SectionTable scores={scoreBySection(answered)} />}
       <h2>Score per Topic</h2>
       <TopicTable
         caption="Topics with Any Incorrect Answers"
@@ -45,6 +54,35 @@ export function ResultsSummary({ answered, topics }: ResultsSummaryProps) {
       />
       <Link to="/">Back to the start</Link>
     </div>
+  );
+}
+
+/** One table in the exam's order, which people know by heart, so not split like the topics. */
+function SectionTable({ scores }: { scores: readonly SectionScore[] }) {
+  const id = useId();
+  return (
+    <>
+      <h2 id={id}>Score per Section</h2>
+      <table className="sections" aria-labelledby={id}>
+        <tbody>
+          {scores.map((section) => (
+            <tr
+              key={section.name}
+              className={
+                section.correct === section.total
+                  ? "section-all-correct"
+                  : "section-missed"
+              }
+            >
+              <th scope="row">{section.name}</th>
+              <td>
+                {section.correct} of {section.total} ({percent(section)}%)
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 

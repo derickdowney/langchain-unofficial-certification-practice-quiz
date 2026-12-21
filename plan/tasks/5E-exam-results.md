@@ -44,4 +44,10 @@ The owner agreed to the first three:
 - The owner has looked at it, on a wide window and a narrow one. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. Rows of the section table have the class `section-all-correct` or `section-missed`, and the table is named by its heading "Score per Section". `QuestionList` is a `<section>` with one `<article class="reviewed-question">` per question, and its choices are `<ul class="review-choices">` with `<li class="choice ...">`. The choices have no number, because nothing is pressed here.
+- The heading's verdict ("Correct" or "Incorrect") is in a colored span, so "Question 3: Incorrect" stays one heading name.
+- "Back to the start" stays at the end of `ResultsSummary`, so after an exam it sits between the topics and the list.
+- `results` in `routes.tsx` is exported, so `app/routes.test.tsx` checks that an exam gets the sections and the list, and a practice quiz gets neither.
+- Checked in headless Chromium on the dev servers with the two wrong answers from *Done when*: Build 3 of 3 (100%), Test 1 of 2 (50%), Deploy 2 of 3 (66%), Monitor 2 of 2 (100%). The list had 10 questions, and 2 with the checkbox ticked (numbers 4 and 8 kept). Sam's picnic prompt keeps its bullets. At 320 px the page is exactly 320 px wide.
+- For 5G: `QuestionList` takes only `answered`, so the history can show it for both modes.
+- Found on this machine, not in the repo: the checkout moved into `main/`. `backend/.venv` still pointed at the old path (fixed with `uv sync --reinstall`), and the running Postgres container belongs to the Compose project `langchain-quiz`, so `make e2e` needed `COMPOSE_PROJECT_NAME=langchain-quiz`.

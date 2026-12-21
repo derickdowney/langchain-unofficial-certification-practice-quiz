@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { SetupRoute } from "@/app/SetupRoute";
+import { QuestionList } from "@/features/review_results/QuestionList";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
 import {
   answeredQuestions,
@@ -8,10 +9,17 @@ import {
 } from "@/features/take_quiz/logic";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
 
-// Until 5E, an exam ends with the same results as a practice quiz.
-const results = (quiz: Quiz) => (
-  <ResultsSummary answered={answeredQuestions(quiz)} topics={quiz.topics} />
-);
+// After an exam, also every question with its correct answer: a practice quiz has shown them.
+export const results = (quiz: Quiz) => {
+  const exam = quiz.mode === "exam";
+  const answered = answeredQuestions(quiz);
+  return (
+    <>
+      <ResultsSummary answered={answered} topics={quiz.topics} exam={exam} />
+      {exam && <QuestionList answered={answered} />}
+    </>
+  );
+};
 
 // One line per feature page.
 export const routes: RouteObject[] = [

@@ -2,17 +2,23 @@ import { expect, test } from "vitest";
 import {
   percent,
   score,
+  scoreBySection,
   scoreByTopic,
   type AnsweredQuestion,
 } from "@/features/review_results/logic";
+import type { ExamSection } from "@/shared/question_bank/bank";
 
-function answered(topic: string[], right: boolean): AnsweredQuestion {
+function answered(
+  topic: string[],
+  right: boolean,
+  section: ExamSection = "build",
+): AnsweredQuestion {
   return {
     question: {
       id: "q",
       revision_id: 1,
       type: "true_false",
-      section: "build",
+      section,
       topic,
       prompt: "True?",
       choices: [
@@ -63,4 +69,20 @@ test("topics with the same name in different courses stay apart", () => {
     { topic: ["A", "Module 1"], correct: 1, total: 1 },
     { topic: ["B", "Module 1"], correct: 0, total: 1 },
   ]);
+});
+
+test("sections are in the exam's order, without those that had no questions", () => {
+  const quiz = [
+    answered(["A"], true, "monitor"),
+    answered(["A"], false, "deploy"),
+    answered(["A"], true, "build"),
+    answered(["A"], true, "deploy"),
+    answered(["A"], true, "deploy"),
+  ];
+  expect(scoreBySection(quiz)).toEqual([
+    { name: "Build", correct: 1, total: 1 },
+    { name: "Deploy", correct: 2, total: 3 },
+    { name: "Monitor", correct: 1, total: 1 },
+  ]);
+  expect(scoreBySection([])).toEqual([]);
 });

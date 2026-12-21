@@ -4,16 +4,16 @@ let v:this_session=expand("<sfile>:p")
 doautoall SessionLoadPre
 silent only
 silent tabonly
-cd ~/projects/langchain-quiz
+cd ~/projects/langchain-quiz/main
 if expand('%') == '' && !&modified && line('$') <= 1 && getline(1) == ''
   let s:wipebuf = bufnr('%')
 endif
 let s:shortmess_save = &shortmess
 set shortmess+=aoO
 badd +1 content/questions/langchain-academy.md
-badd +1 term://~/projects/langchain-quiz//26005:/bin/bash
+badd +1 term://~/projects/langchain-quiz/main//26005:/bin/bash
 badd +0 ./
-badd +0 term://~/projects/langchain-quiz//13418:/bin/bash
+badd +0 term://~/projects/langchain-quiz/main//13418:/bin/bash
 argglobal
 %argdel
 $argadd ./
@@ -60,9 +60,9 @@ keepjumps 1
 normal! 0
 wincmd w
 argglobal
-if bufexists(fnamemodify("term://~/projects/langchain-quiz//26005:/bin/bash", ":p")) | buffer term://~/projects/langchain-quiz//26005:/bin/bash | else | edit term://~/projects/langchain-quiz//26005:/bin/bash | endif
+if bufexists(fnamemodify("term://~/projects/langchain-quiz/main//26005:/bin/bash", ":p")) | buffer term://~/projects/langchain-quiz/main//26005:/bin/bash | else | edit term://~/projects/langchain-quiz/main//26005:/bin/bash | endif
 if &buftype ==# 'terminal'
-  silent file term://~/projects/langchain-quiz//26005:/bin/bash
+  silent file term://~/projects/langchain-quiz/main//26005:/bin/bash
 endif
 balt content/questions/langchain-academy.md
 setlocal foldmethod=expr
@@ -81,9 +81,9 @@ keepjumps 5
 normal! 0
 wincmd w
 argglobal
-if bufexists(fnamemodify("term://~/projects/langchain-quiz//13418:/bin/bash", ":p")) | buffer term://~/projects/langchain-quiz//13418:/bin/bash | else | edit term://~/projects/langchain-quiz//13418:/bin/bash | endif
+if bufexists(fnamemodify("term://~/projects/langchain-quiz/main//13418:/bin/bash", ":p")) | buffer term://~/projects/langchain-quiz/main//13418:/bin/bash | else | edit term://~/projects/langchain-quiz/main//13418:/bin/bash | endif
 if &buftype ==# 'terminal'
-  silent file term://~/projects/langchain-quiz//13418:/bin/bash
+  silent file term://~/projects/langchain-quiz/main//13418:/bin/bash
 endif
 balt content/questions/langchain-academy.md
 setlocal foldmethod=expr

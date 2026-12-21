@@ -329,6 +329,74 @@ fieldset:disabled .choice {
   color: #a0111f;
 }
 
+/* The exam sections: one table, so each row has its own color. */
+.results .sections .section-all-correct {
+  color: #116329;
+}
+
+.results .sections .section-missed {
+  color: #a0111f;
+}
+
+/* Every question of an exam, with its correct answer (QuestionList). */
+
+.question-review h2 {
+  margin: 2rem 0 1rem;
+  font-size: 1.25rem;
+}
+
+.only-wrong {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.only-wrong input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.reviewed-question {
+  min-width: 0;
+  padding-top: 1rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid #767676;
+}
+
+.reviewed-question h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.reviewed-question .answer-right {
+  color: #116329;
+}
+
+.reviewed-question .answer-wrong {
+  color: #a0111f;
+}
+
+/* Its own class: a rule on .reviewed-question ul would also hit the lists inside prompts. */
+.review-choices {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+
+/* Nothing to click here. */
+.review-choices .choice {
+  cursor: auto;
+}
+
+/* No number before the text to line up with. */
+.review-choices .choice-marks {
+  padding-left: 0;
+}
+
 /* The setup screen (ConfigureQuizPage). */
 
 .quiz-setup fieldset {

@@ -2,6 +2,7 @@
 
 ## Not planned for now
 - A time limit for Exam Mode
+- A passing score, i.e. a "ready for the exam" mark, overall or for each exam section (the owner decided against it in task 5E)
 - A written explanation for each answer
 - A web screen for editing questions (content files are used instead)
 - Stopping users from looking up answers (see [bank-loading.md](bank-loading.md))
@@ -13,7 +14,6 @@
 
 ## Open questions
 - Whether LangChain is happy with the site's name, address and questions, and with optional donations (task 5L; see [disclaimer.md](disclaimer.md)).
-- Whether to show a passing score, i.e. a "ready for the exam" mark, overall or for each exam section.
 - Whether browser telemetry goes straight to Honeycomb or through an OpenTelemetry Collector.
 - Which Honeycomb plan to use, which sets how many SLOs and triggers there can be (task 7H; see [observability.md](observability.md)).
 - How end-to-end tests sign in without going through WorkOS's hosted sign-in page (task 6J).

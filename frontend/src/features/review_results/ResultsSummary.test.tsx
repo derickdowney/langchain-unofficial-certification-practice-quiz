@@ -3,14 +3,19 @@ import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
+import type { ExamSection } from "@/shared/question_bank/bank";
 
-function answered(topic: string[], selected: number[]): AnsweredQuestion {
+function answered(
+  topic: string[],
+  selected: number[],
+  section: ExamSection = "build",
+): AnsweredQuestion {
   return {
     question: {
       id: "q",
       revision_id: 1,
       type: "true_false",
-      section: "build",
+      section,
       topic,
       prompt: "True?",
       choices: [
@@ -37,6 +42,7 @@ function renderResults(...answers: [string, boolean][]) {
           answered(["Course", name], [right ? 0 : 1]),
         )}
         topics={TOPICS}
+        exam={false}
       />
     </MemoryRouter>,
   );
@@ -104,4 +110,47 @@ test.each([
 
   expect(screen.getByRole("table", { name: shown })).toBeInTheDocument();
   expect(screen.queryByText(left)).not.toBeInTheDocument();
+});
+
+test("after an exam, shows each section's score in the exam's order, before the topics", () => {
+  const sections: [ExamSection, boolean][] = [
+    ["test", true],
+    ["build", true],
+    ["deploy", false],
+    ["deploy", true],
+    ["deploy", true],
+  ];
+  render(
+    <MemoryRouter>
+      <ResultsSummary
+        answered={sections.map(([section, right]) =>
+          answered(["Course", "One"], [right ? 0 : 1], section),
+        )}
+        topics={TOPICS}
+        exam
+      />
+    </MemoryRouter>,
+  );
+
+  const table = screen.getByRole("table", { name: "Score per Section" });
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual(["Build1 of 1 (100%)", "Test1 of 1 (100%)", "Deploy2 of 3 (66%)"]);
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.className),
+  ).toEqual(["section-all-correct", "section-all-correct", "section-missed"]);
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["Score per Section", "Score per Topic"]);
+});
+
+test("after a practice quiz, shows no sections", () => {
+  renderResults(["One", true]);
+
+  expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("table")).toHaveLength(1);
 });

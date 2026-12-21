@@ -1,5 +1,5 @@
 import { isCorrect } from "@/shared/grading";
-import type { BankQuestion } from "@/shared/question_bank/bank";
+import { EXAM_SECTIONS, type BankQuestion } from "@/shared/question_bank/bank";
 
 export interface AnsweredQuestion {
   question: BankQuestion;
@@ -14,6 +14,11 @@ export interface Score {
 
 export interface TopicScore extends Score {
   topic: string[];
+}
+
+export interface SectionScore extends Score {
+  /** The section's name, e.g. "Build". */
+  name: string;
 }
 
 export function score(answered: readonly AnsweredQuestion[]): Score {
@@ -39,6 +44,16 @@ export function scoreByTopic(
       ...score(answered.filter((a) => samePath(a.question.topic, topic))),
     }))
     .filter(({ total }) => total > 0);
+}
+
+/** The score for each exam section that had a question, in the exam's order. */
+export function scoreBySection(
+  answered: readonly AnsweredQuestion[],
+): SectionScore[] {
+  return EXAM_SECTIONS.map(({ id, name }) => ({
+    name,
+    ...score(answered.filter((a) => a.question.section === id)),
+  })).filter(({ total }) => total > 0);
 }
 
 /** Compares whole paths, because names such as "Module 1" appear in several courses. */
