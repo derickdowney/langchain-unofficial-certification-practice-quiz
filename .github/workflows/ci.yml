@@ -133,7 +133,9 @@ jobs:
           enable-cache: true
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          # A secret, not a variable: GitHub prints an action's inputs before it starts, so only a
+          # secret's masking hides the account number in this address.
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
           aws-region: us-east-2
           mask-aws-account-id: true
 
@@ -186,10 +188,11 @@ jobs:
           sbom: false
           push: true
           tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
-          # The browser's key is write-only and ends up in the public JavaScript anyway.
+          # The browser's key is write-only and ends up in the public JavaScript anyway. It's a
+          # secret only so that the logs mask it.
           build-args: |
             APP_VERSION=${{ github.sha }}
-            VITE_HONEYCOMB_API_KEY=${{ vars.VITE_HONEYCOMB_API_KEY }}
+            VITE_HONEYCOMB_API_KEY=${{ secrets.VITE_HONEYCOMB_API_KEY }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
