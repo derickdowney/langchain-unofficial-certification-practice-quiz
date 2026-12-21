@@ -1,13 +1,19 @@
-import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
-import type { PracticeSettings } from "@/shared/quiz_settings";
+import {
+  EXAM_SECTIONS,
+  type BankQuestion,
+  type QuestionBank,
+} from "@/shared/question_bank/bank";
+import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
 
 /**
  * What starting a quiz needs. `take_quiz` declares the same type: slices don't import each
  * other, and TypeScript checks in the host that the two fit.
  */
 export interface QuizRequest {
+  mode: QuizMode;
   bank: QuestionBank;
-  settings: PracticeSettings;
+  /** What the visitor chose, or `null` in Exam Mode, which has no choices. */
+  settings: PracticeSettings | null;
   /** In quiz order, each with its choices in the order to show. */
   questions: BankQuestion[];
 }
@@ -74,7 +80,29 @@ export function practiceQuestions(
     settings.order === "by_topic"
       ? picked.toSorted((a, b) => courseOrder(a) - courseOrder(b))
       : picked;
-  return ordered.map((question) =>
+  return withShuffledChoices(ordered, random);
+}
+
+/** Every question, section by section in the exam's order, and shuffled within each section. */
+export function examQuestions(
+  bank: QuestionBank,
+  random: Random = Math.random,
+): BankQuestion[] {
+  const sectionOrder = (question: BankQuestion) =>
+    EXAM_SECTIONS.findIndex(({ id }) => id === question.section);
+  // toSorted is stable, so questions of the same section stay shuffled.
+  const ordered = shuffle(bank.questions, random).toSorted(
+    (a, b) => sectionOrder(a) - sectionOrder(b),
+  );
+  return withShuffledChoices(ordered, random);
+}
+
+/** Each question's choices shuffled, except true/false, where True always comes first. */
+function withShuffledChoices(
+  questions: BankQuestion[],
+  random: Random,
+): BankQuestion[] {
+  return questions.map((question) =>
     question.type === "true_false"
       ? question
       : { ...question, choices: shuffle(question.choices, random) },

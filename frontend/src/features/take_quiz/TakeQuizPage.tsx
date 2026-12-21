@@ -12,6 +12,7 @@ import {
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { isCorrect } from "@/shared/grading";
+import type { QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
 interface TakeQuizPageProps {
@@ -23,8 +24,11 @@ interface TakeQuizPageProps {
  * The saved quiz, which "Start quiz" creates. It holds its own questions, so it doesn't change
  * when a newer bank arrives, and it goes on while the API is down.
  */
-export function TakeQuizPage({ renderResults }: TakeQuizPageProps) {
-  const { quiz, save } = useSavedQuiz();
+export function TakeQuizPage({
+  mode,
+  renderResults,
+}: TakeQuizPageProps & { mode: QuizMode }) {
+  const { quiz, save } = useSavedQuiz(mode);
   if (quiz === undefined) {
     return (
       <main>
@@ -97,6 +101,7 @@ function QuizInProgress({
       number={quiz.position + 1}
       total={quiz.questions.length}
       answer={isAnswered(quiz) ? quiz.answers[quiz.position] : null}
+      exam={quiz.mode === "exam"}
       onAnswer={answer}
       onNext={next}
     />

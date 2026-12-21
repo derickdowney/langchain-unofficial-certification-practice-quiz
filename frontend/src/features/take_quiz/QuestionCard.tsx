@@ -9,7 +9,7 @@ import {
 } from "react";
 import { actionForKey, type Focused } from "@/features/take_quiz/logic";
 import { isCorrect } from "@/shared/grading";
-import type { BankQuestion } from "@/shared/question_bank/bank";
+import { EXAM_SECTIONS, type BankQuestion } from "@/shared/question_bank/bank";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
 interface QuestionCardProps {
@@ -18,6 +18,8 @@ interface QuestionCardProps {
   total: number;
   /** The ids of the selected choices once the question is answered, otherwise null. */
   answer: readonly number[] | null;
+  /** In Exam Mode: show the question's section, and nothing about right or wrong. */
+  exam?: boolean;
   onAnswer: (selected: number[]) => void;
   onNext: () => void;
 }
@@ -28,6 +30,7 @@ export function QuestionCard({
   number,
   total,
   answer,
+  exam = false,
   onAnswer,
   onNext,
 }: QuestionCardProps) {
@@ -106,7 +109,10 @@ export function QuestionCard({
     }
   }
 
-  const right = answered && isCorrect(question.choices, answer);
+  // An exam says nothing about right or wrong until the results.
+  const feedback = answered && !exam;
+  const right = feedback && isCorrect(question.choices, answer);
+  const section = EXAM_SECTIONS.find(({ id }) => id === question.section);
   const buttonText = !answered
     ? "Submit"
     : number < total
@@ -115,6 +121,7 @@ export function QuestionCard({
 
   return (
     <form ref={formRef} className="question-card" onSubmit={submit}>
+      {exam && <p className="exam-section">Section: {section?.name}</p>}
       <h1 ref={headingRef} tabIndex={-1}>
         Question {number} of {total}
       </h1>
@@ -133,7 +140,7 @@ export function QuestionCard({
           // choice's name as it was.
           const number = <kbd aria-hidden="true">{key}</kbd>;
           const chosen = answered && answer.includes(choice.id);
-          const correct = answered && choice.correct;
+          const correct = feedback && choice.correct;
           const className = [
             "choice",
             chosen && "choice-chosen",
@@ -183,7 +190,7 @@ export function QuestionCard({
         role="status"
         className={right ? "answer-status answer-right" : "answer-status"}
       >
-        {answered && (right ? "Correct" : "Incorrect")}
+        {feedback && (right ? "Correct" : "Incorrect")}
       </p>
       <button
         ref={buttonRef}

@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await readQuiz(); // Waits for the last write, so it can't land in the next test's database.
+  await readQuiz("practice"); // Waits for the last write, so it can't land in the next test's database.
 });
 
 function question(
@@ -87,6 +87,7 @@ const [sun, sky, even] = bank.questions;
 
 /** As the setup screen would send it: sky, even numbers, sun, with the choices mixed. */
 const request: QuizRequest = {
+  mode: "practice",
   bank,
   settings: DEFAULT_SETTINGS,
   questions: [
@@ -96,26 +97,32 @@ const request: QuizRequest = {
   ],
 };
 
+const renderResults = (quiz: Quiz) => (
+  <p>Finished with {JSON.stringify(quiz.answers)}</p>
+);
+
 /**
- * The quiz page, at `/quiz`, reading the saved quiz. Each call is a new page load: rendering again
- * acts as a refresh. `alongside` is shown next to the page.
+ * A quiz page, at `/quiz` or `/exam`, reading the saved quiz. Each call is a new page load:
+ * rendering again acts as a refresh. `alongside` is shown next to the page.
  */
-function renderPage(alongside?: ReactNode) {
+function renderPage(alongside?: ReactNode, path = "/quiz") {
   const client = new QueryClient();
   return render(
     <StrictMode>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/quiz"]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/" element={<p>The start page</p>} />
             <Route
               path="/quiz"
               element={
-                <TakeQuizPage
-                  renderResults={(quiz) => (
-                    <p>Finished with {JSON.stringify(quiz.answers)}</p>
-                  )}
-                />
+                <TakeQuizPage mode="practice" renderResults={renderResults} />
+              }
+            />
+            <Route
+              path="/exam"
+              element={
+                <TakeQuizPage mode="exam" renderResults={renderResults} />
               }
             />
           </Routes>
@@ -136,9 +143,9 @@ async function renderQuiz(alongside?: ReactNode): Promise<Quiz> {
 }
 
 /** Closes the page, then opens it again from the saved quiz. */
-async function refresh(question: string) {
+async function refresh(question: string, path = "/quiz") {
   cleanup();
-  renderPage();
+  renderPage(undefined, path);
   expect(screen.getByText("Loading your quiz…")).toBeInTheDocument();
   await screen.findByRole("heading", { name: question });
 }
@@ -506,4 +513,69 @@ test("a saved quiz in another format counts as none", async () => {
   );
   renderPage();
   expect(await screen.findByText("The start page")).toBeInTheDocument();
+});
+
+/** The same questions in an exam, one in each of three sections. */
+async function renderExam() {
+  const sections = ["build", "test", "monitor"] as const;
+  const quiz = startQuiz("exam-1", {
+    ...request,
+    mode: "exam",
+    settings: null,
+    questions: request.questions.map((q, i) => ({
+      ...q,
+      section: sections[i],
+    })),
+  });
+  await writeQuiz(quiz);
+  renderPage(undefined, "/exam");
+  await screen.findByRole("heading", { name: "Question 1 of 3" });
+}
+
+/** Nothing on the page says whether the answer was right. */
+function expectNoFeedback() {
+  expect(status()).toBeEmptyDOMElement();
+  expect(document.body).not.toHaveTextContent(/Correct|Incorrect/);
+  expect(document.querySelector(".choice-correct, .answer-right")).toBeNull();
+}
+
+test.each([
+  ["wrong, right, wrong", ["4", "42{Enter}", "1"], "[[0],[0,2],[0]]"],
+  ["right, wrong, right", ["1", "4{Enter}", "2"], "[[1],[0],[1]]"],
+])(
+  "an exam shows each section, and nothing about right or wrong: %s",
+  async (_name, keys, answers) => {
+    const user = userEvent.setup();
+    await renderExam();
+
+    for (const [i, section] of ["Build", "Test", "Monitor"].entries()) {
+      expect(heading(`Question ${i + 1} of 3`)).toBeInTheDocument();
+      expect(screen.getByText(`Section: ${section}`)).toBeInTheDocument();
+      await user.keyboard(keys[i]);
+      expect(screen.getAllByText("Your answer").length).toBeGreaterThan(0);
+      expectNoFeedback();
+      await user.keyboard("{Enter}"); // "Next question" has the focus.
+    }
+
+    expect(screen.getByText(`Finished with ${answers}`)).toBeInTheDocument();
+  },
+);
+
+test("an exam keeps an answer, still locked, through a refresh before Next", async () => {
+  const user = userEvent.setup();
+  await renderExam();
+  await user.keyboard("1");
+
+  await refresh("Question 1 of 3", "/exam");
+
+  expect(choice(/^Blue Your answer$/)).toBeDisabled();
+  expect(choice(/^Red$/)).toBeDisabled();
+  expectNoFeedback();
+  await user.click(button("Next question"));
+  expect(screen.getByText("Section: Test")).toBeInTheDocument();
+});
+
+test("a practice quiz shows no section", async () => {
+  await renderQuiz();
+  expect(screen.queryByText(/^Section:/)).toBeNull();
 });

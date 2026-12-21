@@ -9,6 +9,7 @@ import {
   type SubmitEvent,
 } from "react";
 import {
+  examQuestions,
   matchingQuestions,
   practiceQuestions,
   topicTree,
@@ -21,6 +22,7 @@ import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import {
   DEFAULT_SETTINGS,
   type PracticeSettings,
+  type QuizMode,
 } from "@/shared/quiz_settings";
 
 interface ConfigureQuizPageProps {
@@ -30,7 +32,7 @@ interface ConfigureQuizPageProps {
   continueQuiz: ReactNode;
 }
 
-/** The start page: what to practice, in which order and how many questions. */
+/** The start page: the mode, and in Practice Mode what to practice, in which order and how many. */
 export function ConfigureQuizPage({
   onStart,
   continueQuiz,
@@ -71,6 +73,8 @@ function QuizSetup({
   bank,
   onStart,
 }: Pick<ConfigureQuizPageProps, "onStart"> & { bank: QuestionBank }) {
+  const [mode, setMode] = useState<QuizMode>("practice");
+  // Kept while Exam Mode is chosen, so switching back loses nothing.
   const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_SETTINGS);
   // As typed, so that the field can hold "" or a number the browser won't accept.
   const [lengthText, setLengthText] = useState("");
@@ -78,8 +82,11 @@ function QuizSetup({
   const formRef = useRef<HTMLFormElement>(null);
   const id = useId();
 
+  const exam = mode === "exam";
   const matching = matchingQuestions(bank.questions, settings).length;
-  const count = Math.min(matching, settings.length ?? matching);
+  const count = exam
+    ? bank.questions.length
+    : Math.min(matching, settings.length ?? matching);
 
   function change(changes: Partial<PracticeSettings>) {
     setSettings({ ...settings, ...changes });
@@ -97,7 +104,16 @@ function QuizSetup({
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    onStart({ bank, settings, questions: practiceQuestions(bank, settings) });
+    onStart(
+      exam
+        ? { mode, bank, settings: null, questions: examQuestions(bank) }
+        : {
+            mode,
+            bank,
+            settings,
+            questions: practiceQuestions(bank, settings),
+          },
+    );
   }
 
   // Enter or Space starts the quiz, but only while nothing has the focus, which is where it goes
@@ -128,43 +144,78 @@ function QuizSetup({
         Enter for the next question.
       </p>
       <fieldset>
-        <legend>Order</legend>
+        <legend>Mode</legend>
         {(
           [
-            ["shuffled", "Shuffled"],
-            ["by_topic", "By topic, in course order"],
+            [
+              "practice",
+              "Practice Mode",
+              "choose what to work on, and see after each answer whether it was right.",
+            ],
+            [
+              "exam",
+              "Exam Mode",
+              "every question, in four sections: Build, Test, Deploy and Monitor. The answers come at the end.",
+            ],
           ] as const
-        ).map(([order, label]) => (
-          <label key={order} className="setup-option">
+        ).map(([value, name, description]) => (
+          <label key={value} className="setup-option">
             <input
               type="radio"
-              name={`${id}-order`}
-              checked={settings.order === order}
-              onChange={() => change({ order })}
+              name={`${id}-mode`}
+              checked={mode === value}
+              onChange={() => setMode(value)}
             />
-            {label}
+            <span>
+              <strong>{name}</strong>: {description}
+            </span>
           </label>
         ))}
       </fieldset>
-      <label className="setup-length">
-        How many questions at most?
-        <input
-          type="number"
-          min={1}
-          placeholder="All"
-          value={lengthText}
-          onChange={(event) => changeLength(event.target.value)}
-        />
-      </label>
-      <fieldset aria-describedby={`${id}-topics`}>
-        <legend>Topics</legend>
-        <p id={`${id}-topics`}>Leave them all empty to practice every topic.</p>
-        <TopicPicker
-          tree={tree}
-          chosen={settings.topics}
-          onChange={(topics) => change({ topics })}
-        />
-      </fieldset>
+      {!exam && (
+        <>
+          <fieldset>
+            <legend>Order</legend>
+            {(
+              [
+                ["shuffled", "Shuffled"],
+                ["by_topic", "By topic, in course order"],
+              ] as const
+            ).map(([order, label]) => (
+              <label key={order} className="setup-option">
+                <input
+                  type="radio"
+                  name={`${id}-order`}
+                  checked={settings.order === order}
+                  onChange={() => change({ order })}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <label className="setup-length">
+            How many questions at most?
+            <input
+              type="number"
+              min={1}
+              placeholder="All"
+              value={lengthText}
+              onChange={(event) => changeLength(event.target.value)}
+            />
+          </label>
+          <fieldset aria-describedby={`${id}-topics`}>
+            <legend>Topics</legend>
+            <p id={`${id}-topics`}>
+              Leave them all empty to practice every topic.
+            </p>
+            <TopicPicker
+              tree={tree}
+              chosen={settings.topics}
+              onChange={(topics) => change({ topics })}
+            />
+          </fieldset>
+        </>
+      )}
       <div className="setup-start">
         <p role="status">
           {count} {count === 1 ? "question" : "questions"}

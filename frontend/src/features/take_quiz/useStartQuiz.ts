@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router";
 import {
   isFinished,
+  QUIZ_NAMES,
+  QUIZ_PATHS,
   quizAttributes,
   startQuiz,
   type Quiz,
@@ -16,18 +18,24 @@ function hasUnfinishedAnswers(quiz: Quiz | null | undefined): quiz is Quiz {
 
 /**
  * Gives a function that starts the requested quiz, saves it and opens it. It replaces the saved
- * quiz, so it asks first if that one is unfinished and has answers.
+ * quiz of the same mode, so it asks first if that one is unfinished and has answers. The other
+ * mode's quiz stays.
  */
 export function useStartQuiz(): (request: QuizRequest) => void {
-  const { quiz: saved, save } = useSavedQuiz();
+  const saved = {
+    practice: useSavedQuiz("practice"),
+    exam: useSavedQuiz("exam"),
+  };
   const navigate = useNavigate();
 
   return (request) => {
+    const { quiz: earlier, save } = saved[request.mode];
+    const name = QUIZ_NAMES[request.mode];
     if (
-      hasUnfinishedAnswers(saved) &&
+      hasUnfinishedAnswers(earlier) &&
       !window.confirm(
-        `You have an unfinished quiz (question ${saved.position + 1} of ${saved.questions.length}). ` +
-          "Start a new one and lose those answers?",
+        `You have an unfinished ${name} (question ${earlier.position + 1} of ${earlier.questions.length}). ` +
+          `Start a new one and lose those answers?`,
       )
     ) {
       return;
@@ -35,6 +43,6 @@ export function useStartQuiz(): (request: QuizRequest) => void {
     const quiz = startQuiz(crypto.randomUUID(), request);
     save(quiz);
     recordAction("quiz.start", quizAttributes(quiz));
-    void navigate("/quiz");
+    void navigate(QUIZ_PATHS[quiz.mode]);
   };
 }

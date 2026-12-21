@@ -47,6 +47,7 @@ const bank: QuestionBank = {
 
 // The setup screen picks and shuffles the questions. These are reversed.
 const request = {
+  mode: "practice" as const,
   bank,
   settings: DEFAULT_SETTINGS,
   questions: bank.questions.toReversed(),
@@ -57,6 +58,7 @@ test("a quiz asks the requested questions, as they are, with nothing answered", 
 
   expect(quiz).toEqual({
     id: "quiz-1",
+    mode: "practice",
     bankVersion: "a",
     topics: [["Course"]],
     settings: DEFAULT_SETTINGS,

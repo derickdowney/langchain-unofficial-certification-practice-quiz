@@ -106,6 +106,7 @@ test("by default, a quiz asks every question, shuffled", async () => {
   await user.click(start());
 
   const [request] = onStart.mock.lastCall ?? [];
+  expect(request?.mode).toBe("practice");
   expect(request?.bank).toEqual(bank);
   expect(request?.settings).toEqual(DEFAULT_SETTINGS);
   expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
@@ -136,7 +137,7 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
 
   await user.click(start());
   const [request] = onStart.mock.lastCall ?? [];
-  expect(request?.settings.topics).toEqual([["Course A"]]);
+  expect(request?.settings?.topics).toEqual([["Course A"]]);
   expect(ids(request)).toEqual(["q1", "q2", "q3"]);
 });
 
@@ -245,4 +246,33 @@ test("a focused topic keeps its own Space", async () => {
 
   expect(topic(/^Topic Four/)).toBeChecked();
   expect(onStart).not.toHaveBeenCalled();
+});
+
+test("Exam Mode hides the practice options, and asks every question", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await screen.findByText(HINT);
+  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
+  expect(practice).toBeChecked();
+
+  await user.click(topic(/^Topic One/));
+  expect(status()).toHaveTextContent(/^2 questions$/);
+  await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
+
+  expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
+  expect(screen.queryByRole("spinbutton")).toBeNull();
+  expect(screen.queryByRole("group", { name: "Topics" })).toBeNull();
+  expect(status()).toHaveTextContent(/^4 questions$/);
+
+  await user.click(start());
+  const [request] = onStart.mock.lastCall ?? [];
+  expect(request?.mode).toBe("exam");
+  expect(request?.settings).toBeNull();
+  expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
+
+  // Practice Mode still has its choices.
+  await user.click(practice);
+  expect(topic(/^Topic One/)).toBeChecked();
+  expect(status()).toHaveTextContent(/^2 questions$/);
 });

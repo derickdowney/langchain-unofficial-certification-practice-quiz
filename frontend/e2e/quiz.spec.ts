@@ -238,6 +238,8 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
 
   await page.goto("/");
   await expect(
-    page.getByRole("link", { name: "Continue at question 3 of 10" }),
+    page.getByRole("link", {
+      name: "Continue the practice quiz at question 3 of 10",
+    }),
   ).toBeVisible();
 });

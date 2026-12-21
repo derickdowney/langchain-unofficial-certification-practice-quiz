@@ -39,6 +39,7 @@ The quiz runs in the browser without calling the API, so the frontend records th
 | `quiz.answer` | an answer is submitted | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
 | `quiz.finish` | "See results" | `app.quiz.correct_count`, `app.quiz.score_percent` |
 
-- `app.quiz.order` is `shuffled` or `by_topic`.
+- `app.quiz.mode` is `practice` or `exam`.
+- `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `by_section` in an exam, whose `app.quiz.topics` is always `all`.
 - `app.quiz.topics` is `all`, or the chosen topics' paths, e.g. `Course A → Module 1; Course B`.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.

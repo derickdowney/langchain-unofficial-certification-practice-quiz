@@ -137,6 +137,16 @@ body {
   font-size: 1.25rem;
 }
 
+/* In Exam Mode, just above the heading. */
+.exam-section {
+  margin: 1.25rem 0 -0.75rem;
+  font-size: 0.875rem;
+  font-weight: bold;
+  color: #59636e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .question-card h1,
 .results h1 {
   /* Taller than the disclaimer banner, even when its text wraps on a phone. The banner sticks to

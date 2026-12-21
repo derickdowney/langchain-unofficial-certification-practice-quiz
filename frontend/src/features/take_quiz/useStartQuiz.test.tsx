@@ -19,7 +19,7 @@ import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 import type { QuestionBank } from "@/shared/question_bank/bank";
-import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
 vi.mock("@/shared/telemetry");
@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await readQuiz(); // Waits for the last write, so it can't land in the next test's database.
+  await readQuiz("practice"); // Waits for the last write, so it can't land in the next test's database.
 });
 
 const bank: QuestionBank = {
@@ -53,6 +53,7 @@ const bank: QuestionBank = {
 };
 
 const request = {
+  mode: "practice" as const,
   bank,
   settings: DEFAULT_SETTINGS,
   questions: bank.questions,
@@ -65,21 +66,31 @@ const earlier: Quiz = {
   position: 1,
 };
 
+const examRequest = { ...request, mode: "exam" as const, settings: null };
+
 function StartPage() {
   const start = useStartQuiz();
   return (
     <>
-      <ContinueQuiz />
+      <ContinueQuiz mode="exam" />
+      <ContinueQuiz mode="practice" />
       <button type="button" onClick={() => start(request)}>
         Start
+      </button>
+      <button type="button" onClick={() => start(examRequest)}>
+        Start exam
       </button>
     </>
   );
 }
 
-function QuizPage() {
-  const { quiz } = useSavedQuiz();
-  return <p>Quiz {quiz?.id}</p>;
+function QuizPage({ mode }: { mode: QuizMode }) {
+  const { quiz } = useSavedQuiz(mode);
+  return (
+    <p>
+      {mode} {quiz?.id}
+    </p>
+  );
 }
 
 function Where() {
@@ -94,7 +105,8 @@ function renderStart() {
         <MemoryRouter>
           <Routes>
             <Route path="/" element={<StartPage />} />
-            <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/quiz" element={<QuizPage mode="practice" />} />
+            <Route path="/exam" element={<QuizPage mode="exam" />} />
           </Routes>
           <Where />
         </MemoryRouter>
@@ -107,9 +119,11 @@ function renderStart() {
 /** Renders the start page and waits until it has read the saved quiz. */
 async function renderStartAndRead() {
   const client = renderStart();
-  await waitFor(() =>
-    expect(client.getQueryState(["quiz", "practice"])?.status).toBe("success"),
-  );
+  for (const mode of ["practice", "exam"]) {
+    await waitFor(() =>
+      expect(client.getQueryState(["quiz", mode])?.status).toBe("success"),
+    );
+  }
 }
 
 test("starting saves a new quiz, records it once and opens it", async () => {
@@ -119,9 +133,9 @@ test("starting saves a new quiz, records it once and opens it", async () => {
   await user.click(screen.getByRole("button", { name: "Start" }));
 
   expect(screen.getByText("At /quiz")).toBeInTheDocument();
-  const saved = await readQuiz();
+  const saved = await readQuiz("practice");
   expect(saved?.questions).toHaveLength(3);
-  expect(screen.getByText(`Quiz ${saved?.id}`)).toBeInTheDocument();
+  expect(screen.getByText(`practice ${saved?.id}`)).toBeInTheDocument();
   expect(recordAction).toHaveBeenCalledExactlyOnceWith(
     "quiz.start",
     expect.objectContaining({ "quiz.id": saved?.id, "bank.version": "a" }),
@@ -136,24 +150,26 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
   renderStart();
 
   await user.click(
-    await screen.findByRole("link", { name: "Continue at question 2 of 3" }),
+    await screen.findByRole("link", {
+      name: "Continue the practice quiz at question 2 of 3",
+    }),
   );
-  expect(screen.getByText("Quiz earlier")).toBeInTheDocument();
+  expect(screen.getByText("practice earlier")).toBeInTheDocument();
   cleanup();
   await renderStartAndRead();
 
   await user.click(screen.getByRole("button", { name: "Start" }));
   expect(confirm).toHaveBeenCalledExactlyOnceWith(
-    "You have an unfinished quiz (question 2 of 3). Start a new one and lose those answers?",
+    "You have an unfinished practice quiz (question 2 of 3). Start a new one and lose those answers?",
   );
   expect(screen.getByText("At /")).toBeInTheDocument();
-  expect((await readQuiz())?.id).toBe("earlier");
+  expect((await readQuiz("practice"))?.id).toBe("earlier");
   expect(recordAction).not.toHaveBeenCalled();
 
   confirm.mockReturnValue(true);
   await user.click(screen.getByRole("button", { name: "Start" }));
   expect(screen.getByText("At /quiz")).toBeInTheDocument();
-  expect((await readQuiz())?.id).not.toBe("earlier");
+  expect((await readQuiz("practice"))?.id).not.toBe("earlier");
 });
 
 test("a quiz without answers, or a finished one, is replaced without asking", async () => {
@@ -186,7 +202,58 @@ test("a quiz started while the saved one is still being read isn't overwritten b
     ),
   );
 
-  const started = await readQuiz();
+  const started = await readQuiz("practice");
   expect(started?.id).not.toBe("earlier");
-  expect(screen.getByText(`Quiz ${started?.id}`)).toBeInTheDocument();
+  expect(screen.getByText(`practice ${started?.id}`)).toBeInTheDocument();
+});
+
+test("each mode has its own unfinished quiz, and the start page offers both", async () => {
+  const user = userEvent.setup();
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  const exam: Quiz = {
+    ...startQuiz("the-exam", examRequest),
+    answers: [[0], [0]],
+    position: 2,
+  };
+  await writeQuiz(exam);
+  await writeQuiz({ ...earlier, answers: [], position: 0 });
+  await renderStartAndRead();
+  await screen.findByRole("link", {
+    name: "Continue the exam at question 3 of 3",
+  });
+
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Continue the exam at question 3 of 3",
+    "Continue the practice quiz at question 1 of 3",
+  ]);
+
+  // A new practice quiz leaves the exam alone, without asking.
+  await user.click(screen.getByRole("button", { name: "Start" }));
+  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.getByText("At /quiz")).toBeInTheDocument();
+  expect((await readQuiz("exam"))?.id).toBe("the-exam");
+
+  // A new exam asks about the exam.
+  cleanup();
+  await renderStartAndRead();
+  await user.click(screen.getByRole("button", { name: "Start exam" }));
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(
+    "You have an unfinished exam (question 3 of 3). Start a new one and lose those answers?",
+  );
+  confirm.mockReturnValue(true);
+  await user.click(screen.getByRole("button", { name: "Start exam" }));
+  expect(screen.getByText("At /exam")).toBeInTheDocument();
+  const started = await readQuiz("exam");
+  expect(started?.id).not.toBe("the-exam");
+  expect(started?.mode).toBe("exam");
+  expect(screen.getByText(`exam ${started?.id}`)).toBeInTheDocument();
+  expect(recordAction).toHaveBeenLastCalledWith(
+    "quiz.start",
+    expect.objectContaining({
+      "quiz.mode": "exam",
+      "quiz.order": "by_section",
+      "quiz.topics": "all",
+    }),
+  );
 });

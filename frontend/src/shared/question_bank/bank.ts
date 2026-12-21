@@ -9,6 +9,14 @@ export const BANK_FORMAT = 1;
 export type QuestionType = "single_choice" | "multiple_select" | "true_false";
 export type ExamSection = "build" | "test" | "deploy" | "monitor";
 
+/** The sections in the order of the real exam's sections, with the names to show. */
+export const EXAM_SECTIONS: readonly { id: ExamSection; name: string }[] = [
+  { id: "build", name: "Build" },
+  { id: "test", name: "Test" },
+  { id: "deploy", name: "Deploy" },
+  { id: "monitor", name: "Monitor" },
+];
+
 export interface BankChoice {
   id: number;
   text: string;

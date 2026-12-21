@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  examQuestions,
   matchingQuestions,
   practiceQuestions,
   shuffle,
@@ -257,5 +258,38 @@ describe("toggleTopic", () => {
 
   test("topics that aren't in the tree are dropped", () => {
     expect(click([["A", "Empty"]], T4)).toEqual([["B"]]);
+  });
+});
+
+describe("examQuestions", () => {
+  const sections = ["monitor", "build", "test", "deploy", "build"] as const;
+  const exam: QuestionBank = {
+    ...bank,
+    questions: sections.map((section, i) => ({
+      ...question(`${section}-${i}`, T1, i === 2 ? "true_false" : undefined),
+      section,
+    })),
+  };
+
+  test("every question once, section by section, shuffled within each", () => {
+    // Shuffled: build-1 test-2 deploy-3 build-4 monitor-0.
+    expect(ids(examQuestions(exam, zero))).toEqual([
+      "build-1",
+      "build-4",
+      "test-2",
+      "deploy-3",
+      "monitor-0",
+    ]);
+  });
+
+  test("choices are shuffled, except true/false, and the bank isn't changed", () => {
+    const before = structuredClone(exam);
+    const questions = examQuestions(exam, zero);
+    const texts = (id: string) =>
+      questions.find((q) => q.id === id)?.choices.map(({ text }) => text);
+
+    expect(texts("build-1")).toEqual(["b", "c", "d", "a"]);
+    expect(texts("test-2")).toEqual(["True", "False"]);
+    expect(exam).toEqual(before);
   });
 });

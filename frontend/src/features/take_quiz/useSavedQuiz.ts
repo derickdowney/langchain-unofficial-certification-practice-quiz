@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
-
-const queryKey = ["quiz", "practice"];
+import type { QuizMode } from "@/shared/quiz_settings";
 
 export interface SavedQuiz {
   /** `undefined` while it's being read, and `null` if there is none. */
@@ -12,15 +11,16 @@ export interface SavedQuiz {
 }
 
 /**
- * The saved quiz. While the page is open, the copy in memory counts, so a quiz also works where
+ * The saved quiz of a mode. While the page is open, the copy in memory counts, so a quiz also works where
  * IndexedDB is blocked.
  */
-export function useSavedQuiz(): SavedQuiz {
+export function useSavedQuiz(mode: QuizMode): SavedQuiz {
   const client = useQueryClient();
+  const queryKey = ["quiz", mode];
   const { data } = useQuery({
     queryKey,
     queryFn: async () => {
-      const stored = await readQuiz();
+      const stored = await readQuiz(mode);
       // A quiz may have been started in the meantime.
       return client.getQueryData<Quiz>(queryKey) ?? stored;
     },

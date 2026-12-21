@@ -3,15 +3,29 @@ import type {
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
-import type { PracticeSettings } from "@/shared/quiz_settings";
+import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
+
+/** Each mode's address. Each has its own saved quiz, so a refresh knows which to show. */
+export const QUIZ_PATHS: Record<QuizMode, string> = {
+  practice: "/quiz",
+  exam: "/exam",
+};
+
+/** What the start page and its confirm call each mode's quiz. */
+export const QUIZ_NAMES: Record<QuizMode, string> = {
+  practice: "practice quiz",
+  exam: "exam",
+};
 
 /**
  * What the setup screen asks for. `configure_quiz` declares the same type: slices don't import
  * each other, and TypeScript checks in the host that the two fit.
  */
 export interface QuizRequest {
+  mode: QuizMode;
   bank: QuestionBank;
-  settings: PracticeSettings;
+  /** What the visitor chose, or `null` in Exam Mode, which has no choices. */
+  settings: PracticeSettings | null;
   /** In quiz order, each with its choices in the order to show. */
   questions: BankQuestion[];
 }
@@ -20,9 +34,10 @@ export interface QuizRequest {
 export interface Quiz {
   /** A random ID, which ties the quiz's traces together. */
   id: string;
+  mode: QuizMode;
   bankVersion: string;
-  /** What the visitor chose on the setup screen. */
-  settings: PracticeSettings;
+  /** What the visitor chose on the setup screen, or `null` in Exam Mode. */
+  settings: PracticeSettings | null;
   /** Every topic's path, in course order. */
   topics: string[][];
   /** In quiz order, each with its choices in the order shown. */
@@ -37,6 +52,7 @@ export interface Quiz {
 export function startQuiz(id: string, request: QuizRequest): Quiz {
   return {
     id,
+    mode: request.mode,
     bankVersion: request.bank.version,
     topics: request.bank.topics,
     settings: request.settings,
@@ -158,17 +174,19 @@ function numberOf({ key, code }: KeyPress): number | null {
 
 /** On every span of a quiz. The names are listed in plan/spec/observability.md. */
 export function quizAttributes(quiz: Quiz) {
-  const { topics, order, length } = quiz.settings;
+  const { settings } = quiz;
+  const limit = settings?.length ?? null;
   return {
     "quiz.id": quiz.id,
-    "quiz.mode": "practice",
-    "quiz.order": order,
+    "quiz.mode": quiz.mode,
+    // An exam has no settings: it asks everything, section by section.
+    "quiz.order": settings?.order ?? "by_section",
     "quiz.topics":
-      topics.length === 0
+      !settings || settings.topics.length === 0
         ? "all"
-        : topics.map((path) => path.join(" → ")).join("; "),
+        : settings.topics.map((path) => path.join(" → ")).join("; "),
     // Left out without a limit, because a column in Honeycomb holds one type.
-    ...(length === null ? {} : { "quiz.max_questions": length }),
+    ...(limit === null ? {} : { "quiz.max_questions": limit }),
     "quiz.question_count": quiz.questions.length,
     "bank.version": quiz.bankVersion,
   };

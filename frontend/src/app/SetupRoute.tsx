@@ -6,6 +6,14 @@ import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 export function SetupRoute() {
   const startQuiz = useStartQuiz();
   return (
-    <ConfigureQuizPage onStart={startQuiz} continueQuiz={<ContinueQuiz />} />
+    <ConfigureQuizPage
+      onStart={startQuiz}
+      continueQuiz={
+        <>
+          <ContinueQuiz mode="exam" />
+          <ContinueQuiz mode="practice" />
+        </>
+      }
+    />
   );
 }

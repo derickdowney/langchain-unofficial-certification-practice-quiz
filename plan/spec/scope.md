@@ -14,7 +14,6 @@
 ## Open questions
 - Whether LangChain is happy with the site's name, address and questions, and with optional donations (task 5L; see [disclaimer.md](disclaimer.md)).
 - Whether to show a passing score, i.e. a "ready for the exam" mark, overall or for each exam section.
-- Whether picking a choice in Exam Mode submits it right away, as in Practice Mode. There is no feedback there, so nobody would notice a slip (task 5D; see [quiz-modes.md](quiz-modes.md)).
 - Whether browser telemetry goes straight to Honeycomb or through an OpenTelemetry Collector.
 - Which Honeycomb plan to use, which sets how many SLOs and triggers there can be (task 7H; see [observability.md](observability.md)).
 - How end-to-end tests sign in without going through WorkOS's hosted sign-in page (task 6J).

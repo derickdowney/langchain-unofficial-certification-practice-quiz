@@ -58,4 +58,13 @@ No text may suggest a connection with the real exam (plan/spec/disclaimer.md). "
 - The owner has tried it. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `QUIZ_PATHS` and `QUIZ_NAMES` ("practice quiz" and "exam", for the start page and its confirm) are in `take_quiz/logic.ts`. `QuestionCard`'s `exam` prop is optional and `false` by default. `examQuestions` and `practiceQuestions` share `withShuffledChoices`.
+- `QUIZ_FORMAT` is 3. Each mode's quiz is saved under its name, `"practice"` or `"exam"`, and `readQuiz` also checks that the saved quiz has that mode.
+- Different from the steps: the links back read "Continue the exam at question 7 of 10" and "Continue the practice quiz at question 1 of 10", so the two links have different names. The 5A end-to-end test now looks for the practice one.
+- In an exam the status line stays empty after an answer. The only sign of an answer is "Your answer" on the chosen choices, as the decisions say.
+- The practice options keep their state while Exam Mode is chosen, so switching back loses nothing. They aren't rendered in Exam Mode, so a number the browser would refuse can't block starting an exam.
+- `quiz.answer` and `quiz.finish` are unchanged. `quiz.start` now has `app.quiz.mode` `exam`, `app.quiz.order` `by_section` and `app.quiz.topics` `all` in an exam.
+- A mutation check: letting the card show feedback in an exam fails 3 tests.
+- Checked in headless Chromium on the dev servers: an exam of 10 questions in the order Build ×3, Test ×2, Deploy ×3, Monitor ×2, never "Correct" or "Incorrect" before the results, and a reload after question 5's answer showed the same answer, still locked. The whole exam ran with only Tab, the arrow keys, Space and Enter, starting from the Mode radio buttons: ArrowDown chose Exam Mode, and Enter on the radio button started it. With an exam at question 7 and a practice quiz at question 1, the start page offered both. Run 3 times.
+- Found while checking: a database write runs in the background, so a full page load within a few milliseconds of an answer loses that last change. My script did that, loading `/` right after the results, and the exam was still saved at its last question, unfinished. A visitor going back through the app's links keeps the copy in memory and never hits it. A tab closed that fast would lose one step. Nothing was changed for it.
+- For 5E: an exam still ends with the practice results page, through `results` in `routes.tsx`. `EXAM_SECTIONS` is in `shared/question_bank/bank.ts`.
