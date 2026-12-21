@@ -82,7 +82,7 @@ source: https://docs.python.org/3/tutorial/introduction.html
 | `tags` | Optional. Tags from `tags.txt`, with commas between them |
 | `source` | Where the right answer was checked, such as a link. At least one, each on a line of its own |
 
-- **Number of answers:** 4, and one of them is right. "Select all that apply" has 4 to 10, with at least one right and one wrong. True/false has only its `A:` line.
+- **Number of answers:** 4, and one of them is right. "Select all that apply" has 4 to 9, with at least one right and one wrong, because the keys 1 to 9 pick them. True/false has only its `A:` line.
 - **The order of the answers doesn't matter,** because the app shuffles them. No two can have the same text.
 - **An `id` protects a question.** Claude only finishes drafts, and leaves every question with an `id` exactly as it is, however often the file changes. To have one written again, ask for it by its `id`.
 - **An `id` is permanent,** because saved quiz results refer to it.

@@ -63,6 +63,20 @@ body {
   border: none;
 }
 
+/* The start page (HomePage). */
+
+.keyboard-hint {
+  font-size: 0.875rem;
+  color: #59636e;
+}
+
+/* A finger is the main pointer, so there is most likely no keyboard. */
+@media (pointer: coarse) {
+  .keyboard-hint {
+    display: none;
+  }
+}
+
 /* Prompts and choices (MarkdownText). */
 
 /* So that a one-line choice lines up with its radio button. */
@@ -183,6 +197,21 @@ fieldset:disabled .choice {
   border-color: #116329;
 }
 
+/* The choice's number, which is also its key. As tall as a line of text. */
+.choice kbd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  border: 1px solid #767676;
+  border-radius: 0.25rem;
+}
+
 .choice input {
   flex: none;
   width: 1.25rem;
@@ -196,16 +225,24 @@ fieldset:disabled .choice {
   overflow-wrap: anywhere;
 }
 
+/* Lined up with the text, after the number. */
 .choice-marks {
   display: flex;
   flex-basis: 100%;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  padding-left: 2.25rem;
   font-size: 0.875rem;
 }
 
-/* Lined up with the text, next to the checkbox. */
+/* On a narrow screen, the second mark goes below the first instead of both breaking in two. */
+.choice-marks > * {
+  white-space: nowrap;
+}
+
+/* After the number and the checkbox. */
 .choice input ~ .choice-marks {
-  padding-left: 2rem;
+  padding-left: 4.25rem;
 }
 
 .answer-status {

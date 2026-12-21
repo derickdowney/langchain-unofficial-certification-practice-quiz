@@ -161,8 +161,8 @@ def test_normalizes_finished_questions() -> None:
     assert multiple.sources == ("a book", "another book")
 
 
-@pytest.mark.parametrize(("right", "wrong"), [(1, 3), (9, 1)])
-def test_multiple_select_takes_4_to_10_answers(right: int, wrong: int) -> None:
+@pytest.mark.parametrize(("right", "wrong"), [(1, 3), (8, 1)])
+def test_multiple_select_takes_4_to_9_answers(right: int, wrong: int) -> None:
     q = one(question(answers=answers(right, wrong), type="multiple_select"))
     assert len(q.choices) == right + wrong
 
@@ -290,9 +290,9 @@ def test_tags_and_empty_space_do_not_change_the_hash(change: dict[str, str]) -> 
             id="two right",
         ),
         pytest.param(
-            {"answers": answers(1, 10), "type": "multiple_select"},
-            "4 to 10 answers in all, but has 11",
-            id="multiple: 11",
+            {"answers": answers(1, 9), "type": "multiple_select"},
+            "4 to 9 answers in all, but has 10",
+            id="multiple: 10",
         ),
         pytest.param(
             {"answers": answers(0, 4), "type": "multiple_select"},

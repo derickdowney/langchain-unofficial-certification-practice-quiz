@@ -126,6 +126,55 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
   ]);
 });
 
+test("a visitor takes the whole quiz with the keyboard alone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.keyboard.press("Enter"); // "I understand" has the focus.
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText(/^Press Enter to start\./)).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  for (let number = 1; number <= QUESTIONS.length; number++) {
+    await expect(
+      page.getByRole("heading", { name: `Question ${number} of 10` }),
+    ).toBeVisible();
+    const question = await questionOnScreen(page);
+
+    for (const name of question.pick) {
+      const choice = page.getByRole(question.multiple ? "checkbox" : "button", {
+        name,
+        exact: true,
+      });
+      const key = (await choice.getAttribute("aria-keyshortcuts")) ?? "";
+      expect(key).toMatch(/^[1-9]$/);
+      // The number on screen is the key. A checkbox's number is next to it, in its label.
+      const shown = question.multiple ? choice.locator("..") : choice;
+      await expect(shown.locator("kbd")).toHaveText(key);
+      await page.keyboard.press(key);
+    }
+    if (question.multiple) {
+      await page.keyboard.press("Enter");
+    }
+
+    await expect(page.getByRole("status")).toHaveText(
+      question.wrong ? "Incorrect" : "Correct",
+    );
+    await page.keyboard.press(number % 2 === 1 ? "Enter" : "Space");
+  }
+
+  await expect(
+    page.getByRole("heading", { name: "Your results" }),
+  ).toBeVisible();
+  await expect(page.getByText("Your score: 80%")).toBeVisible();
+  await expect(
+    page.getByText("Out of 10 total questions, you got 8 correct and 2 wrong."),
+  ).toBeVisible();
+});
+
 test("a second visit has no dialog, and doesn't download the questions again", async ({
   page,
 }) => {

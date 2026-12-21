@@ -31,8 +31,8 @@ KEBAB_CASE = r"[a-z0-9]+(-[a-z0-9]+)*"
 QUESTION_ID_MAX_LENGTH = 80
 TAG_MAX_LENGTH = 40
 MAX_TOPIC_DEPTH = 4
-# The fewest and most choices each type may have.
-CHOICE_LIMITS = {"single_choice": (4, 4), "multiple_select": (4, 10)}
+# The fewest and most choices each type may have. At most 9, so the keys 1 to 9 pick any of them.
+CHOICE_LIMITS = {"single_choice": (4, 4), "multiple_select": (4, 9)}
 NO_QUESTION = "there is no question here. Is its `Q:` line missing or empty?"
 
 QuestionType = Literal["single_choice", "multiple_select", "true_false"]

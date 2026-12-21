@@ -4,7 +4,7 @@
 - Questions come from the notes that the owner takes during the course, in [langchain-academy.md](../../content/questions/langchain-academy.md). Each note is a question with its right answer, and sometimes a wrong one. Each becomes one exam-style question.
 - Question types:
   - **Single choice**: exactly one correct answer among 4 choices.
-  - **Multiple select**: "select all that apply". The answer counts as correct only if the user picks exactly the right set. It has 4 to 10 choices.
+  - **Multiple select**: "select all that apply". The answer counts as correct only if the user picks exactly the right set. It has 4 to 9 choices, so the keys 1 to 9 can pick each one.
   - **True / false**: 2 choices.
   - **Code**: any of the types above where the question or the choices contain code, e.g. "Which `define_deep_agent` call is valid?"
 - Questions and choices are written in Markdown, so code blocks are shown with syntax highlighting.

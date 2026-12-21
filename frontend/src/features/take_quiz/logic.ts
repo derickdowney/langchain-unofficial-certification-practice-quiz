@@ -1,4 +1,8 @@
-import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
+import type {
+  BankQuestion,
+  QuestionBank,
+  QuestionType,
+} from "@/shared/question_bank/bank";
 
 /** A quiz in progress. Plain data, so it can be saved as JSON. */
 export interface Quiz {
@@ -78,4 +82,82 @@ export function answeredQuestions(
     question: quiz.questions[i],
     selected,
   }));
+}
+
+/** What the quiz's keys look at in a key press. A browser's KeyboardEvent has all of it. */
+export interface KeyPress {
+  key: string;
+  code: string;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  /** Sent again because the key is held down. */
+  repeat: boolean;
+  /** Part of typing a character with an input method, as for Japanese. */
+  isComposing: boolean;
+}
+
+/** What has the focus, among the things the keys must tell apart. */
+export type Focused = "button" | "checkbox" | "other";
+
+/** The question on screen, as far as the keys need to know. */
+export interface CardState {
+  type: QuestionType;
+  choiceCount: number;
+  answered: boolean;
+  /** Only for multiple select: how many choices are ticked. */
+  tickedCount: number;
+}
+
+/** `choice` is a position on screen, from 0. */
+export type KeyAction =
+  { action: "pick" | "toggle"; choice: number } | { action: "submit" | "next" };
+
+/**
+ * What a key does to the question on screen, or null for nothing. A number answers with the
+ * choice in that place, or ticks it in multiple select, where Enter submits. Once the question is
+ * answered, Enter or Space moves on.
+ *
+ * A focused button or link keeps its own Enter and Space, and a checkbox its own Space, or one
+ * press could act twice. Keys held with Shift, Ctrl, Alt or Cmd belong to the browser.
+ */
+export function actionForKey(
+  press: KeyPress,
+  focused: Focused,
+  card: CardState,
+): KeyAction | null {
+  const { shiftKey, ctrlKey, altKey, metaKey, repeat, isComposing } = press;
+  if (shiftKey || ctrlKey || altKey || metaKey || repeat || isComposing) {
+    return null;
+  }
+  const number = numberOf(press);
+  if (number !== null) {
+    if (card.answered || number > card.choiceCount) {
+      return null;
+    }
+    const action = card.type === "multiple_select" ? "toggle" : "pick";
+    return { action, choice: number - 1 };
+  }
+  if (press.key === "Enter" && focused !== "button") {
+    if (card.answered) {
+      return { action: "next" };
+    }
+    const canSubmit = card.type === "multiple_select" && card.tickedCount > 0;
+    return canSubmit ? { action: "submit" } : null;
+  }
+  if (press.key === " " && focused === "other" && card.answered) {
+    return { action: "next" };
+  }
+  return null;
+}
+
+/**
+ * 1 to 9, from the character the key types or else from the key's place in the top row. Without
+ * Shift, that row of a French keyboard types & é " ' ( - è _ ç. The keypad types digits only with
+ * Num Lock on: otherwise its keys are arrows, which move between the choices.
+ */
+function numberOf({ key, code }: KeyPress): number | null {
+  const digit = /^[1-9]$/.exec(key)?.[0] ?? /^Digit([1-9])$/.exec(code)?.[1];
+  return digit === undefined ? null : Number(digit);
 }

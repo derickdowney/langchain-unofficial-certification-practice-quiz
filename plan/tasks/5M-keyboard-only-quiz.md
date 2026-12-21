@@ -89,4 +89,19 @@ Measured in headless Chromium against the dev servers when this file was written
 - The owner took a whole quiz with the keyboard alone: 2 keys from landing to the first question on a first visit, then a number and Enter for each single choice question.
 
 ## Completion notes
-_Not started._
+- The rules are in `actionForKey(press, focused, card)` in `take_quiz/logic.ts`, with the types `KeyPress`, `Focused`, `CardState` and `KeyAction`. `focusedHere` in `QuestionCard.tsx` decides where the keys work. The start page's keys live in `ReadyToStart` in `HomePage.tsx`, which only exists once the questions are ready, so a key pressed while they load does nothing.
+- Both listeners use React's `useEffectEvent`, so each is added once and still sees the current state. Step 2 said to re-add the listener whenever the state changes.
+- `preventDefault()` is essential. Checked in Chromium: without it, the Enter that submits a multiple select answer also presses "Next question", because React has moved the focus there before the browser is done with the key, and the feedback is skipped. The test "on a focused checkbox, Space ticks it and Enter submits once" fails without it.
+- Unlike "Today's behavior": Chrome does submit a form on Enter in a checkbox. The earlier measurement had nothing ticked, so Submit was disabled. user-event does the same in tests.
+- Unlike the decisions, `event.code` counts only for `Digit1`–`Digit9`, not `Numpad1`–`Numpad9`. With Num Lock off, the keypad's keys are arrows (Numpad2 is ArrowDown), which 3J uses between choices. With it on, `event.key` already gives the digit.
+- Stricter than the decisions: the keys do nothing while any dialog is open (`dialog[open]`), wherever the focus is. After a click on the disclaimer's text, Chromium puts the focus on the `<dialog>` itself.
+- After the disclaimer is reopened from the banner and closed, the focus is back on the banner's button, so the number keys wait for one Tab.
+- `.choice-marks` now wraps whole marks: the number and the checkbox leave too little room at 320 px for "Correct answer" and "Your answer" side by side.
+- Measured in Chromium against the dev servers:
+  - From landing to question 1: 2 keys on a first visit.
+  - Then 2 keys for each single choice or true/false question, and 3 for each multiple select.
+  - The 10 placeholder questions took 25 keys.
+  - With `devices["Pixel 7"]` the hint is hidden and the numbers show. On a desktop page, both show.
+- The backend test with 10 valid choices became `test_multiple_select_takes_4_to_9_answers`, with 8 right and 1 wrong. `grading-cases.json` keeps its two ten-choice cases, because grading has no limit of its own.
+- For 5C: the setup screen replaces `HomePage`, so it must keep Enter starting the quiz while nothing has the focus, and keep the hint (CONVENTIONS.md, "Frontend"). For 5D: the same keys work in Exam Mode, since moving on only needs an answer. For 5H: a flag key can't be a digit or Enter, and follows the same rules.
+- The owner took a whole quiz on the dev servers with the keyboard alone, starting in a private window so the disclaimer showed, and it worked.

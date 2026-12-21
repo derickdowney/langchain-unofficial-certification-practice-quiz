@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, test, vi } from "vitest";
 import { HomePage } from "@/features/home/HomePage";
 import { SITE_NAME } from "@/shared/disclaimer";
@@ -10,7 +11,11 @@ import { SITE_NAME } from "@/shared/disclaimer";
 const bankResponse = () =>
   Response.json({ format: 1, version: "a", topics: [], questions: [{}, {}] });
 
-function renderPage() {
+const HINT =
+  "Press Enter to start. Then answer with a choice's number, and press Enter for the next question.";
+
+/** `alongside` is shown next to the page, outside the router. */
+function renderPage(alongside?: ReactNode) {
   // retry: false, because the default retries would outlast the test's timeout.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -18,8 +23,12 @@ function renderPage() {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <HomePage />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/quiz" element={<p>The quiz</p>} />
+        </Routes>
       </MemoryRouter>
+      {alongside}
     </QueryClientProvider>,
   );
 }
@@ -53,4 +62,44 @@ test("offers to try again when the questions can't be loaded", async () => {
   fetchMock.mockImplementation(async () => bankResponse());
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("2 questions ready")).toBeInTheDocument();
+});
+
+test("Enter starts the quiz, once the questions are ready", async () => {
+  const user = userEvent.setup();
+  let respond: (response: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>((resolve) => (respond = resolve))),
+  );
+  renderPage();
+
+  await user.keyboard("{Enter}");
+  expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
+
+  respond(bankResponse());
+  expect(await screen.findByText(HINT)).toBeInTheDocument();
+  await user.keyboard("{Enter}");
+  expect(screen.getByText("The quiz")).toBeInTheDocument();
+});
+
+test("Space starts it too, but not with Shift, Ctrl, Alt or Cmd, nor while a dialog is open", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => bankResponse()),
+  );
+  renderPage(<dialog open>A notice</dialog>);
+  expect(await screen.findByText("2 questions ready")).toBeInTheDocument();
+
+  await user.keyboard(" ");
+  expect(screen.queryByText("The quiz")).not.toBeInTheDocument();
+
+  (screen.getByRole("dialog") as HTMLDialogElement).close();
+  for (const modifier of ["Shift", "Control", "Alt", "Meta"]) {
+    await user.keyboard(`{${modifier}>} {/${modifier}}`);
+  }
+  expect(screen.queryByText("The quiz")).not.toBeInTheDocument();
+
+  await user.keyboard(" ");
+  expect(screen.getByText("The quiz")).toBeInTheDocument();
 });
