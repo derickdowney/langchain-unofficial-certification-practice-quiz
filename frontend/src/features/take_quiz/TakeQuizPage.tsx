@@ -7,10 +7,12 @@ import {
   isFinished,
   nextQuestion,
   quizAttributes,
+  toAttempt,
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import { saveAttempt } from "@/shared/attempts/store";
 import { isCorrect } from "@/shared/grading";
 import type { QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
@@ -75,6 +77,11 @@ function QuizInProgress({
     }
     save(moved);
     if (isFinished(moved)) {
+      // Here, on "See results", and not in an effect, which would run again after a refresh.
+      void saveAttempt(
+        toAttempt(moved, new Date().toISOString()),
+        moved.questions,
+      );
       const correct = answeredQuestions(moved).filter(
         ({ question, selected }) => isCorrect(question.choices, selected),
       ).length;

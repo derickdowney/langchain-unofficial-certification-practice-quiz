@@ -1,0 +1,30 @@
+/**
+ * A finished quiz, as the browser keeps it and as phase 6 sends it to the server. The names are in
+ * snake_case because this is that JSON. Attempts are never thrown away: add only optional fields,
+ * and if an old field must change, convert the stored attempts in `upgrade` in `database.ts`.
+ */
+import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
+
+export interface Attempt {
+  /** The quiz's random ID. Saving the same attempt twice changes nothing. */
+  id: string;
+  mode: QuizMode;
+  /** `null` in Exam Mode, which has no options. */
+  settings: PracticeSettings | null;
+  bank_version: string;
+  /** Both in UTC, e.g. `2026-12-16T21:43:42.000Z`. */
+  started_at: string;
+  finished_at: string;
+  /** One for each question, in the order they were asked. */
+  answers: AttemptAnswer[];
+}
+
+export interface AttemptAnswer {
+  question_id: string;
+  /** The exact version of the question that the visitor saw. */
+  revision_id: number;
+  /** The ids of the chosen choices. */
+  selected: number[];
+  /** The browser's own grading. The server grades again and ignores this. */
+  correct: boolean;
+}

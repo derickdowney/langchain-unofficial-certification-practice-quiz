@@ -7,6 +7,7 @@ import {
   nextQuestion,
   quizAttributes,
   startQuiz,
+  toAttempt,
   type CardState,
   type KeyPress,
 } from "@/features/take_quiz/logic";
@@ -16,6 +17,9 @@ import type {
   QuestionType,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+
+/** When the test quizzes start. */
+const STARTED_AT = "2026-12-16T21:43:42.000Z";
 
 function question(
   id: string,
@@ -54,10 +58,11 @@ const request = {
 };
 
 test("a quiz asks the requested questions, as they are, with nothing answered", () => {
-  const quiz = startQuiz("quiz-1", request);
+  const quiz = startQuiz("quiz-1", STARTED_AT, request);
 
   expect(quiz).toEqual({
     id: "quiz-1",
+    startedAt: STARTED_AT,
     mode: "practice",
     bankVersion: "a",
     topics: [["Course"]],
@@ -69,7 +74,7 @@ test("a quiz asks the requested questions, as they are, with nothing answered", 
 });
 
 test("the quiz's attributes describe its settings", () => {
-  const all = quizAttributes(startQuiz("quiz-1", request));
+  const all = quizAttributes(startQuiz("quiz-1", STARTED_AT, request));
   expect(all).toEqual({
     "quiz.id": "quiz-1",
     "quiz.mode": "practice",
@@ -80,7 +85,7 @@ test("the quiz's attributes describe its settings", () => {
   });
 
   const chosen = quizAttributes(
-    startQuiz("quiz-2", {
+    startQuiz("quiz-2", STARTED_AT, {
       ...request,
       settings: {
         ...DEFAULT_SETTINGS,
@@ -98,19 +103,22 @@ test("the quiz's attributes describe its settings", () => {
 });
 
 test("the first answer to a question counts", () => {
-  const answered = answerQuestion(startQuiz("quiz-1", request), [1]);
+  const answered = answerQuestion(
+    startQuiz("quiz-1", STARTED_AT, request),
+    [1],
+  );
   expect(answered.answers).toEqual([[1]]);
   expect(answerQuestion(answered, [0])).toBe(answered);
 });
 
 test("nextQuestion waits for an answer", () => {
-  const quiz = startQuiz("quiz-1", request);
+  const quiz = startQuiz("quiz-1", STARTED_AT, request);
   expect(nextQuestion(quiz)).toBe(quiz);
   expect(nextQuestion(answerQuestion(quiz, [0])).position).toBe(1);
 });
 
 test("the quiz is finished after the last question", () => {
-  let quiz = startQuiz("quiz-1", request);
+  let quiz = startQuiz("quiz-1", STARTED_AT, request);
   for (const choice of [0, 1, 2]) {
     expect(isFinished(quiz)).toBe(false);
     quiz = nextQuestion(answerQuestion(quiz, [choice]));
@@ -122,8 +130,55 @@ test("the quiz is finished after the last question", () => {
   expect(nextQuestion(quiz)).toBe(quiz);
 });
 
+test("an attempt has every answer in quiz order, graded, with its revision", () => {
+  let quiz = startQuiz("quiz-1", STARTED_AT, {
+    ...request,
+    // Shuffled choices: the grading goes by the ids, not by the places.
+    questions: request.questions.map((question, i) => ({
+      ...question,
+      revision_id: 10 + i,
+      choices: question.choices.toReversed(),
+    })),
+  });
+  for (const selected of [[0], [0], [0, 1]]) {
+    quiz = nextQuestion(answerQuestion(quiz, selected));
+  }
+
+  expect(toAttempt(quiz, "2026-12-16T21:50:00.000Z")).toEqual({
+    id: "quiz-1",
+    mode: "practice",
+    settings: DEFAULT_SETTINGS,
+    bank_version: "a",
+    started_at: STARTED_AT,
+    finished_at: "2026-12-16T21:50:00.000Z",
+    answers: [
+      { question_id: "three", revision_id: 10, selected: [0], correct: true },
+      { question_id: "two", revision_id: 11, selected: [0], correct: true },
+      { question_id: "one", revision_id: 12, selected: [0, 1], correct: false },
+    ],
+  });
+});
+
+test("an exam's attempt has no settings", () => {
+  let quiz = startQuiz("exam-1", STARTED_AT, {
+    ...request,
+    mode: "exam",
+    settings: null,
+    questions: [bank.questions[1]],
+  });
+  quiz = nextQuestion(answerQuestion(quiz, [1]));
+
+  expect(toAttempt(quiz, STARTED_AT)).toMatchObject({
+    mode: "exam",
+    settings: null,
+    answers: [{ question_id: "two", selected: [1], correct: false }],
+  });
+});
+
 test("answeredQuestions pairs each question with its answer", () => {
-  let quiz = nextQuestion(answerQuestion(startQuiz("quiz-1", request), [1]));
+  let quiz = nextQuestion(
+    answerQuestion(startQuiz("quiz-1", STARTED_AT, request), [1]),
+  );
   expect(answeredQuestions(quiz)).toEqual([
     { question: quiz.questions[0], selected: [1] },
   ]);

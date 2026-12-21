@@ -91,7 +91,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **5K** Filter Practice Mode by tag, next to the topic filter: the selection logic, and a control that offers only the tags published questions use (needs 5C) (added during 2A)
 - [x] **5D** Exam Mode: choose it on the setup screen, then every question in Build, Test, Deploy, Monitor order, with no feedback until the end (needs 5C)
 - [x] **5E** Exam results: score per section, and a review of every question with its correct answer (needs 3F, 5D)
-- [ ] **5F** Save finished attempts in the browser, in the structured attempt format that phase 6 also sends to the server, with each question's revision ID (needs 5A, 5D)
+- [x] **5F** Save finished attempts in the browser, in the structured attempt format that phase 6 also sends to the server, with each question's revision ID (needs 5A, 5D)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the exam results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)

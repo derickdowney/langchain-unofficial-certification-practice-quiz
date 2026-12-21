@@ -22,6 +22,9 @@ import type { QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
+/** When the test quizzes start. */
+const STARTED_AT = "2026-12-16T21:43:42.000Z";
+
 vi.mock("@/shared/telemetry");
 
 beforeEach(() => {
@@ -61,7 +64,7 @@ const request = {
 
 /** An earlier quiz, at question 2 of 3, with one answer. */
 const earlier: Quiz = {
-  ...startQuiz("earlier", request),
+  ...startQuiz("earlier", STARTED_AT, request),
   answers: [[0]],
   position: 1,
 };
@@ -191,7 +194,7 @@ test("a quiz without answers, or a finished one, is replaced without asking", as
 });
 
 test("a quiz started while the saved one is still being read isn't overwritten by it", async () => {
-  await writeQuiz(startQuiz("earlier", request));
+  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
   const client = renderStart();
 
   // At once, before the database has answered.
@@ -212,7 +215,7 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
   const exam: Quiz = {
-    ...startQuiz("the-exam", examRequest),
+    ...startQuiz("the-exam", STARTED_AT, examRequest),
     answers: [[0], [0]],
     position: 2,
   };

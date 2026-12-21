@@ -1,3 +1,5 @@
+import type { Attempt } from "@/shared/attempts/attempt";
+import { isCorrect } from "@/shared/grading";
 import type {
   BankQuestion,
   QuestionBank,
@@ -32,8 +34,10 @@ export interface QuizRequest {
 
 /** A quiz in progress. Plain data, so it can be saved as JSON. */
 export interface Quiz {
-  /** A random ID, which ties the quiz's traces together. */
+  /** A random ID, which ties the quiz's traces together, and becomes its attempt's ID. */
   id: string;
+  /** When it started, in UTC, e.g. `2026-12-16T21:43:42.000Z`. */
+  startedAt: string;
   mode: QuizMode;
   bankVersion: string;
   /** What the visitor chose on the setup screen, or `null` in Exam Mode. */
@@ -49,9 +53,14 @@ export interface Quiz {
 }
 
 /** A new quiz of the requested questions, as they are: the setup screen has shuffled them. */
-export function startQuiz(id: string, request: QuizRequest): Quiz {
+export function startQuiz(
+  id: string,
+  startedAt: string,
+  request: QuizRequest,
+): Quiz {
   return {
     id,
+    startedAt,
     mode: request.mode,
     bankVersion: request.bank.version,
     topics: request.bank.topics,
@@ -92,6 +101,24 @@ export function answeredQuestions(
     question: quiz.questions[i],
     selected,
   }));
+}
+
+/** The finished quiz as an attempt, to save. */
+export function toAttempt(quiz: Quiz, finishedAt: string): Attempt {
+  return {
+    id: quiz.id,
+    mode: quiz.mode,
+    settings: quiz.settings,
+    bank_version: quiz.bankVersion,
+    started_at: quiz.startedAt,
+    finished_at: finishedAt,
+    answers: answeredQuestions(quiz).map(({ question, selected }) => ({
+      question_id: question.id,
+      revision_id: question.revision_id,
+      selected,
+      correct: isCorrect(question.choices, selected),
+    })),
+  };
 }
 
 /** What the quiz's keys look at in a key press. A browser's KeyboardEvent has all of it. */

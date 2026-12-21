@@ -13,6 +13,7 @@ import {
   type QuizRequest,
 } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { saveAttempt } from "@/shared/attempts/store";
 import { withDatabase } from "@/shared/database";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
 import type {
@@ -23,11 +24,20 @@ import type {
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
+/** When the test quizzes start. */
+const STARTED_AT = "2026-12-16T21:43:42.000Z";
+
 vi.mock("@/shared/telemetry");
+// The real one, watched, so that tests can count the saves.
+vi.mock(import("@/shared/attempts/store"), async (original) => {
+  const actual = await original();
+  return { saveAttempt: vi.fn(actual.saveAttempt) };
+});
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
   vi.mocked(recordAction).mockClear();
+  vi.mocked(saveAttempt).mockClear();
 });
 
 afterEach(async () => {
@@ -135,7 +145,7 @@ function renderPage(alongside?: ReactNode, path = "/quiz") {
 
 /** Saves a new quiz of `bank`, as "Start quiz" does, and opens it. */
 async function renderQuiz(alongside?: ReactNode): Promise<Quiz> {
-  const quiz = startQuiz("quiz-1", request);
+  const quiz = startQuiz("quiz-1", STARTED_AT, request);
   await writeQuiz(quiz);
   renderPage(alongside);
   await screen.findByRole("heading", { name: "Question 1 of 3" });
@@ -496,6 +506,30 @@ test("a refresh after the last question shows the results again", async () => {
     await screen.findByText("Finished with [[1],[0,2],[1]]"),
   ).toBeInTheDocument();
   expect(recorded().filter((name) => name === "quiz.finish")).toHaveLength(1);
+  // Saved once, on "See results", and not again by the refresh.
+  expect(saveAttempt).toHaveBeenCalledOnce();
+  await vi.mocked(saveAttempt).mock.results[0].value;
+  const attempts = await withDatabase((db) => db.getAll("attempts"));
+  expect(attempts).toMatchObject([
+    {
+      id: "quiz-1",
+      mode: "practice",
+      started_at: STARTED_AT,
+      answers: [
+        { question_id: sky.id, selected: [1], correct: true },
+        { question_id: even.id, selected: [0, 2] },
+        { question_id: sun.id, selected: [1], correct: true },
+      ],
+    },
+  ]);
+});
+
+test("an unfinished quiz saves no attempt", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+
+  expect(saveAttempt).not.toHaveBeenCalled();
 });
 
 test("without a saved quiz, the page goes to the start", async () => {
@@ -507,7 +541,7 @@ test("a saved quiz in another format counts as none", async () => {
   await withDatabase((db) =>
     db.put(
       "quizzes",
-      { format: 0, quiz: startQuiz("old", request) },
+      { format: 0, quiz: startQuiz("old", STARTED_AT, request) },
       "practice",
     ),
   );
@@ -518,7 +552,7 @@ test("a saved quiz in another format counts as none", async () => {
 /** The same questions in an exam, one in each of three sections. */
 async function renderExam() {
   const sections = ["build", "test", "monitor"] as const;
-  const quiz = startQuiz("exam-1", {
+  const quiz = startQuiz("exam-1", STARTED_AT, {
     ...request,
     mode: "exam",
     settings: null,

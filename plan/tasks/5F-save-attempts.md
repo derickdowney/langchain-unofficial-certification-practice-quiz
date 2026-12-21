@@ -73,4 +73,9 @@ On a developer's machine, `make db-reset` gives out the same revision IDs again,
 - plan/spec/history.md shows the format. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `startQuiz(id, startedAt, request)`. `QUIZ_FORMAT` is 4, so a quiz in progress from before this deploy is ignored. The database's `VERSION` is 3. Both new stores use out-of-line keys, like the others.
+- Added to the steps: a question goes into `revisions` with its choices sorted by id, which is their order in the bank (the importer numbers them by position). It's stored as it is in the bank, without one quiz's shuffle. So the order a quiz showed the choices in is lost. 5G shows them in the bank's order. If it must show the quiz's order, add an optional field to `AttemptAnswer`.
+- 5K wasn't done yet, so `PracticeSettings` has no tags. `history.md` lists them as coming with 5K. Tags in `settings` need no other change here.
+- The save runs in `next()` in `TakeQuizPage.tsx`, next to `quiz.finish`, and isn't awaited. The page test wraps the real `saveAttempt` in `vi.fn` to count the calls: one on "See results", none after the refresh, none before the end.
+- Checked in headless Chromium on the dev servers: an exam (10 questions), then a practice quiz on Topic One (2), gave 2 attempts and 10 revisions, and still 2 after reloading the results.
+- Docker restarted during this task and stopped `langchain-quiz-db-1`. It doesn't restart on its own. `docker start langchain-quiz-db-1` brought it back.

@@ -42,3 +42,23 @@ test("a newer database, from a later version of the app, still works", async () 
   });
   expect(await withDatabase((db) => Promise.resolve(db.version))).toBe(99);
 });
+
+test("a version 2 database keeps its quiz, and gains the attempts and their questions", async () => {
+  const before = await openDB("langchain-quiz", 2, {
+    upgrade: (db) => {
+      db.createObjectStore("bank");
+      db.createObjectStore("quizzes");
+    },
+  });
+  await before.put("quizzes", { a: "quiz" }, "practice");
+  before.close();
+
+  await withDatabase(async (db) => {
+    expect(await db.get("quizzes", "practice")).toEqual({ a: "quiz" });
+    await db.put("attempts", { an: "attempt" }, "quiz-1");
+    await db.put("revisions", { a: "question" }, 7);
+  });
+  expect(await withDatabase((db) => db.get("revisions", 7))).toEqual({
+    a: "question",
+  });
+});

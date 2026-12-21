@@ -40,7 +40,11 @@ export function useStartQuiz(): (request: QuizRequest) => void {
     ) {
       return;
     }
-    const quiz = startQuiz(crypto.randomUUID(), request);
+    const quiz = startQuiz(
+      crypto.randomUUID(),
+      new Date().toISOString(),
+      request,
+    );
     save(quiz);
     recordAction("quiz.start", quizAttributes(quiz));
     void navigate(QUIZ_PATHS[quiz.mode]);

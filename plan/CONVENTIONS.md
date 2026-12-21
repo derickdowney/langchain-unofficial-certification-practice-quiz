@@ -127,7 +127,8 @@ src/
                            logic.test.ts
                            <Name>Page.tsx and other components, each with a *.test.tsx
   shared/                  api.ts, telemetry.ts, grading.ts, database.ts (the browser's IndexedDB database),
-                           question_bank/ (the bank, kept in that database), ui/ building blocks
+                           question_bank/ (the bank, kept in that database), attempts/ (finished
+                           quizzes, kept there too), ui/ building blocks
 ```
 
 - Data from the server goes through TanStack Query, and every call to the API goes through `shared/api.ts`.

@@ -2,7 +2,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 const NAME = "langchain-quiz";
-const VERSION = 2;
+const VERSION = 3;
 
 /**
  * Every value is `unknown`, because other code may have written it: an older or newer version of
@@ -11,6 +11,10 @@ const VERSION = 2;
 export interface QuizDatabase extends DBSchema {
   bank: { key: string; value: unknown };
   quizzes: { key: string; value: unknown };
+  /** Finished quizzes, by their ID. Never thrown away. */
+  attempts: { key: string; value: unknown };
+  /** The questions that attempts asked, by revision ID, as they are in the bank. */
+  revisions: { key: number; value: unknown };
 }
 
 function upgrade(db: IDBPDatabase<QuizDatabase>, oldVersion: number) {
@@ -18,6 +22,10 @@ function upgrade(db: IDBPDatabase<QuizDatabase>, oldVersion: number) {
   // older code may still use it (see `open`).
   if (oldVersion < 1) db.createObjectStore("bank");
   if (oldVersion < 2) db.createObjectStore("quizzes");
+  if (oldVersion < 3) {
+    db.createObjectStore("attempts");
+    db.createObjectStore("revisions");
+  }
 }
 
 /** The database can be newer than this code: after a rollback, or in a tab from before a deploy. */

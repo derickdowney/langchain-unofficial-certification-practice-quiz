@@ -9,12 +9,39 @@ Users never have to sign in.
 | Available on other devices | No | Yes |
 
 - Each attempt records:
-  - the date and time
-  - the mode, and for Practice Mode the quiz settings (topics, order and length)
-  - every question shown and the answer or answers chosen
+  - when it started and finished
+  - the mode, and for Practice Mode the quiz settings (topics, tags, order and length; the tags come with task 5K)
+  - every question shown, by its revision, and the answer or answers chosen
   - whether each answer was right
-  - the final score
+  - The final score isn't stored: it follows from the answers.
 - Flags are stored the same way as history: in the browser, or in the account when signed in. The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)).
 - When a visitor signs in, the app offers to move the history stored in their browser into their account.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
+
+## The attempt format
+
+A finished quiz is kept in the browser in this format (task 5F), and phase 6 sends the same JSON to the server (6E, 6I). The types are `Attempt` and `AttemptAnswer` in `frontend/src/shared/attempts/attempt.ts`. The names are in snake_case, because this is the API's JSON.
+
+```json
+{
+  "id": "5b0c1f2e-8d4a-4e7b-9a51-2f3c6d7e8a90",
+  "mode": "practice",
+  "settings": { "topics": [["Course A", "Module 1"]], "order": "shuffled", "length": 10 },
+  "bank_version": "3f9a1c",
+  "started_at": "2026-12-16T21:43:42.000Z",
+  "finished_at": "2026-12-16T21:50:07.000Z",
+  "answers": [
+    { "question_id": "sky-color", "revision_id": 12, "selected": [1], "correct": true },
+    { "question_id": "even-numbers", "revision_id": 15, "selected": [0, 2], "correct": false }
+  ]
+}
+```
+
+- `id` is the quiz's random ID, so saving the same attempt twice changes nothing.
+- `settings` is `null` in Exam Mode, which has no options.
+- Both times are in UTC.
+- `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.
+- About 22 KB for an exam of 300 questions.
+- Attempts are never thrown away. Later fields are optional, and code that reads attempts allows for ones without them. If an old field must change, the stored attempts are converted in the database's upgrade.
+- The questions aren't in the attempt. The browser keeps each question an attempt asked once, under its revision ID, in a store of its own (`revisions`), with its choices in the bank's order. The history can then show what the visitor saw, even after the question is edited or retired. On the server the revisions are already in the database.

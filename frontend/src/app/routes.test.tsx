@@ -8,6 +8,7 @@ import type { QuizMode } from "@/shared/quiz_settings";
 function finished(mode: QuizMode): Quiz {
   return {
     id: "quiz-1",
+    startedAt: "2026-12-16T21:43:42.000Z",
     mode,
     bankVersion: "a",
     settings: null,

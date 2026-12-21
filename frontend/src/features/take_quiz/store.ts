@@ -4,7 +4,7 @@ import { withDatabase } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 /** Raise it whenever `Quiz` changes. A saved quiz in another format is ignored. */
-export const QUIZ_FORMAT = 3;
+export const QUIZ_FORMAT = 4;
 
 interface StoredQuiz {
   format: number;
