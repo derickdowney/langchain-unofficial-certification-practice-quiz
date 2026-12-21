@@ -63,4 +63,9 @@ Every push to `main` that passes CI goes live by itself: migrations first, then 
 - The log of a deploy shows no database address, no key and no account number.
 
 ## Completion notes
-_Not started._
+- The `deploy` job is in `ci.yml`, and "Roll back production" in `.github/workflows/rollback.yml`. Actions: `aws-actions/configure-aws-credentials@v6`, `aws-actions/amazon-ecr-login@v2`, `docker/setup-buildx-action@v4` and `docker/build-push-action@v7`. Each of these major-version tags exists.
+- **Not in the steps: a `release` checkbox** when running CI by hand. It releases the commit even if the live version runs the same code. That was needed straight away: the version from 4L runs the same app code as `main`, but it was built without `VITE_HONEYCOMB_API_KEY`, so production pages sent no browser traces. A build setting isn't in the diff, so after changing one, release by hand with the box ticked. The runbook says to tick it to bring the newest version back after a rollback.
+- **Not in the steps: the rollback also checks its target's health** with the same direct invoke before moving `live`, because a version whose image ECR has deleted (it keeps the last 10) can't run.
+- Both direct invokes get three tries, because a new image's first start can run out of time once (4L). Only `statusCode` and `errorType` of a failed answer are printed. The migration step masks the whole database address and its password on its own.
+- `infra/health-event.json` is the minimal event from 4L's notes, not AWS's longer example. It passed against version 1 (`statusCode` 200).
+- Checked locally: actionlint and `make check` pass. The job's shell logic ran against the real function. The live commit `9a83a48` runs the same app code as `main`, so a plain push releases nothing. An unknown commit counts as changed, and the image check sees `9a83a48`'s image. The rollback filter skips `$LATEST`, versions with `FAULT_INJECTION`, and versions above the live one.

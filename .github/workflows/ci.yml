@@ -4,6 +4,13 @@ name: CI
 on:
   push:
   pull_request:
+  # Runs everything again, deploy included, e.g. to bring back the newest version after a rollback.
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release this commit even if the live version runs the same code"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,3 +100,135 @@ jobs:
         with:
           name: playwright-report
           path: frontend/playwright-report/
+
+  # Puts main live once every other job has passed (plan/CONVENTIONS.md, "Deploys"). The repository
+  # is public, so these logs are too: no step may print a database address, a key or the account
+  # number.
+  deploy:
+    needs: [backend, frontend, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # The image is for ARM, like the function, so it builds without emulation.
+    runs-on: ubuntu-24.04-arm
+    # Only this environment may use the deploy role, and it allows only main.
+    environment: production
+    permissions:
+      contents: read
+      # Lets the job ask GitHub for a token, which AWS trusts instead of a stored key (OIDC).
+      id-token: write
+    # One deploy or rollback at a time, and none is ever cut off halfway.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      FUNCTION: langchain-quiz
+      REPOSITORY: langchain-quiz
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that the live commit can be compared with this one.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # What is live decides, not the previous push, so a change is never skipped because an
+      # earlier run failed. The live image's tag is its commit. A commit that git doesn't know
+      # makes the diff fail, which counts as changed. A build setting such as the Honeycomb key
+      # isn't in the diff: release by hand with "release" ticked after changing one.
+      - name: Find out whether the app changed
+        id: app
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          live=$(aws lambda get-function --function-name "$FUNCTION" --qualifier live --query Code.ImageUri --output text)
+          echo "Live commit: ${live##*:}"
+          if [ "$RELEASE" = true ]; then
+            echo "Released by hand."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "${live##*:}" HEAD -- backend frontend Dockerfile .dockerignore; then
+            echo "The live version already runs this code, so no new version is released."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sign in to ECR
+        id: ecr
+        if: steps.app.outputs.changed == 'true'
+        uses: aws-actions/amazon-ecr-login@v2
+      # ECR's tags can't be replaced, so a second run for the same commit reuses its image.
+      - name: Find out whether this commit's image exists
+        id: image
+        if: steps.app.outputs.changed == 'true'
+        run: |
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v4
+        if: steps.app.outputs.changed == 'true' && steps.image.outputs.exists == 'false'
+      # Before the migrations, so that a failed build changes nothing.
+      - name: Build and push the image
+        if: steps.app.outputs.changed == 'true' && steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          # Without these two, Docker adds records to the image that Lambda refuses.
+          provenance: false
+          sbom: false
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
+          # The browser's key is write-only and ends up in the public JavaScript anyway.
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+            VITE_HONEYCOMB_API_KEY=${{ vars.VITE_HONEYCOMB_API_KEY }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Every time: without new migrations it does nothing. The old code is still serving while it
+      # runs, so migrations must work with both (plan/CONVENTIONS.md, "Deploys").
+      - name: Migrate the database
+        working-directory: backend
+        run: |
+          DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$DATABASE_URL"
+          # The password alone too, in case an error message shows it without the rest.
+          password=${DATABASE_URL#*://*:}
+          echo "::add-mask::${password%%@*}"
+          export DATABASE_URL
+          uv run --locked --no-dev alembic upgrade head
+
+      - name: Release the new version
+        if: steps.app.outputs.changed == 'true'
+        env:
+          IMAGE_URI: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
+        run: |
+          version=$(aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$IMAGE_URI" --publish --query Version --output text)
+          echo "New version: $version"
+          aws lambda wait published-version-active --function-name "$FUNCTION" --qualifier "$version"
+          # It has no visitors yet. A new image's first start can take most of the 29 seconds, or
+          # run out of time once (4L), so it gets three tries.
+          for try in 1 2 3; do
+            if aws lambda invoke --function-name "$FUNCTION" --qualifier "$version" \
+                --cli-binary-format raw-in-base64-out --payload fileb://infra/health-event.json \
+                response.json > /dev/null && jq -e '.statusCode == 200' response.json > /dev/null; then
+              aws lambda update-alias --function-name "$FUNCTION" --name live --function-version "$version" > /dev/null
+              echo "Version $version is live."
+              exit 0
+            fi
+            # Only these two fields: an error's full text could show settings.
+            echo "Try $try: no healthy answer. $(jq -c '{statusCode, errorType}' response.json 2> /dev/null)"
+          done
+          echo "::error::Version $version didn't pass its health check, so the live version is unchanged."
+          exit 1
+
+      - name: Check the site
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health

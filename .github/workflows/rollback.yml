@@ -1,0 +1,74 @@
+# Puts an earlier version of the function live by moving its `live` alias, which takes seconds.
+# It doesn't undo migrations, which is why they must work with the old code too
+# (plan/CONVENTIONS.md, "Deploys"). The next push to main deploys the newest code again.
+# docs/runbooks/roll-back.md says how to use it.
+name: Roll back production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to put live. Leave empty for the highest one below the live one."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  roll-back:
+    runs-on: ubuntu-latest
+    environment: production
+    # The same group as the deploy: never both at once, and neither is cut off halfway.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      FUNCTION: langchain-quiz
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - name: Put the earlier version live
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          live=$(aws lambda get-alias --function-name "$FUNCTION" --name live --query FunctionVersion --output text)
+          if [ -n "$REQUESTED" ]; then
+            case "$REQUESTED" in
+              *[!0-9]*) echo "::error::The version must be a number, such as 7."; exit 1 ;;
+            esac
+            target=$REQUESTED
+          else
+            # Skips the versions with FAULT_INJECTION set, which game days (4J) break on purpose.
+            target=$(aws lambda list-versions-by-function --function-name "$FUNCTION" --output json |
+              jq -r --argjson live "$live" '[.Versions[] | select(.Environment.Variables.FAULT_INJECTION == null) | .Version | select(. != "$LATEST") | tonumber | select(. < $live)] | max')
+          fi
+          if [ "$target" = null ] || [ -z "$target" ]; then
+            echo "::error::There is no earlier version to roll back to."
+            exit 1
+          fi
+          echo "Live is version $live. Rolling back to version $target."
+          # An old version stops working once ECR has deleted its image (it keeps the last 10), so
+          # check that it answers before visitors get it.
+          for try in 1 2 3; do
+            if aws lambda invoke --function-name "$FUNCTION" --qualifier "$target" \
+                --cli-binary-format raw-in-base64-out --payload fileb://infra/health-event.json \
+                response.json > /dev/null && jq -e '.statusCode == 200' response.json > /dev/null; then
+              aws lambda update-alias --function-name "$FUNCTION" --name live --function-version "$target" > /dev/null
+              echo "Version $target is live."
+              exit 0
+            fi
+            # Only these two fields: an error's full text could show settings.
+            echo "Try $try: no healthy answer. $(jq -c '{statusCode, errorType}' response.json 2> /dev/null)"
+          done
+          echo "::error::Version $target didn't pass its health check, so the live version is unchanged."
+          exit 1
+
+      - name: Check the site
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health

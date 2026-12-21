@@ -38,7 +38,7 @@ docs/           runbooks/ and postmortems/ (from phase 4)
 plan/           the spec (spec/), the build plan and this file
 infra/          Terraform for the AWS setup (from task 4L)
 docker/         local Postgres setup, e.g. the script that creates the test database
-.github/        CI workflows (from task 1I)
+.github/        CI workflows (from task 1I), which also deploy main, and "Roll back production" (from 4D)
 compose.yaml    local Postgres
 Dockerfile      the production image: the built frontend and the API, from one server
 .dockerignore   lists what the image build may see. A new root folder it needs must be let in here
