@@ -207,7 +207,14 @@ jobs:
           password=${DATABASE_URL#*://*:}
           echo "::add-mask::${password%%@*}"
           export DATABASE_URL
-          uv run --locked --no-dev alembic upgrade head
+          # Neon may be suspending just as the job connects ("terminating connection due to
+          # administrator command"). A failed migration rolls back as a whole, so trying again is safe.
+          for try in 1 2 3; do
+            uv run --locked --no-dev alembic upgrade head && break
+            if [ "$try" = 3 ]; then exit 1; fi
+            echo "Try $try failed. Trying again in 10 seconds."
+            sleep 10
+          done
 
       - name: Release the new version
         if: steps.app.outputs.changed == 'true'
@@ -248,7 +255,13 @@ jobs:
           password=${DATABASE_URL#*://*:}
           echo "::add-mask::${password%%@*}"
           export DATABASE_URL
-          summary=$(uv run --locked --no-dev python -m bootstrap.cli import-questions)
+          # Three tries, for the same reason as the migrations. An import saves all or nothing.
+          for try in 1 2 3; do
+            summary=$(uv run --locked --no-dev python -m bootstrap.cli import-questions) && break
+            if [ "$try" = 3 ]; then exit 1; fi
+            echo "Try $try failed. Trying again in 10 seconds."
+            sleep 10
+          done
           echo "$summary"
           imported=$(echo "$summary" | sed -n 's/.*bank version \([0-9a-f]*\).*/\1/p')
           # The site must serve what was just imported.
