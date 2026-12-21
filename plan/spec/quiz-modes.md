@@ -31,4 +31,5 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 ## Both modes
 - Answer choices are shuffled every time (except true/false), so users can't memorize where the right answer sits.
 - A quiz in progress survives a page refresh or a closed tab. This matters most in Exam Mode, which runs to hundreds of questions.
+- **The keyboard alone is enough, and fast:** the number keys pick the choice in that position (1 is the first), as a click would, and each choice shows its number. Once the answer is shown, Enter or Space goes on to the next question.
 - **Flag questions** to come back to later.
