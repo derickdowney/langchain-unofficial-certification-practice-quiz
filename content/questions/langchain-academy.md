@@ -520,10 +520,10 @@ A: `model`
 A: `tools`
 A: `interrupt_on`
 A: `permissions`
-Wrong: `instructions.md`
-Wrong: skills
-Wrong: middleware
-Wrong: memory
+W: `instructions.md`
+W: skills
+W: middleware
+W: memory
 
 Q: How do you give a subagent skills?
 A: List them in its `skills` field, or list `"\skills\"` to give it all of them.
@@ -548,7 +548,7 @@ A: Graph
 
 Q: Managed Agents determines the async subagents in your application at:
 A: Build time
-Wrong: Run time
+W: Run time
 
 Q: What happens to async subagents created by a function or a loop?
 A: They get no graph and fail to start.
