@@ -19,6 +19,7 @@ import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 import type { QuestionBank } from "@/shared/question_bank/bank";
+import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
 vi.mock("@/shared/telemetry");
@@ -51,9 +52,15 @@ const bank: QuestionBank = {
   })),
 };
 
+const request = {
+  bank,
+  settings: DEFAULT_SETTINGS,
+  questions: bank.questions,
+};
+
 /** An earlier quiz, at question 2 of 3, with one answer. */
 const earlier: Quiz = {
-  ...startQuiz("earlier", bank),
+  ...startQuiz("earlier", request),
   answers: [[0]],
   position: 1,
 };
@@ -63,7 +70,7 @@ function StartPage() {
   return (
     <>
       <ContinueQuiz />
-      <button type="button" onClick={() => start(bank)}>
+      <button type="button" onClick={() => start(request)}>
         Start
       </button>
     </>
@@ -168,7 +175,7 @@ test("a quiz without answers, or a finished one, is replaced without asking", as
 });
 
 test("a quiz started while the saved one is still being read isn't overwritten by it", async () => {
-  await writeQuiz(startQuiz("earlier", bank));
+  await writeQuiz(startQuiz("earlier", request));
   const client = renderStart();
 
   // At once, before the database has answered.

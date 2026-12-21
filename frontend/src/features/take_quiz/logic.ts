@@ -3,12 +3,26 @@ import type {
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
+import type { PracticeSettings } from "@/shared/quiz_settings";
+
+/**
+ * What the setup screen asks for. `configure_quiz` declares the same type: slices don't import
+ * each other, and TypeScript checks in the host that the two fit.
+ */
+export interface QuizRequest {
+  bank: QuestionBank;
+  settings: PracticeSettings;
+  /** In quiz order, each with its choices in the order to show. */
+  questions: BankQuestion[];
+}
 
 /** A quiz in progress. Plain data, so it can be saved as JSON. */
 export interface Quiz {
   /** A random ID, which ties the quiz's traces together. */
   id: string;
   bankVersion: string;
+  /** What the visitor chose on the setup screen. */
+  settings: PracticeSettings;
   /** Every topic's path, in course order. */
   topics: string[][];
   /** In quiz order, each with its choices in the order shown. */
@@ -19,34 +33,14 @@ export interface Quiz {
   position: number;
 }
 
-/** A number from 0 up to, but not including, 1, as `Math.random` gives. */
-export type Random = () => number;
-
-/** A shuffled copy (Fisher–Yates): every order is equally likely. */
-export function shuffle<T>(items: readonly T[], random: Random): T[] {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
-export function startQuiz(
-  id: string,
-  bank: QuestionBank,
-  random: Random = Math.random,
-): Quiz {
+/** A new quiz of the requested questions, as they are: the setup screen has shuffled them. */
+export function startQuiz(id: string, request: QuizRequest): Quiz {
   return {
     id,
-    bankVersion: bank.version,
-    topics: bank.topics,
-    questions: shuffle(bank.questions, random).map((question) =>
-      // True always comes before False.
-      question.type === "true_false"
-        ? question
-        : { ...question, choices: shuffle(question.choices, random) },
-    ),
+    bankVersion: request.bank.version,
+    topics: request.bank.topics,
+    settings: request.settings,
+    questions: request.questions,
     answers: [],
     position: 0,
   };
@@ -164,10 +158,17 @@ function numberOf({ key, code }: KeyPress): number | null {
 
 /** On every span of a quiz. The names are listed in plan/spec/observability.md. */
 export function quizAttributes(quiz: Quiz) {
+  const { topics, order, length } = quiz.settings;
   return {
     "quiz.id": quiz.id,
     "quiz.mode": "practice",
-    "quiz.order": "shuffled",
+    "quiz.order": order,
+    "quiz.topics":
+      topics.length === 0
+        ? "all"
+        : topics.map((path) => path.join(" → ")).join("; "),
+    // Left out without a limit, because a column in Honeycomb holds one type.
+    ...(length === null ? {} : { "quiz.max_questions": length }),
     "quiz.question_count": quiz.questions.length,
     "bank.version": quiz.bankVersion,
   };

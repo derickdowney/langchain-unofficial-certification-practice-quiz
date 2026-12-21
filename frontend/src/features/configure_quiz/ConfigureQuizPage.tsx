@@ -1,0 +1,178 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from "react";
+import {
+  matchingQuestions,
+  practiceQuestions,
+  topicTree,
+  type QuizRequest,
+} from "@/features/configure_quiz/logic";
+import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
+import { SITE_NAME } from "@/shared/disclaimer";
+import type { QuestionBank } from "@/shared/question_bank/bank";
+import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
+import {
+  DEFAULT_SETTINGS,
+  type PracticeSettings,
+} from "@/shared/quiz_settings";
+
+interface ConfigureQuizPageProps {
+  /** Starts the quiz and opens it. Quizzes are another slice, so the host passes it in. */
+  onStart: (request: QuizRequest) => void;
+  /** Shown above the settings: a way back to an unfinished quiz, if there is one. */
+  continueQuiz: ReactNode;
+}
+
+/** The start page: what to practice, in which order and how many questions. */
+export function ConfigureQuizPage({
+  onStart,
+  continueQuiz,
+}: ConfigureQuizPageProps) {
+  return (
+    <main>
+      <h1>{SITE_NAME}</h1>
+      {continueQuiz}
+      <BankStatus onStart={onStart} />
+    </main>
+  );
+}
+
+function BankStatus({ onStart }: Pick<ConfigureQuizPageProps, "onStart">) {
+  const state = useQuestionBank();
+  switch (state.status) {
+    case "loading":
+      return <p>Loading the questions…</p>;
+    case "error":
+      return (
+        <>
+          <p>The questions couldn't be loaded.</p>
+          <button type="button" onClick={state.retry}>
+            Try again
+          </button>
+        </>
+      );
+    case "ready":
+      return state.bank.questions.length === 0 ? (
+        <p>There are no questions yet.</p>
+      ) : (
+        <QuizSetup bank={state.bank} onStart={onStart} />
+      );
+  }
+}
+
+function QuizSetup({
+  bank,
+  onStart,
+}: Pick<ConfigureQuizPageProps, "onStart"> & { bank: QuestionBank }) {
+  const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_SETTINGS);
+  // As typed, so that the field can hold "" or a number the browser won't accept.
+  const [lengthText, setLengthText] = useState("");
+  const tree = useMemo(() => topicTree(bank), [bank]);
+  const formRef = useRef<HTMLFormElement>(null);
+  const id = useId();
+
+  const matching = matchingQuestions(bank.questions, settings).length;
+  const count = Math.min(matching, settings.length ?? matching);
+
+  function change(changes: Partial<PracticeSettings>) {
+    setSettings({ ...settings, ...changes });
+  }
+
+  function changeLength(text: string) {
+    setLengthText(text);
+    const length = Number(text);
+    // The browser refuses the others when the form is sent: it has `min` and the default `step`.
+    change({
+      length:
+        text !== "" && Number.isInteger(length) && length >= 1 ? length : null,
+    });
+  }
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    onStart({ bank, settings, questions: practiceQuestions(bank, settings) });
+  }
+
+  // Enter or Space starts the quiz, but only while nothing has the focus, which is where it goes
+  // when the disclaimer closes. A focused control keeps its own keys, and keys held with Shift,
+  // Ctrl, Alt or Cmd belong to the browser. The quiz's own keys follow the same rules.
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const focused = document.activeElement;
+    const starts =
+      (event.key === "Enter" || event.key === " ") &&
+      !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) &&
+      !(event.repeat || event.isComposing || event.defaultPrevented) &&
+      (focused === null || focused === document.body) &&
+      !document.querySelector("dialog[open]");
+    if (starts) {
+      event.preventDefault(); // Space would scroll the page.
+      formRef.current?.requestSubmit(); // Which checks the number first, as a click would.
+    }
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return (
+    <form ref={formRef} className="quiz-setup" onSubmit={submit}>
+      <p className="keyboard-hint">
+        Press Enter to start. Then answer with a choice's number, and press
+        Enter for the next question.
+      </p>
+      <fieldset>
+        <legend>Order</legend>
+        {(
+          [
+            ["shuffled", "Shuffled"],
+            ["by_topic", "By topic, in course order"],
+          ] as const
+        ).map(([order, label]) => (
+          <label key={order} className="setup-option">
+            <input
+              type="radio"
+              name={`${id}-order`}
+              checked={settings.order === order}
+              onChange={() => change({ order })}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <label className="setup-length">
+        How many questions at most?
+        <input
+          type="number"
+          min={1}
+          placeholder="All"
+          value={lengthText}
+          onChange={(event) => changeLength(event.target.value)}
+        />
+      </label>
+      <fieldset aria-describedby={`${id}-topics`}>
+        <legend>Topics</legend>
+        <p id={`${id}-topics`}>Leave them all empty to practice every topic.</p>
+        <TopicPicker
+          tree={tree}
+          chosen={settings.topics}
+          onChange={(topics) => change({ topics })}
+        />
+      </fieldset>
+      <div className="setup-start">
+        <p role="status">
+          {count} {count === 1 ? "question" : "questions"}
+        </p>
+        <button type="submit" className="primary-button">
+          Start quiz
+        </button>
+      </div>
+    </form>
+  );
+}

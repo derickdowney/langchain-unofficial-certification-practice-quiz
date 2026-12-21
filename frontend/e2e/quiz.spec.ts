@@ -73,7 +73,7 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
   await page.goto("/");
   const dialog = page.getByRole("dialog");
   const start = page.getByRole("button", { name: "Start quiz" });
-  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
   await expect(dialog).toBeVisible();
 
   await page.keyboard.press("Escape");
@@ -130,7 +130,7 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
   await expect(page.getByRole("dialog")).toBeVisible();
 
   await page.keyboard.press("Enter"); // "I understand" has the focus.
@@ -180,13 +180,13 @@ test("a second visit has no dialog, and doesn't download the questions again", a
 }) => {
   await page.goto("/");
   await acceptDisclaimer(page);
-  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
 
   const bankResponse = page.waitForResponse("**/api/question-bank");
   await page.reload();
 
   expect((await bankResponse).status()).toBe(304);
-  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
@@ -195,7 +195,7 @@ test("a returning visitor can start a quiz while the API is down", async ({
 }) => {
   await page.goto("/");
   await acceptDisclaimer(page);
-  await expect(page.getByText("10 questions ready")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
 
   await page.route("**/api/**", (route) => route.abort());
   await page.reload();

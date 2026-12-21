@@ -69,4 +69,11 @@ Tried in headless Chrome with 10 and with 300 questions, at 320, 375 and 1000 px
 - The owner has looked at it, on a wide window and a narrow one. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `QuizSetup` inside `ConfigureQuizPage.tsx` holds the form. `QuizRequest` is declared in both `configure_quiz/logic.ts` and `take_quiz/logic.ts`, and `SetupRoute.tsx` is where TypeScript checks that they fit.
+- Fitted to 5A and 5M: `useStartQuiz` takes a `QuizRequest` instead of the bank, the confirm before replacing an unfinished quiz stays, and the setup screen took over 5M's start keys and the keyboard hint, at the top of the form. Enter or Space while nothing has the focus calls `requestSubmit()`, so the browser checks the number first, as it does for the button. Enter in the number field or on a radio button or checkbox submits the form by itself.
+- The number field keeps the text as typed. `settings.length` is set only for a whole number of at least 1, and is `null` otherwise, so the count shows every question while the field holds something the browser will refuse.
+- `QUIZ_FORMAT` is 2, because `Quiz` gained `settings`. A quiz saved before this deploy is ignored, as 5A planned.
+- The `take_quiz` tests now give `startQuiz` a request with its questions in the order to show, and no longer mock `Math.random`.
+- Checked in headless Chromium on the dev servers: Topic One gave 2 questions and half-ticked Module 1 and Placeholder Course A, adding Subtopic Beta gave 4, and By topic with at most 3 gave a 3-question quiz in course order. At 320 × 568 and 375 × 667, 48 Tab and Shift+Tab stops each never had the focus under the banner or the last row, and nothing scrolled sideways. "Back to the start", clicked at the bottom of the results, opened the setup screen at its top. With 0 in the number field, Enter left the visitor on the setup screen.
+- For 5D: the mode choice goes into this form, and `quiz.mode` in `quizAttributes` is still the fixed `"practice"`. For 5K: the tag filter goes next to the topics, and `matchingQuestions` takes the new field.
+- The owner looked at it on a wide window and a narrow one and approved it.

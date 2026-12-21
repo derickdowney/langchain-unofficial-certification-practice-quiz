@@ -5,7 +5,7 @@ import {
   answerQuestion,
   isFinished,
   nextQuestion,
-  shuffle,
+  quizAttributes,
   startQuiz,
   type CardState,
   type KeyPress,
@@ -15,6 +15,7 @@ import type {
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
+import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
 function question(
   id: string,
@@ -44,67 +45,70 @@ const bank: QuestionBank = {
   ],
 };
 
-// With this, a shuffle moves the first item to the end.
-const zero = () => 0;
+// The setup screen picks and shuffles the questions. These are reversed.
+const request = {
+  bank,
+  settings: DEFAULT_SETTINGS,
+  questions: bank.questions.toReversed(),
+};
 
-test("shuffle gives a new list in the order that random picks", () => {
-  const items = ["a", "b", "c"];
-  expect(shuffle(items, zero)).toEqual(["b", "c", "a"]);
-  // Just under 1 swaps each item with itself.
-  expect(shuffle(items, () => 0.999)).toEqual(["a", "b", "c"]);
-  expect(items).toEqual(["a", "b", "c"]);
-});
+test("a quiz asks the requested questions, as they are, with nothing answered", () => {
+  const quiz = startQuiz("quiz-1", request);
 
-test("a quiz has every question once, shuffled, and nothing answered", () => {
-  const quiz = startQuiz("quiz-1", bank, zero);
-
-  expect(quiz.questions.map((q) => q.id)).toEqual(["two", "three", "one"]);
-  expect(quiz).toMatchObject({
+  expect(quiz).toEqual({
+    id: "quiz-1",
     bankVersion: "a",
     topics: [["Course"]],
+    settings: DEFAULT_SETTINGS,
+    questions: request.questions,
     answers: [],
     position: 0,
   });
 });
 
-test("choices are shuffled and keep their ids, except true/false", () => {
-  const [trueFalse, multiple, single] = startQuiz(
-    "quiz-1",
-    bank,
-    zero,
-  ).questions;
+test("the quiz's attributes describe its settings", () => {
+  const all = quizAttributes(startQuiz("quiz-1", request));
+  expect(all).toEqual({
+    "quiz.id": "quiz-1",
+    "quiz.mode": "practice",
+    "quiz.order": "shuffled",
+    "quiz.topics": "all",
+    "quiz.question_count": 3,
+    "bank.version": "a",
+  });
 
-  expect(trueFalse.choices).toEqual(bank.questions[1].choices);
-  for (const shuffled of [single, multiple]) {
-    expect(shuffled.choices).toEqual([
-      { id: 1, text: "B", correct: false },
-      { id: 2, text: "C", correct: false },
-      { id: 3, text: "D", correct: false },
-      { id: 0, text: "A", correct: true },
-    ]);
-  }
-});
-
-test("starting a quiz doesn't change the bank", () => {
-  const before = structuredClone(bank);
-  startQuiz("quiz-1", bank, zero);
-  expect(bank).toEqual(before);
+  const chosen = quizAttributes(
+    startQuiz("quiz-2", {
+      ...request,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        order: "by_topic",
+        topics: [["Course A", "Module 1"], ["Course B"]],
+        length: 2,
+      },
+    }),
+  );
+  expect(chosen).toMatchObject({
+    "quiz.order": "by_topic",
+    "quiz.topics": "Course A → Module 1; Course B",
+    "quiz.max_questions": 2,
+  });
 });
 
 test("the first answer to a question counts", () => {
-  const answered = answerQuestion(startQuiz("quiz-1", bank, zero), [1]);
+  const answered = answerQuestion(startQuiz("quiz-1", request), [1]);
   expect(answered.answers).toEqual([[1]]);
   expect(answerQuestion(answered, [0])).toBe(answered);
 });
 
 test("nextQuestion waits for an answer", () => {
-  const quiz = startQuiz("quiz-1", bank, zero);
+  const quiz = startQuiz("quiz-1", request);
   expect(nextQuestion(quiz)).toBe(quiz);
   expect(nextQuestion(answerQuestion(quiz, [0])).position).toBe(1);
 });
 
 test("the quiz is finished after the last question", () => {
-  let quiz = startQuiz("quiz-1", bank, zero);
+  let quiz = startQuiz("quiz-1", request);
   for (const choice of [0, 1, 2]) {
     expect(isFinished(quiz)).toBe(false);
     quiz = nextQuestion(answerQuestion(quiz, [choice]));
@@ -117,7 +121,7 @@ test("the quiz is finished after the last question", () => {
 });
 
 test("answeredQuestions pairs each question with its answer", () => {
-  let quiz = nextQuestion(answerQuestion(startQuiz("quiz-1", bank, zero), [1]));
+  let quiz = nextQuestion(answerQuestion(startQuiz("quiz-1", request), [1]));
   expect(answeredQuestions(quiz)).toEqual([
     { question: quiz.questions[0], selected: [1] },
   ]);

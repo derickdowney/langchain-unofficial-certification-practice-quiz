@@ -1,6 +1,17 @@
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import type { PracticeSettings } from "@/shared/quiz_settings";
 
+/**
+ * What starting a quiz needs. `take_quiz` declares the same type: slices don't import each
+ * other, and TypeScript checks in the host that the two fit.
+ */
+export interface QuizRequest {
+  bank: QuestionBank;
+  settings: PracticeSettings;
+  /** In quiz order, each with its choices in the order to show. */
+  questions: BankQuestion[];
+}
+
 /** A number from 0 up to, but not including, 1, as `Math.random` gives. */
 export type Random = () => number;
 

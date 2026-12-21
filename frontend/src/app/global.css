@@ -63,7 +63,7 @@ body {
   border: none;
 }
 
-/* The start page (HomePage). */
+/* The keyboard hint on the setup screen (ConfigureQuizPage). */
 
 .keyboard-hint {
   font-size: 0.875rem;
@@ -317,4 +317,83 @@ fieldset:disabled .choice {
 
 .results .topics-missed tbody {
   color: #a0111f;
+}
+
+/* The setup screen (ConfigureQuizPage). */
+
+.quiz-setup fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  border: none;
+}
+
+.quiz-setup legend,
+.setup-length {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+.quiz-setup fieldset p {
+  margin: 0 0 0.5rem;
+}
+
+/* Neither the banner at the top nor the last row at the bottom covers the focused one. */
+.quiz-setup input {
+  scroll-margin: 8rem 0 6rem;
+}
+
+.setup-option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+}
+
+.setup-length {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.setup-length input {
+  width: 6rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-weight: normal;
+}
+
+.topic-list {
+  padding-left: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.topic-list .topic-list {
+  padding-left: 1.5rem;
+}
+
+.topic-count {
+  color: #59636e;
+}
+
+/* The topic list can be several screens long, so starting is always in reach. */
+.setup-start {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  background: #fff;
+  border-top: 1px solid #d0d7de;
+}
+
+.setup-start p {
+  margin: 0;
+  font-weight: bold;
 }

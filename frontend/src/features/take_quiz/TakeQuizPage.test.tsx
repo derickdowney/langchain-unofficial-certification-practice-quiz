@@ -7,7 +7,11 @@ import { IDBFactory } from "fake-indexeddb";
 import { StrictMode, type ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { startQuiz, type Quiz } from "@/features/take_quiz/logic";
+import {
+  startQuiz,
+  type Quiz,
+  type QuizRequest,
+} from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { withDatabase } from "@/shared/database";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
@@ -16,6 +20,7 @@ import type {
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
+import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
 vi.mock("@/shared/telemetry");
@@ -23,13 +28,10 @@ vi.mock("@/shared/telemetry");
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
   vi.mocked(recordAction).mockClear();
-  // A shuffle then moves the first item to the end.
-  vi.spyOn(Math, "random").mockReturnValue(0);
 });
 
 afterEach(async () => {
   await readQuiz(); // Waits for the last write, so it can't land in the next test's database.
-  vi.restoreAllMocks();
 });
 
 function question(
@@ -53,7 +55,6 @@ function question(
   };
 }
 
-// The quiz asks these in the order: sky, even numbers, sun.
 const bank: QuestionBank = {
   format: 1,
   version: "a",
@@ -72,6 +73,26 @@ const bank: QuestionBank = {
       Four: true,
       Five: false,
     }),
+  ],
+};
+
+/** The question with its choices in the order given. */
+function shown(question: BankQuestion, order: string[]): BankQuestion {
+  const choice = (text: string) =>
+    question.choices.find((other) => other.text === text)!;
+  return { ...question, choices: order.map(choice) };
+}
+
+const [sun, sky, even] = bank.questions;
+
+/** As the setup screen would send it: sky, even numbers, sun, with the choices mixed. */
+const request: QuizRequest = {
+  bank,
+  settings: DEFAULT_SETTINGS,
+  questions: [
+    shown(sky, ["Blue", "Green", "Pink", "Red"]),
+    shown(even, ["Three", "Four", "Five", "Two"]),
+    sun,
   ],
 };
 
@@ -107,7 +128,7 @@ function renderPage(alongside?: ReactNode) {
 
 /** Saves a new quiz of `bank`, as "Start quiz" does, and opens it. */
 async function renderQuiz(alongside?: ReactNode): Promise<Quiz> {
-  const quiz = startQuiz("quiz-1", bank);
+  const quiz = startQuiz("quiz-1", request);
   await writeQuiz(quiz);
   renderPage(alongside);
   await screen.findByRole("heading", { name: "Question 1 of 3" });
@@ -399,6 +420,7 @@ test("records each answer and the finish once", async () => {
     "quiz.id": "quiz-1",
     "quiz.mode": "practice",
     "quiz.order": "shuffled",
+    "quiz.topics": "all",
     "quiz.question_count": 3,
     "bank.version": "a",
   };
@@ -476,7 +498,11 @@ test("without a saved quiz, the page goes to the start", async () => {
 
 test("a saved quiz in another format counts as none", async () => {
   await withDatabase((db) =>
-    db.put("quizzes", { format: 0, quiz: startQuiz("old", bank) }, "practice"),
+    db.put(
+      "quizzes",
+      { format: 0, quiz: startQuiz("old", request) },
+      "practice",
+    ),
   );
   renderPage();
   expect(await screen.findByText("The start page")).toBeInTheDocument();

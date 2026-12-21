@@ -3,7 +3,7 @@ import type { Quiz } from "@/features/take_quiz/logic";
 import { withDatabase } from "@/shared/database";
 
 /** Raise it whenever `Quiz` changes. A saved quiz in another format is ignored. */
-export const QUIZ_FORMAT = 1;
+export const QUIZ_FORMAT = 2;
 
 const KEY = "practice";
 

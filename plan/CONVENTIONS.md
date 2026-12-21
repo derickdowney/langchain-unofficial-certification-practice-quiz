@@ -131,13 +131,13 @@ src/
 ```
 
 - Data from the server goes through TanStack Query, and every call to the API goes through `shared/api.ts`.
-- When one slice's screen must show another's, the host passes it in as a prop. `routes.tsx` does this with `TakeQuizPage`'s `renderResults`. A route that needs more joining code than fits in `routes.tsx` gets its own component in `app/`, such as `HomeRoute.tsx`, because ESLint wants components in files apart from the exported `routes`.
+- When one slice's screen must show another's, the host passes it in as a prop. `routes.tsx` does this with `TakeQuizPage`'s `renderResults`. A route that needs more joining code than fits in `routes.tsx` gets its own component in `app/`, such as `SetupRoute.tsx`, because ESLint wants components in files apart from the exported `routes`.
 - Only `shared/database.ts` opens the browser's database, with `withDatabase(action)`. The database only ever gains stores: to add one, raise its `VERSION` and add a line to `upgrade`, but never change or remove a store. Older code, after a rollback or in a tab from before a deploy, still opens a newer database as it is. Every stored value is `unknown` to TypeScript, so the module that reads a store checks what it gets, and ignores a format it doesn't know.
 - Screens get the question bank only through `useQuestionBank()` in `shared/question_bank/`. `BANK_FORMAT` in its `bank.ts` and in `backend/features/get_question_bank/handler.py` always change together.
 - The slice rules above apply here too: features don't import each other, and `shared/` stays small.
 - Unit tests use Vitest and React Testing Library and sit next to the code they test. Playwright end-to-end tests go in `frontend/e2e/` (from task 3H).
 - The site is unofficial. Every page shows the banner from [spec/disclaimer.md](spec/disclaimer.md) (from task 3I), and no text may suggest a connection with LangChain or the real exam.
-- **A quiz can be taken with the keyboard alone** (from task 5M). New screens keep it that way: their main action works with Enter, as starting the quiz does on the start page. New single-key shortcuts follow 5M's rules: none with Shift, Ctrl, Alt or Cmd, no repeats from a held key, and nothing while a dialog is open or the focus is on a control elsewhere on the page. A focused button or link keeps its own Enter and Space. `actionForKey` in `features/take_quiz/logic.ts` and `focusedHere` in `QuestionCard.tsx` hold the rules.
+- **A quiz can be taken with the keyboard alone** (from task 5M). New screens keep it that way: their main action works with Enter, as starting the quiz does on the setup screen (`ConfigureQuizPage`). New single-key shortcuts follow 5M's rules: none with Shift, Ctrl, Alt or Cmd, no repeats from a held key, and nothing while a dialog is open or the focus is on a control elsewhere on the page. A focused button or link keeps its own Enter and Space. `actionForKey` in `features/take_quiz/logic.ts` and `focusedHere` in `QuestionCard.tsx` hold the rules.
 - ESLint and Prettier. Styling is plain CSS for now, because the visual design is still an open question ([spec/scope.md](spec/scope.md)).
 
 ## Tests and content
