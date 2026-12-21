@@ -38,4 +38,6 @@ The live site gets its questions, and from then on a change in `content/` goes l
 - The log doesn't show the database address.
 
 ## Completion notes
-_Not started._
+- "Import questions" is the `deploy` job's last step, after "Check the site". It reads the direct address and masks it, and its password on its own, as the migration step does. It runs the import with `uv run --locked --no-dev`, prints the summary, and takes the bank version from the summary's end (`bank version <hex> (new|unchanged)`). It fails unless `/api/question-bank` serves that version.
+- `content/questions/langchain-academy.md`, the owner's notes, is tracked, so the import reads it as well. CI's content check passes with it, and its drafts aren't imported.
+- Checked locally: actionlint and `make check` pass, and the version comes out of a dry run's summary (`f41a50c840e74abb`). Before the first import, the live site answers `/api/question-bank` with `503`.

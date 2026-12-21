@@ -235,3 +235,26 @@ jobs:
 
       - name: Check the site
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health
+
+      # Every time, and last: content that needs new code never arrives before that code. It
+      # compares content/ with the database, so without changes it does nothing. CI's content
+      # check has already passed. Rolling back the app doesn't roll back the questions: revert
+      # the content's commit instead.
+      - name: Import questions
+        working-directory: backend
+        run: |
+          DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$DATABASE_URL"
+          password=${DATABASE_URL#*://*:}
+          echo "::add-mask::${password%%@*}"
+          export DATABASE_URL
+          summary=$(uv run --locked --no-dev python -m bootstrap.cli import-questions)
+          echo "$summary"
+          imported=$(echo "$summary" | sed -n 's/.*bank version \([0-9a-f]*\).*/\1/p')
+          # The site must serve what was just imported.
+          served=$(curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/question-bank | jq -r .version)
+          if [ -z "$imported" ] || [ "$served" != "$imported" ]; then
+            echo "::error::The import saved bank version '$imported', but the site serves '$served'."
+            exit 1
+          fi
+          echo "The site serves bank version $served."

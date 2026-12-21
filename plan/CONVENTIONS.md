@@ -162,6 +162,7 @@ src/
 
 From task 4D on, every push to `main` deploys to production. The owner usually pushes later, so every commit must be safe to deploy as soon as it is pushed:
 - A new setting that the backend needs in order to start must already be in Parameter Store before the push. Otherwise, give it a default that is safe in production. If your task adds such a setting, ask the owner to add the production value. Say in your report that the value must be there before the next push.
+- Each deploy also imports `content/` into production, as its last step (from task 4E). A change to the questions therefore goes live with the push too, and needs no new version of the app.
 - The deploy runs migrations while the old code is still serving. Adding tables and columns is safe. To rename or drop one, stop the code from using it in one deploy, and change the schema in a later one.
 
 ## Commits
