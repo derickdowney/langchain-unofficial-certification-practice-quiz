@@ -161,3 +161,14 @@ function numberOf({ key, code }: KeyPress): number | null {
   const digit = /^[1-9]$/.exec(key)?.[0] ?? /^Digit([1-9])$/.exec(code)?.[1];
   return digit === undefined ? null : Number(digit);
 }
+
+/** On every span of a quiz. The names are listed in plan/spec/observability.md. */
+export function quizAttributes(quiz: Quiz) {
+  return {
+    "quiz.id": quiz.id,
+    "quiz.mode": "practice",
+    "quiz.order": "shuffled",
+    "quiz.question_count": quiz.questions.length,
+    "bank.version": quiz.bankVersion,
+  };
+}

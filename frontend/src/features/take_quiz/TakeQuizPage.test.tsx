@@ -1,26 +1,34 @@
-import { render, screen } from "@testing-library/react";
+// Also defines the other IndexedDB globals, such as IDBDatabase, which idb needs.
+import "fake-indexeddb/auto";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode } from "react";
+import { IDBFactory } from "fake-indexeddb";
+import { StrictMode, type ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { startQuiz, type Quiz } from "@/features/take_quiz/logic";
+import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { withDatabase } from "@/shared/database";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
 import type {
   BankQuestion,
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
-import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import { recordAction } from "@/shared/telemetry";
 
-vi.mock("@/shared/question_bank/useQuestionBank");
 vi.mock("@/shared/telemetry");
 
 beforeEach(() => {
+  vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
   vi.mocked(recordAction).mockClear();
   // A shuffle then moves the first item to the end.
   vi.spyOn(Math, "random").mockReturnValue(0);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await readQuiz(); // Waits for the last write, so it can't land in the next test's database.
   vi.restoreAllMocks();
 });
 
@@ -67,19 +75,51 @@ const bank: QuestionBank = {
   ],
 };
 
-const page = (
-  <StrictMode>
-    <TakeQuizPage
-      renderResults={(quiz) => (
-        <p>Finished with {JSON.stringify(quiz.answers)}</p>
-      )}
-    />
-  </StrictMode>
-);
+/**
+ * The quiz page, at `/quiz`, reading the saved quiz. Each call is a new page load: rendering again
+ * acts as a refresh. `alongside` is shown next to the page.
+ */
+function renderPage(alongside?: ReactNode) {
+  const client = new QueryClient();
+  return render(
+    <StrictMode>
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/quiz"]}>
+          <Routes>
+            <Route path="/" element={<p>The start page</p>} />
+            <Route
+              path="/quiz"
+              element={
+                <TakeQuizPage
+                  renderResults={(quiz) => (
+                    <p>Finished with {JSON.stringify(quiz.answers)}</p>
+                  )}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+        {alongside}
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
 
-function renderQuiz() {
-  vi.mocked(useQuestionBank).mockReturnValue({ status: "ready", bank });
-  return render(page);
+/** Saves a new quiz of `bank`, as "Start quiz" does, and opens it. */
+async function renderQuiz(alongside?: ReactNode): Promise<Quiz> {
+  const quiz = startQuiz("quiz-1", bank);
+  await writeQuiz(quiz);
+  renderPage(alongside);
+  await screen.findByRole("heading", { name: "Question 1 of 3" });
+  return quiz;
+}
+
+/** Closes the page, then opens it again from the saved quiz. */
+async function refresh(question: string) {
+  cleanup();
+  renderPage();
+  expect(screen.getByText("Loading your quiz…")).toBeInTheDocument();
+  await screen.findByRole("heading", { name: question });
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -95,36 +135,9 @@ async function answerSky(user: ReturnType<typeof userEvent.setup>) {
   await user.click(button("Next question"));
 }
 
-test("says that the questions are loading", () => {
-  vi.mocked(useQuestionBank).mockReturnValue({ status: "loading" });
-  render(page);
-  expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
-});
-
-test("offers to try again when the questions can't be loaded", async () => {
-  const retry = vi.fn();
-  vi.mocked(useQuestionBank).mockReturnValue({ status: "error", retry });
-  render(page);
-
-  expect(
-    screen.getByText("The questions couldn't be loaded."),
-  ).toBeInTheDocument();
-  await userEvent.click(button("Try again"));
-  expect(retry).toHaveBeenCalledOnce();
-});
-
-test("says when there are no questions", () => {
-  vi.mocked(useQuestionBank).mockReturnValue({
-    status: "ready",
-    bank: { ...bank, questions: [] },
-  });
-  render(page);
-  expect(screen.getByText("There are no questions yet.")).toBeInTheDocument();
-});
-
 test("a right answer is marked, and can't be changed", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   expect(
     screen.getByRole("group", { name: "What color is the sky?" }),
@@ -142,7 +155,7 @@ test("a right answer is marked, and can't be changed", async () => {
 
 test("a wrong answer shows the correct one", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   await user.click(choice(/Red/));
 
@@ -154,7 +167,7 @@ test("a wrong answer shows the correct one", async () => {
 
 test("the next question gets the focus, with nothing selected", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   expect(
     screen.getByRole("heading", { name: "Question 1 of 3" }),
   ).toHaveFocus();
@@ -169,7 +182,7 @@ test("the next question gets the focus, with nothing selected", async () => {
 
 test("a multiple select answer without every correct choice is wrong", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
 
   expect(screen.getByText("Select all that apply.")).toBeInTheDocument();
@@ -187,24 +200,9 @@ test("a multiple select answer without every correct choice is wrong", async () 
   ).not.toBeChecked();
 });
 
-test("a newer bank doesn't change a quiz in progress", async () => {
-  const user = userEvent.setup();
-  const { rerender } = renderQuiz();
-  await answerSky(user);
-
-  vi.mocked(useQuestionBank).mockReturnValue({
-    status: "ready",
-    bank: { ...bank, version: "b", questions: bank.questions.slice(0, 1) },
-  });
-  rerender(page);
-  expect(
-    screen.getByRole("heading", { name: "Question 2 of 3" }),
-  ).toBeInTheDocument();
-});
-
 test("the last question leads to the results, with every answer", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
   await user.click(screen.getByRole("checkbox", { name: /Two/ }));
   await user.click(screen.getByRole("checkbox", { name: /Four/ }));
@@ -220,7 +218,7 @@ test("the last question leads to the results, with every answer", async () => {
 
 test("the arrow keys move between choices without submitting one", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   await user.tab();
   expect(choice(/Blue/)).toHaveFocus();
@@ -238,8 +236,8 @@ test("the arrow keys move between choices without submitting one", async () => {
   expect(button("Next question")).toHaveFocus();
 });
 
-test("each choice shows its number, which is also its key", () => {
-  renderQuiz();
+test("each choice shows its number, which is also its key", async () => {
+  await renderQuiz();
   for (const [name, key] of [
     ["Blue", "1"],
     ["Green", "2"],
@@ -254,7 +252,7 @@ test("each choice shows its number, which is also its key", () => {
 
 test("a choice's number answers, and then Enter or Space moves on", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   await user.keyboard("{Enter}");
   await user.keyboard(" ");
@@ -277,7 +275,7 @@ test("a choice's number answers, and then Enter or Space moves on", async () => 
 
 test("Enter on the focused button moves on exactly once, up to the results", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   await user.keyboard("1");
   expect(button("Next question")).toHaveFocus();
@@ -294,7 +292,6 @@ test("Enter on the focused button moves on exactly once, up to the results", asy
 
   expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
   expect(recorded()).toEqual([
-    "quiz.start",
     "quiz.answer",
     "quiz.answer",
     "quiz.answer",
@@ -304,7 +301,7 @@ test("Enter on the focused button moves on exactly once, up to the results", asy
 
 test("a number without a choice in its place does nothing", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
 
   await user.keyboard("50");
 
@@ -314,7 +311,7 @@ test("a number without a choice in its place does nothing", async () => {
 
 test("in multiple select, the number keys tick and untick, and Enter submits", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
   expect(checkbox(/Two/)).toHaveAttribute("aria-keyshortcuts", "4");
 
@@ -333,7 +330,7 @@ test("in multiple select, the number keys tick and untick, and Enter submits", a
 
 test("on a focused checkbox, Space ticks it and Enter submits once", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
   await user.tab();
   expect(checkbox(/Three/)).toHaveFocus();
@@ -343,12 +340,12 @@ test("on a focused checkbox, Space ticks it and Enter submits once", async () =>
   await user.keyboard("{Enter}");
 
   expect(status()).toHaveTextContent("Incorrect");
-  expect(recorded()).toEqual(["quiz.start", "quiz.answer", "quiz.answer"]);
+  expect(recorded()).toEqual(["quiz.answer", "quiz.answer"]);
 });
 
 test("a number with Shift, Ctrl, Alt or Cmd does nothing, and a held key acts once", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
 
   for (const modifier of ["Shift", "Control", "Alt", "Meta"]) {
@@ -363,13 +360,7 @@ test("a number with Shift, Ctrl, Alt or Cmd does nothing, and a held key acts on
 
 test("a number does nothing while the focus is outside the question", async () => {
   const user = userEvent.setup();
-  vi.mocked(useQuestionBank).mockReturnValue({ status: "ready", bank });
-  render(
-    <>
-      <button type="button">Elsewhere</button>
-      {page}
-    </>,
-  );
+  await renderQuiz(<button type="button">Elsewhere</button>);
 
   button("Elsewhere").focus();
   await user.keyboard("1");
@@ -379,13 +370,7 @@ test("a number does nothing while the focus is outside the question", async () =
 
 test("the keys do nothing while a dialog is open", async () => {
   const user = userEvent.setup();
-  vi.mocked(useQuestionBank).mockReturnValue({ status: "ready", bank });
-  render(
-    <>
-      {page}
-      <dialog open>A notice</dialog>
-    </>,
-  );
+  await renderQuiz(<dialog open>A notice</dialog>);
   expect(heading("Question 1 of 3")).toHaveFocus();
 
   await user.keyboard("1");
@@ -393,9 +378,9 @@ test("the keys do nothing while a dialog is open", async () => {
   expect(status()).toBeEmptyDOMElement();
 });
 
-test("records the start, each answer and the finish once", async () => {
+test("records each answer and the finish once", async () => {
   const user = userEvent.setup();
-  renderQuiz();
+  await renderQuiz();
   await answerSky(user);
   await user.click(screen.getByRole("checkbox", { name: /Two/ }));
   await user.click(button("Submit")); // Wrong: Four is even too.
@@ -405,22 +390,19 @@ test("records the start, each answer and the finish once", async () => {
 
   const calls = vi.mocked(recordAction).mock.calls;
   expect(calls.map(([name]) => name)).toEqual([
-    "quiz.start",
     "quiz.answer",
     "quiz.answer",
     "quiz.answer",
     "quiz.finish",
   ]);
   const quiz = {
-    "quiz.id": calls[0][1]["quiz.id"],
+    "quiz.id": "quiz-1",
     "quiz.mode": "practice",
     "quiz.order": "shuffled",
     "quiz.question_count": 3,
     "bank.version": "a",
   };
-  expect(quiz["quiz.id"]).toMatch(/^[0-9a-f-]{36}$/);
-  expect(calls[0][1]).toEqual(quiz);
-  expect(calls[1][1]).toEqual({
+  expect(calls[0][1]).toEqual({
     ...quiz,
     "question.id": "What color is the sky?",
     "question.revision_id": 1,
@@ -428,7 +410,7 @@ test("records the start, each answer and the finish once", async () => {
     "question.section": "build",
     "answer.correct": true,
   });
-  expect(calls[2][1]).toEqual({
+  expect(calls[1][1]).toEqual({
     ...quiz,
     "question.id": "Which are even?",
     "question.revision_id": 1,
@@ -436,10 +418,66 @@ test("records the start, each answer and the finish once", async () => {
     "question.section": "build",
     "answer.correct": false,
   });
-  expect(calls[3][1]).toMatchObject(quiz);
-  expect(calls[4][1]).toEqual({
+  expect(calls[2][1]).toMatchObject(quiz);
+  expect(calls[3][1]).toEqual({
     ...quiz,
     "quiz.correct_count": 2,
     "quiz.score_percent": 66,
   });
+});
+
+test("a refresh keeps the question, the order of its choices and its answer", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await refresh("Question 2 of 3");
+  const order = () =>
+    screen
+      .getAllByRole("checkbox")
+      .map((box) => box.closest("label")?.textContent);
+  expect(order()).toEqual(["1Three", "2Four", "3Five", "4Two"]);
+
+  await user.click(checkbox(/Two/));
+  await user.click(checkbox(/Three/));
+  await user.click(button("Submit"));
+  await refresh("Question 2 of 3");
+
+  expect(status()).toHaveTextContent("Incorrect");
+  expect(checkbox(/^Two Correct answer ?Your answer$/)).toBeChecked();
+  expect(checkbox(/^Three Your answer$/)).toBeChecked();
+  expect(checkbox(/^Four Correct answer$/)).not.toBeChecked();
+  expect(checkbox(/^Five$/)).not.toBeChecked();
+  await user.click(button("Next question"));
+  expect(heading("Question 3 of 3")).toBeInTheDocument();
+});
+
+test("a refresh after the last question shows the results again", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await user.keyboard("42{Enter}");
+  await user.click(button("Next question"));
+  await user.click(choice(/False/));
+  await user.click(button("See results"));
+  cleanup();
+
+  renderPage();
+
+  expect(
+    await screen.findByText("Finished with [[1],[0,2],[1]]"),
+  ).toBeInTheDocument();
+  expect(recorded().filter((name) => name === "quiz.finish")).toHaveLength(1);
+});
+
+test("without a saved quiz, the page goes to the start", async () => {
+  renderPage();
+  expect(await screen.findByText("The start page")).toBeInTheDocument();
+});
+
+test("a saved quiz in another format counts as none", async () => {
+  await withDatabase((db) =>
+    db.put("quizzes", { format: 0, quiz: startQuiz("old", bank) }, "practice"),
+  );
+  renderPage();
+  expect(await screen.findByText("The start page")).toBeInTheDocument();
 });

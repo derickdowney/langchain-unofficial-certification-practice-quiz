@@ -72,14 +72,14 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
 }) => {
   await page.goto("/");
   const dialog = page.getByRole("dialog");
-  const start = page.getByRole("link", { name: "Start quiz" });
+  const start = page.getByRole("button", { name: "Start quiz" });
   await expect(page.getByText("10 questions ready")).toBeVisible();
   await expect(dialog).toBeVisible();
 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
-  // The dialog covers the page, so the link can't be clicked yet.
+  // The dialog covers the page, so the button can't be clicked yet.
   await expect(start.click({ trial: true, timeout: 1000 })).rejects.toThrow();
 
   await acceptDisclaimer(page);
@@ -199,9 +199,45 @@ test("a returning visitor can start a quiz while the API is down", async ({
 
   await page.route("**/api/**", (route) => route.abort());
   await page.reload();
-  await page.getByRole("link", { name: "Start quiz" }).click();
+  await page.getByRole("button", { name: "Start quiz" }).click();
 
   await expect(
     page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
+});
+
+test("a reload in the middle of a quiz goes on at the same question, even with the API down", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+
+  for (let number = 1; number <= 2; number++) {
+    await expect(
+      page.getByRole("heading", { name: `Question ${number} of 10` }),
+    ).toBeVisible();
+    await answer(page, await questionOnScreen(page));
+    await page.getByRole("button", { name: "Next question" }).click();
+  }
+  const third = page.getByRole("heading", { name: "Question 3 of 10" });
+  await expect(third).toBeVisible();
+  const question = await questionOnScreen(page);
+  const choices = page.getByRole("group", { name: question.prompt });
+  const order = (await choices.textContent()) ?? "";
+
+  await page.route("**/api/**", (route) => route.abort());
+  await page.reload();
+
+  await expect(third).toBeVisible();
+  await expect(choices).toHaveText(order);
+  await answer(page, question);
+  await expect(page.getByRole("status")).toHaveText(
+    question.wrong ? "Incorrect" : "Correct",
+  );
+
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Continue at question 3 of 10" }),
   ).toBeVisible();
 });

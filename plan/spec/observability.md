@@ -35,6 +35,6 @@ The quiz runs in the browser without calling the API, so the frontend records th
 | Span | When | Attributes |
 |---|---|---|
 | all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.question_count`, `app.bank.version` |
-| `quiz.start` | the first question appears | |
+| `quiz.start` | "Start quiz" is clicked, or Enter starts it | |
 | `quiz.answer` | an answer is submitted | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
 | `quiz.finish` | "See results" | `app.quiz.correct_count`, `app.quiz.score_percent` |

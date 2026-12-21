@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Navigate } from "react-router";
 import {
   answeredQuestions,
   answerQuestion,
   isAnswered,
   isFinished,
   nextQuestion,
-  startQuiz,
+  quizAttributes,
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
+import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { isCorrect } from "@/shared/grading";
-import type { QuestionBank } from "@/shared/question_bank/bank";
-import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import { recordAction } from "@/shared/telemetry";
 
 interface TakeQuizPageProps {
@@ -19,59 +19,40 @@ interface TakeQuizPageProps {
   renderResults: (quiz: Quiz) => ReactNode;
 }
 
+/**
+ * The saved quiz, which "Start quiz" creates. It holds its own questions, so it doesn't change
+ * when a newer bank arrives, and it goes on while the API is down.
+ */
 export function TakeQuizPage({ renderResults }: TakeQuizPageProps) {
+  const { quiz, save } = useSavedQuiz();
+  if (quiz === undefined) {
+    return (
+      <main>
+        <p>Loading your quiz…</p>
+      </main>
+    );
+  }
+  if (quiz === null) {
+    return <Navigate to="/" replace />;
+  }
   return (
     <main>
-      <QuizLoader renderResults={renderResults} />
+      <QuizInProgress quiz={quiz} save={save} renderResults={renderResults} />
     </main>
   );
 }
 
-function QuizLoader({ renderResults }: TakeQuizPageProps) {
-  const state = useQuestionBank();
-  switch (state.status) {
-    case "loading":
-      return <p>Loading the questions…</p>;
-    case "error":
-      return (
-        <>
-          <p>The questions couldn't be loaded.</p>
-          <button type="button" onClick={state.retry}>
-            Try again
-          </button>
-        </>
-      );
-    case "ready":
-      return state.bank.questions.length === 0 ? (
-        <p>There are no questions yet.</p>
-      ) : (
-        <QuizInProgress bank={state.bank} renderResults={renderResults} />
-      );
-  }
-}
-
 function QuizInProgress({
-  bank,
+  quiz,
+  save,
   renderResults,
-}: TakeQuizPageProps & { bank: QuestionBank }) {
-  // Built once, so a newer bank that arrives in the background doesn't change this quiz.
-  const [quiz, setQuiz] = useState(() => startQuiz(crypto.randomUUID(), bank));
-
-  // StrictMode runs effects twice in development, and the ref keeps its value between the two.
-  const startRecorded = useRef(false);
-  useEffect(() => {
-    if (!startRecorded.current) {
-      startRecorded.current = true;
-      recordAction("quiz.start", quizAttributes(quiz));
-    }
-  }, [quiz]);
-
-  // Recorded here and not in a setState updater, which StrictMode also runs twice.
+}: TakeQuizPageProps & { quiz: Quiz; save: (quiz: Quiz) => void }) {
+  // Recorded here and not in a setState updater, which StrictMode runs twice.
   function answer(selected: number[]) {
     if (isAnswered(quiz)) {
       return;
     }
-    setQuiz(answerQuestion(quiz, selected));
+    save(answerQuestion(quiz, selected));
     const question = quiz.questions[quiz.position];
     recordAction("quiz.answer", {
       ...quizAttributes(quiz),
@@ -85,7 +66,10 @@ function QuizInProgress({
 
   function next() {
     const moved = nextQuestion(quiz);
-    setQuiz(moved);
+    if (moved === quiz) {
+      return;
+    }
+    save(moved);
     if (isFinished(moved)) {
       const correct = answeredQuestions(moved).filter(
         ({ question, selected }) => isCorrect(question.choices, selected),
@@ -117,15 +101,4 @@ function QuizInProgress({
       onNext={next}
     />
   );
-}
-
-/** On every span of a quiz. The names are listed in plan/spec/observability.md. */
-function quizAttributes(quiz: Quiz) {
-  return {
-    "quiz.id": quiz.id,
-    "quiz.mode": "practice",
-    "quiz.order": "shuffled",
-    "quiz.question_count": quiz.questions.length,
-    "bank.version": quiz.bankVersion,
-  };
 }

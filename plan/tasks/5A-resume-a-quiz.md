@@ -83,4 +83,13 @@ These were tried in a scratch copy with headless Chrome before this file was wri
 - The owner has tried it: refresh in the middle, close the tab and continue from the start page, then start a new quiz and see the browser ask first. Their browser still has the database from before this task, so in the Network tab the first `GET /api/question-bank` should answer `304`: the upgrade kept the bank. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `useStartQuiz.ts` also has `hasUnfinishedAnswers`, which decides whether to ask. `QuizDatabase` in `shared/database.ts` is exported for the stores' types.
+- Added to the steps: `writeQuiz` queues each write behind the one before, so an older quiz can never land last, and `readQuiz` first waits for that queue. Tests therefore `await readQuiz()` in `afterEach`, or a late write would land in the next test's fresh database.
+- A bank without questions now says "There are no questions yet." on the start page, which offers no start. The quiz page no longer sees the bank at all.
+- From 5M: Enter or Space on the start page calls the same `onStart(bank)` as the button. With an unfinished quiz, the browser then asks, and a second Enter accepts. The way back for the keyboard is Tab to "Continue at question N of 10", then Enter. 5C keeps both.
+- `quiz.start` comes from `useStartQuiz`, so the quiz page's tests record only answers and the finish, and their quiz has the ID `quiz-1`.
+- Mutation checks: without the `??` in `useSavedQuiz`, the test of a quiz started during the read fails, and without `answer ?? selected` the refresh test's ticked boxes fail.
+- Checked in headless Chromium on the dev servers: 3 answers, the API stopped, a reload at question 4 with the same choices in the same order, then the rest of the quiz and a reload of the results with the API still down. A finished quiz offers no "Continue".
+- The new end-to-end test reloads at question 3 with the API blocked and compares the choices' text. It passed 8 times in a row with `--repeat-each`.
+- For 5D: the saved quiz is under the key `"practice"` in the `quizzes` store; one key per mode fits there. Any field added to `Quiz` raises `QUIZ_FORMAT` in `take_quiz/store.ts`.
+- The owner tried it in their normal browser: the first `GET /api/question-bank` answered `304` after the upgrade, a refresh and a closed tab both went on with the quiz, and starting a new one asked first.

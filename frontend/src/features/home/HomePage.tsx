@@ -1,19 +1,27 @@
-import { useEffect, useEffectEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { SITE_NAME } from "@/shared/disclaimer";
+import type { QuestionBank } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 
+interface HomePageProps {
+  /** Starts a quiz from the bank and opens it. Quizzes are another slice, so the host passes it. */
+  onStart: (bank: QuestionBank) => void;
+  /** Shown above the start button: a way back to an unfinished quiz, if there is one. */
+  continueQuiz: ReactNode;
+}
+
 // Placeholder: task 5C replaces this page with the quiz setup screen.
-export function HomePage() {
+export function HomePage({ onStart, continueQuiz }: HomePageProps) {
   return (
     <main>
       <h1>{SITE_NAME}</h1>
-      <BankStatus />
+      {continueQuiz}
+      <BankStatus onStart={onStart} />
     </main>
   );
 }
 
-function BankStatus() {
+function BankStatus({ onStart }: Pick<HomePageProps, "onStart">) {
   const state = useQuestionBank();
   switch (state.status) {
     case "loading":
@@ -28,15 +36,20 @@ function BankStatus() {
         </>
       );
     case "ready":
-      return <ReadyToStart questionCount={state.bank.questions.length} />;
+      return state.bank.questions.length === 0 ? (
+        <p>There are no questions yet.</p>
+      ) : (
+        <ReadyToStart bank={state.bank} onStart={onStart} />
+      );
   }
 }
 
-function ReadyToStart({ questionCount }: { questionCount: number }) {
-  const navigate = useNavigate();
-
+function ReadyToStart({
+  bank,
+  onStart,
+}: Pick<HomePageProps, "onStart"> & { bank: QuestionBank }) {
   // Enter or Space starts the quiz, but only while nothing has the focus, which is where it goes
-  // when the disclaimer closes. A focused link or button keeps its own keys, and keys held with
+  // when the disclaimer closes. A focused button or link keeps its own keys, and keys held with
   // Shift, Ctrl, Alt or Cmd belong to the browser. The quiz's own keys follow the same rules.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const focused = document.activeElement;
@@ -48,7 +61,7 @@ function ReadyToStart({ questionCount }: { questionCount: number }) {
       !document.querySelector("dialog[open]");
     if (starts) {
       event.preventDefault(); // Space would scroll the page.
-      void navigate("/quiz");
+      onStart(bank);
     }
   });
   useEffect(() => {
@@ -58,8 +71,14 @@ function ReadyToStart({ questionCount }: { questionCount: number }) {
 
   return (
     <>
-      <p>{questionCount} questions ready</p>
-      <Link to="/quiz">Start quiz</Link>
+      <p>{bank.questions.length} questions ready</p>
+      <button
+        type="button"
+        className="primary-button"
+        onClick={() => onStart(bank)}
+      >
+        Start quiz
+      </button>
       <p className="keyboard-hint">
         Press Enter to start. Then answer with a choice's number, and press
         Enter for the next question.

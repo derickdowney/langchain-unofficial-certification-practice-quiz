@@ -84,7 +84,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **4J** [you] First drill: break the question bank on purpose, handle the page, and write the first postmortem (needs 4G, 4H, 4I)
 
 ### Phase 5: Quiz features
-- [ ] **5A** A quiz in progress survives a refresh and keeps the bank version it started with (needs 3C, 3G, 3H)
+- [x] **5A** A quiz in progress survives a refresh and keeps the bank version it started with (needs 3C, 3G, 3H)
 - [x] **5M** Take a quiz with the keyboard alone: Enter starts it, number keys answer (in multiple select they tick, and Enter submits), and Enter or Space moves on. Each choice shows its number, and multiple select questions get at most 9 choices, so 1 to 9 reach them all (needs 3H, 3J) (added after 4E)
 - [ ] **5B** Practice Mode question selection: topic filter, order and length (pure logic) (needs 3E)
 - [ ] **5C** Quiz setup screen with the Practice Mode options. The choice of a mode comes with 5D, because every push deploys (needs 5A, 5B)

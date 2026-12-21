@@ -158,7 +158,8 @@ export function QuestionCard({
               <input
                 type="checkbox"
                 aria-keyshortcuts={key}
-                checked={selected.includes(choice.id)}
+                // From the answer once there is one: after a refresh, `selected` starts empty.
+                checked={(answer ?? selected).includes(choice.id)}
                 onChange={(event) => tick(choice.id, event.target.checked)}
               />
               {content}

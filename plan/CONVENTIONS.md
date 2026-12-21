@@ -126,11 +126,13 @@ src/
   features/<verb_noun>/    logic.ts: pure functions and types, with no React and no browser APIs
                            logic.test.ts
                            <Name>Page.tsx and other components, each with a *.test.tsx
-  shared/                  api.ts, telemetry.ts, grading.ts, question_bank/ (the bank, kept in IndexedDB), ui/ building blocks
+  shared/                  api.ts, telemetry.ts, grading.ts, database.ts (the browser's IndexedDB database),
+                           question_bank/ (the bank, kept in that database), ui/ building blocks
 ```
 
 - Data from the server goes through TanStack Query, and every call to the API goes through `shared/api.ts`.
-- When one slice's screen must show another's, the host passes it in as a prop. `routes.tsx` does this with `TakeQuizPage`'s `renderResults`.
+- When one slice's screen must show another's, the host passes it in as a prop. `routes.tsx` does this with `TakeQuizPage`'s `renderResults`. A route that needs more joining code than fits in `routes.tsx` gets its own component in `app/`, such as `HomeRoute.tsx`, because ESLint wants components in files apart from the exported `routes`.
+- Only `shared/database.ts` opens the browser's database, with `withDatabase(action)`. The database only ever gains stores: to add one, raise its `VERSION` and add a line to `upgrade`, but never change or remove a store. Older code, after a rollback or in a tab from before a deploy, still opens a newer database as it is. Every stored value is `unknown` to TypeScript, so the module that reads a store checks what it gets, and ignores a format it doesn't know.
 - Screens get the question bank only through `useQuestionBank()` in `shared/question_bank/`. `BANK_FORMAT` in its `bank.ts` and in `backend/features/get_question_bank/handler.py` always change together.
 - The slice rules above apply here too: features don't import each other, and `shared/` stays small.
 - Unit tests use Vitest and React Testing Library and sit next to the code they test. Playwright end-to-end tests go in `frontend/e2e/` (from task 3H).
