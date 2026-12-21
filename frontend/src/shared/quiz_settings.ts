@@ -1,0 +1,15 @@
+/** What a visitor chose for a Practice Mode quiz. It is saved with the quiz and with its attempt. */
+export interface PracticeSettings {
+  /** The chosen topics, at any level. Each includes everything below it. None means every topic. */
+  topics: string[][];
+  order: "shuffled" | "by_topic";
+  /** The most questions to ask, or `null` for all that match. */
+  length: number | null;
+}
+
+/** Every question, shuffled. The setup screen starts from these. */
+export const DEFAULT_SETTINGS: PracticeSettings = {
+  topics: [],
+  order: "shuffled",
+  length: null,
+};

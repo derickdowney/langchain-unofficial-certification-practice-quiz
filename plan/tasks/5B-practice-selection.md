@@ -54,4 +54,9 @@ Write tests with `{ ...DEFAULT_SETTINGS, order: "by_topic" }` rather than with a
 - `grep -rn "configure_quiz" frontend/src --include='*.tsx'` finds nothing yet: no screen uses the logic before 5C.
 
 ## Completion notes
-_Not started._
+- Names as in the steps: `src/shared/quiz_settings.ts` and `src/features/configure_quiz/logic.ts`, with `samePath` and `isWithin` as private helpers that compare paths name by name.
+- `toggleTopic` works on the topics without subtopics, the leaves: a click adds or removes the leaves under the clicked topic, then `shortest` rebuilds the fewest topics that cover them. This relies on content/README.md's rule that a topic with subtopic questions has none of its own. It also drops chosen topics that aren't in the tree, such as ones from an older bank.
+- Ticking every course gives the list of courses, not `[]`. Both ask the same questions. 5C may show either as "every topic".
+- `topicTree` places a topic under its parent by path. The bank lists parents first, and a topic whose parent isn't in the tree would become a root (not seen in practice).
+- Mutation checks: comparing paths as joined text fails 5 tests, and a `shortest` that never stands a parent for its children fails 6.
+- `take_quiz/logic.ts` still has its own `shuffle` and `startQuiz`, unchanged. 5C switches the quiz to `practiceQuestions` and removes them.
