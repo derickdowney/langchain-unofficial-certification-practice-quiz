@@ -1,4 +1,18 @@
-# Placeholder tags. Task 8C adds the real ones, and task 8L removes these.
+# Each tag fits questions in more than one topic.
+agent-definition     # the arguments of `define_deep_agent`, and the fields of a subagent
+cli                  # the `mda` commands
+context-engineering  # what the model sees, and when
+defaults             # what happens if you don't set anything
+deployment           # hosting, secrets, threads, runs and graphs
+guardrails           # approvals, limits and other checks on what an agent does
+harness              # what the Deep Agents harness does by itself
+instructions         # `instructions.md` and system prompts
+project-structure    # which file or folder something belongs in
+skills
+terminology          # what a word means
+tool-calling
+
+# Placeholder tags. Task 8L removes these.
 placeholder-code
 placeholder-numbers
 placeholder-unused  # no question has it, on purpose
