@@ -18,6 +18,9 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # Every job has this limit. It's far more than they need (2 minutes at most, December 2026).
+    # Without it, a job that hangs goes on for 6 hours, GitHub's default.
+    timeout-minutes: 10
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://quiz:quiz@localhost:5432/quiz_test
@@ -57,6 +60,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -70,6 +74,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -109,13 +114,16 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     # The image is for ARM, like the function, so it builds without emulation.
     runs-on: ubuntu-24.04-arm
+    # Later deploys and the rollback wait for this job, so it mustn't hang either. Cutting it off is
+    # safe, because each step changes the live site completely or not at all.
+    timeout-minutes: 10
     # Only this environment may use the deploy role, and it allows only main.
     environment: production
     permissions:
       contents: read
       # Lets the job ask GitHub for a token, which AWS trusts instead of a stored key (OIDC).
       id-token: write
-    # One deploy or rollback at a time, and none is ever cut off halfway.
+    # One deploy or rollback at a time. A new one waits, and never cuts off the one that's running.
     concurrency:
       group: production
       cancel-in-progress: false
@@ -127,11 +135,32 @@ jobs:
         with:
           # The whole history, so that the live commit can be compared with this one.
           fetch-depth: 0
+
+      # A run that was slow, or that is run again later, can get here after a newer commit has gone
+      # live. It would put the old app and the old questions back. Every step below needs this
+      # answer in its `if`, directly or through steps.app. It isn't a job of its own, because
+      # "Re-run failed jobs" would reuse that job's old answer. If git can't tell, the deploy fails:
+      # skipping it could go unnoticed.
+      - name: Find out whether this is the newest commit
+        id: commit
+        run: |
+          newest=$(git ls-remote --exit-code origin refs/heads/main)
+          newest=${newest%%[[:space:]]*}
+          if [ "$newest" = "$GITHUB_SHA" ]; then
+            echo "This is the newest commit on main."
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing was deployed, because main has a newer commit (${newest:0:7}). Its own run deploys these changes too."
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.commit.outputs.newest == 'true'
         with:
           working-directory: backend
           enable-cache: true
       - uses: aws-actions/configure-aws-credentials@v6
+        if: steps.commit.outputs.newest == 'true'
         with:
           # A secret, not a variable: GitHub prints an action's inputs before it starts, so only a
           # secret's masking hides the account number in this address.
@@ -145,6 +174,7 @@ jobs:
       # isn't in the diff: release by hand with "release" ticked after changing one.
       - name: Find out whether the app changed
         id: app
+        if: steps.commit.outputs.newest == 'true'
         env:
           RELEASE: ${{ inputs.release }}
         run: |
@@ -196,9 +226,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Every time: without new migrations it does nothing. The old code is still serving while it
-      # runs, so migrations must work with both (plan/CONVENTIONS.md, "Deploys").
+      # On every deploy: without new migrations it does nothing. The old code is still serving while
+      # it runs, so migrations must work with both (plan/CONVENTIONS.md, "Deploys").
       - name: Migrate the database
+        if: steps.commit.outputs.newest == 'true'
         working-directory: backend
         run: |
           DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)
@@ -241,13 +272,15 @@ jobs:
           exit 1
 
       - name: Check the site
+        if: steps.commit.outputs.newest == 'true'
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health
 
-      # Every time, and last: content that needs new code never arrives before that code. It
+      # On every deploy, and last: content that needs new code never arrives before that code. It
       # compares content/ with the database, so without changes it does nothing. CI's content
       # check has already passed. Rolling back the app doesn't roll back the questions: revert
       # the content's commit instead.
       - name: Import questions
+        if: steps.commit.outputs.newest == 'true'
         working-directory: backend
         run: |
           DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)

@@ -169,6 +169,7 @@ From task 4D on, every push to `main` deploys to production. The owner usually p
 - A new setting that the backend needs in order to start must already be in Parameter Store before the push. Otherwise, give it a default that is safe in production. If your task adds such a setting, ask the owner to add the production value. Say in your report that the value must be there before the next push.
 - Each deploy also imports `content/` into production, as its last step (from task 4E). A change to the questions therefore goes live with the push too, and needs no new version of the app.
 - The deploy runs migrations while the old code is still serving. Adding tables and columns is safe. To rename or drop one, stop the code from using it in one deploy, and change the schema in a later one.
+- Only the newest commit on `main` is deployed. If another push arrives before an older run gets to its deploy, the older run skips it, and the newer run deploys the changes of both. So if the newer commit fails CI, neither goes live until a push passes. A new step in the `deploy` job needs the same `if` as the other steps, or it also runs when the deploy is skipped.
 
 ## Commits
 
