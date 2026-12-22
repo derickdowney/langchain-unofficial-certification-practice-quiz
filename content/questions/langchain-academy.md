@@ -11,7 +11,7 @@ Q: A Managed Agents project can hold many files, but only one of them is require
 A: `agent.py`
 W: `instructions.md`
 W: `identity.py`
-W: `pyproject.toml`
+W: `README.md`
 id: managed-agents-only-required-file
 section: build
 tags: project-structure
@@ -170,7 +170,7 @@ tags: deployment, terminology
 source: https://docs.langchain.com/langsmith/python/managed-agents-overview
 source: https://docs.langchain.com/langsmith/agent-server
 
-Q: Which `agent.py` defines a valid managed agent?
+Q: Which `agent.py` defines a valid managed agent while adhering to runtime conventions?
 A:
 ```python
 from managed_deepagents import define_deep_agent
@@ -512,7 +512,7 @@ tags: context-engineering, instructions, skills
 source: https://docs.langchain.com/langsmith/python/managed-agents-skills
 source: https://docs.langchain.com/oss/python/deepagents/skills
 
-Q: A `SKILL.md` can tell the agent to call a specific tool by its function name.
+Q: A `SKILL.md` file can instruct an agent to call a specific tool by name.
 A: True
 id: skill-can-name-a-tool
 section: build
@@ -1375,7 +1375,7 @@ source: https://docs.langchain.com/oss/python/deepagents/customization
 Q: Which of these jobs should you give to **middleware**?
 A: Retrying a model call that failed
 A: Retrying a tool call that failed
-W: Looking up a customer in your database
+W: Redacting personal information about the user
 W: Explaining how to write release notes
 W: Researching a topic in a separate context window
 id: retries-belong-in-middleware
@@ -1520,7 +1520,7 @@ tags: agent-definition, tool-calling
 source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
 source: https://docs.langchain.com/oss/python/deepagents/subagents
 
-Q: A main agent that waits for its subagents can run only one of them at a time.
+Q: A main agent using synchronous subagents is limited to running one subagent at a time.
 A: False
 id: main-agent-runs-subagents-in-parallel
 section: build
@@ -1607,7 +1607,7 @@ section: build
 tags: agent-definition, instructions
 source: https://docs.langchain.com/oss/python/deepagents/subagents
 
-Q: An agent wants to hand off a task, but the description of none of its custom subagents fits. What can it use instead?
+Q: An agent wants to hand off a task, but none of its custom subagents fit the description. What can it use instead?
 A: The built-in `general-purpose` subagent
 W: The custom subagent that comes first in the list
 W: A subagent that it adds to `agent.py` during the run
@@ -1758,12 +1758,12 @@ tags: harness, tool-calling
 source: https://docs.langchain.com/oss/python/deepagents/async-subagents
 source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
 
-Q: Your agent declares async subagents. What does `mda eval` do with them?
+Q: Your agent declares async subagents. What does `mda evals` do with them?
 A: It runs them on a local Agent Server
 W: It fails, because it has no Agent Server
 W: It skips them, and grades the main agent only
 W: It runs them as regular subagents
-id: mda-eval-runs-async-subagents
+id: mda-evals-runs-async-subagents
 section: test
 tags: cli
 source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
