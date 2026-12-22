@@ -33,7 +33,7 @@ A draft. The owner rewrites it in their own words.
 >
 > I'm studying for the LangChain Certified Agent Engineer exam and built a free practice quiz for it as a personal project: https://langchain-quiz.com
 >
-> The site says on every page that it is unofficial and has no connection with LangChain. It doesn't use your logo, and no question comes from the real exam. Right now it has a few placeholder questions while I write the real ones.
+> The site says on every page that it is unofficial and has no connection with LangChain. It doesn't use your logo, and no question comes from the real exam. It is still under construction, and the questions are not finished yet.
 >
 > Before I share it widely, I'd like to ask if you are happy with three things:
 > 1. the name "LangChain" in the site's name and address

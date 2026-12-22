@@ -22,11 +22,11 @@
   - Tags help people find a question but don't change what it asks, so changing them doesn't create a new revision. It does give the bank a new version, so browsers download the new tags.
   - A question gets its tags when it's finished: Claude picks them from the list, and the owner reviews them (task 8C).
 
-## Placeholder questions (for now)
-- The owner is still working through the LangChain Academy course, so the real questions come later. Until then, the whole app is built and tested against about 10 **placeholder questions** under a placeholder course outline.
+## Placeholder questions
+- The app was first built and tested against 10 **placeholder questions** under a placeholder course outline, because the owner was still working through the LangChain Academy course. Real questions replaced them in December 2026.
+- The end-to-end tests still use them, from their own copy (task 3H), so the real questions never affect those tests.
 - The placeholders aren't about LangChain. Their answers are obvious (simple arithmetic, colors), so whoever is testing can answer right or wrong on purpose. Their IDs start with `placeholder-`.
 - Together they exercise every feature: all three question types, all four exam sections, code in prompts and in choices, topics at depths 3 and 4 across two courses, and questions with no tags, one tag and several tags.
-- Real questions are added topic by topic next to the placeholders. When the real bank is ready, the placeholder file is deleted and the import retires its questions. End-to-end tests have their own copy of the placeholders from the start (task 3H), so neither the real questions nor the removal affects them.
 
 ## Questions are content, not code
 - Questions live in text files under `content/questions/`, as `Q:`, `A:` and `W:` lines under headings. The headings are the course outline. The files are tracked in git, so every change has a history and can be reviewed. [content/README.md](../../content/README.md) describes the format.

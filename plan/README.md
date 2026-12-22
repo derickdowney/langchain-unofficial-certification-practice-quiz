@@ -14,7 +14,7 @@ This folder holds the product spec, and the build plan that breaks it into small
 
 A free, unofficial practice quiz for the LangChain Academy certification exam, written to be harder than the real thing. It has no affiliation with LangChain, and says so on every page. The browser downloads the whole question bank once and runs quizzes locally. **Exam Mode** presents every question in the exam's four sections: Build, Test, Deploy and Monitor. **Practice Mode** lets the user filter questions by topic and tag. Signing in with WorkOS is optional and saves history to a FastAPI + PostgreSQL backend. Every user action is traced in Honeycomb, and production alerts page the owner through PagerDuty. Questions live in text files under `content/` and are imported into the database. The site runs on AWS Lambda, with a Neon Postgres database.
 
-**Placeholder questions for now.** The owner is still working through the LangChain Academy course. Until it's done, the app is built and tested against 10 placeholder questions that aren't about LangChain (task 2E). Real questions replace them in phase 8. Until then, the owner's notes from the course are drafts in `content/questions/langchain-academy.md`, which the app leaves out (task 2F). Don't write real questions in any other task.
+**The questions aren't finished.** The owner is still working through the LangChain Academy course. The question bank has the real questions for Module 1, and the live site says that it's under construction (task 4A). New notes from the course are drafts in `content/questions/langchain-academy.md`, which the app leaves out (task 2F) until they're finished in phase 8. Don't write real questions in any other task. The app was first built with 10 placeholder questions that aren't about LangChain (task 2E). The end-to-end tests still use them (task 3H).
 
 ## How to do a task
 
@@ -122,9 +122,9 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **7G** [you] Game day: a bad deploy, fixed by rolling back (needs 7D)
 
 ### Phase 8: Real questions (once the owner has finished the course)
-Only the owner starts these, by key, when they're ready. Until then the app runs on the placeholder questions. The missing letters are tasks that 2F made unnecessary.
+Only the owner starts these, by key, when they're ready. The drafts for Module 1 were finished before any of these tasks, at the owner's request (December 2026). The missing letters are tasks that 2F made unnecessary.
 - [ ] **8A** Describe what belongs in each exam section: Build, Test, Deploy, Monitor
 - [ ] **8C** A skill, `/write-questions`, that finishes the owner's drafts for one topic, with its writing rules, the list of tags, and the first real questions: MCP (needs 8A, 2F)
 - [ ] **8D** Finish the drafts of every other topic with `/write-questions`, one topic per commit, until `make check-content` counts no drafts (needs 8C)
 - [ ] **8K** Bank coverage report: questions per section and per topic, and the gaps (needs 2D)
-- [ ] **8L** Remove the placeholder questions and tags from `content/`. The end-to-end tests keep their own copy from 3H. Put the normal disclaimer back (also in the root `README.md`), remove `noindex`, and rename the `disclaimer-accepted` key so that everyone sees the new text (4A) (needs 8K, 3H)
+- [ ] **8L** Once the owner says the site is done, put the normal disclaimer back (also in the root `README.md`), remove `noindex`, and rename the `disclaimer-accepted` key so that everyone sees the new text (4A). The placeholder questions and tags are already gone from `content/` (December 2026) (needs 8K)

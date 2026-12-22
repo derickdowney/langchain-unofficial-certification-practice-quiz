@@ -1,11 +1,10 @@
 # Writing quiz content
 
-**For now, the app only shows placeholder questions.** They let us build and test it until the owner finishes the LangChain Academy course. The real questions are finished in phase 8 of the [plan](../plan/README.md).
+**The questions aren't finished.** The owner is still working through the LangChain Academy course, and adds questions along the way. Phase 8 of the [plan](../plan/README.md) has the work that's left.
 
 | File | What it holds |
 |---|---|
-| `questions/langchain-academy.md` | The owner's questions from the course. They are drafts until phase 8 |
-| `questions/placeholders.md` | The placeholder questions |
+| `questions/langchain-academy.md` | The owner's questions from the course. New ones are drafts until Claude finishes them |
 | `tags.txt` | Every tag that questions may use |
 
 There can be more `.md` files in `questions/`. They are read in the order of their names.

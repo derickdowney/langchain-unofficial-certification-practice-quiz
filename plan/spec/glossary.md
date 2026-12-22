@@ -2,7 +2,7 @@
 
 - **Question bank**: all published questions.
 - **Draft**: a question or a fact that the owner has written down, but that isn't finished. It has no ID and no exam section, and the app leaves it out.
-- **Placeholder question**: a stand-in question, not about LangChain, used to build and test the app until the real questions are written. Its ID starts with `placeholder-`.
+- **Placeholder question**: a stand-in question, not about LangChain, used to build the app before it had real questions. The end-to-end tests still use them. Its ID starts with `placeholder-`.
 - **Bank version**: a hash that identifies one exact state of the question bank.
 - **Revision**: one version of one question. Editing a question creates a new revision. Changing only its tags doesn't.
 - **Topic path**: where a question belongs: Course → Module → Topic → Subtopic.

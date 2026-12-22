@@ -32,7 +32,7 @@ If one slice gets large (a few hundred lines with real business rules), add inte
 ```
 backend/        Python API and CLI (a uv project)
 frontend/       React app (an npm project)
-content/        the question bank (placeholder questions until phase 8): questions/*.md, tags.txt,
+content/        the question bank: questions/*.md, tags.txt,
                 README.md (author guide), SECTIONS.md (from phase 8)
 docs/           runbooks/ and postmortems/ (from phase 4)
 plan/           the spec (spec/), the build plan and this file
@@ -143,8 +143,9 @@ src/
 
 ## Tests and content
 
-- Unit tests never read `content/`: they build their own fixtures, such as a few questions in a string. The content will change from placeholders to real questions, and tests must not break when it does.
-- End-to-end tests (`frontend/e2e/`, run with `make e2e`) never read `content/`. They use their own copy of the placeholder content in `frontend/e2e/content/`, imported with `import-questions --content-dir` into their own database, `quiz_e2e`. Real questions added in phase 8 therefore never change what they see, and they never touch the development database.
+- Unit tests never read `content/`: they build their own fixtures, such as a few questions in a string. The content keeps changing, and tests must not break when it does.
+- End-to-end tests (`frontend/e2e/`, run with `make e2e`) never read `content/`. They use the 10 placeholder questions in `frontend/e2e/content/`, imported with `import-questions --content-dir` into their own database, `quiz_e2e`. Real questions therefore never change what they see, and they never touch the development database.
+- To try something by hand with the placeholder questions, load them into the development database: `(cd backend && uv run python -m bootstrap.cli import-questions --content-dir ../frontend/e2e/content)`. Bring the real ones back with `make import-questions`.
 - The grading rule exists in both languages: `backend/shared/grading.py` and `frontend/src/shared/grading.ts`. Both are tested against `frontend/src/shared/grading-cases.json`, so a change to the rule starts with that file.
 
 ## Telemetry
