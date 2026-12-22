@@ -1375,7 +1375,7 @@ source: https://docs.langchain.com/oss/python/deepagents/customization
 Q: Which of these jobs should you give to **middleware**?
 A: Retrying a model call that failed
 A: Retrying a tool call that failed
-W: Redacting personal information about the user
+A: Redacting personal information about the user
 W: Explaining how to write release notes
 W: Researching a topic in a separate context window
 id: retries-belong-in-middleware
