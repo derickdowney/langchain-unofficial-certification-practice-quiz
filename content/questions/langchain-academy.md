@@ -1893,3 +1893,118 @@ id: async-subagent-runnable-is-managed
 section: deploy
 tags: agent-definition, deployment
 source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+
+
+## Module 2
+
+### LangSmith Agent Server
+
+Q: What are the three traits of an "always-on agent"?
+A: Remote
+A: Long-running
+A: Multiplayer
+type: multiple_select
+
+Q: LangSmith's "Agent Server" is their runtime for what type of agents?
+A: Always-on Agents
+W: Remote Agents
+W: Coding Agents
+W: Frontier Agents
+
+Q: Which layer of a managed agent does LangSmith's "Agent Server" address?
+A: Infrastructure
+W: Model
+W: Business Logic
+W: Harness
+
+Q: Running `mda dev` starts an Agent Server on your local computer.
+A: True
+
+Q: Running `mda dev` enables "durable runs" on your local computer.
+A: False
+
+Q: What is a "thread"?
+A: A conversation where every new message builds on what came before.
+
+Q: What is a "run"?
+A: One turn of your agent working on a message.
+
+Q: One run holds many threads.
+A: False
+
+Q: Which of the following are standard API endpoints that come with the LangSmith Agent Server?
+A: Threads
+A: Runs
+A: MCP Endpoint
+A: Schedules
+
+Q: When using the LangSmith Agent Server, interacting with your agent from apps, channels, tools, and other agents requires the developer to write custom code for each.
+A: False
+
+Q: When a user sends a message to a deployed Managed Agent, where does the message arrive?
+A: At the Agent Server's API endpoint
+
+Q: Who determines which thread that an incoming message gets added to?
+A: The LangSmith Agent Server
+
+Q: What is a "worker" within the LangSmith Agent Server context?
+A: The process that picks up a run and executes the agent
+
+Q: If a user is chatting with a managed deployed agent and closes their tab in the middle of a run, the run aborts immediately.
+A: False
+
+Q: What are "checkpoints"?
+A: Run state that the Agent Server saves to a database after every step during a run
+
+Q: A managed agent's response to the user is streamed back, token by token.
+A: True
+
+Q: How many workers can the Agent Server spin up?
+A: As many as it wants
+W: One worker per server
+W: None since the harness handles this
+
+Q: The Agent Server scales up and down "workers" according to traffic/demand.
+A: True
+
+Q: What does it mean for a run to be "durable"?
+A: The run can be picked up by any worker at any time without losing any information
+
+Q: What happens if you deploy a new version of the agent while the user is in the middle of a run?
+A: The new agent is used at the next run call
+
+Q: If a user sends a follow-up message while the agent is in the middle of a run, who enqueues the message and delivers it after the current run finishes?
+A: The Agent Server
+W: The harness
+W: The model
+W: A subagent
+
+Q: A worker uses a small amount of compute when waiting for approval from a human-in-the-loop.
+A: False
+
+Q: When waiting for approval from a human-in-the-loop, the Agent Server does what?
+A: Immediately frees the worker
+
+Q: When you run `mda deploy`, Managed Agents creates an Agent Server with a "deployment" inside of it.
+A: False
+
+Q: Each run only stores one checkpoint.
+A: False
+
+Q: What technology under the hood of the Agent Server stores threads, runs, checkpoints, and the task queue?
+A: Postgres
+
+Q: What technology under the hood of the Agent Server passes signals between API servers and workers?
+A: Redis
+
+Q: LangSmith Agent Server's API servers and workers scale separately.
+A: True
+
+Q: When you do `mda deploy`, the Agent Server kills every in-progress run.
+A: False
+
+Q: LangSmith's Agent Server can run in which of the following?
+A: On LangSmith's cloud
+A: In your own cloud, with LangSmith operating it
+A: In your own self-hosted Kubernetes cluster
+A: As a standalone container
