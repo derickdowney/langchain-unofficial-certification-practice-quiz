@@ -13,7 +13,7 @@ interface ContinueQuizProps {
 export function ContinueQuiz({ quiz, shortcut }: ContinueQuizProps) {
   const key = String(shortcut);
   return (
-    <p>
+    <p className="continue-quiz">
       <Link to={QUIZ_PATHS[quiz.mode]} aria-keyshortcuts={key}>
         <KeyCap name={key} />
         Continue the {QUIZ_NAMES[quiz.mode]} at question {quiz.position + 1} of{" "}

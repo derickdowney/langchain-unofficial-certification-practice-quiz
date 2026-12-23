@@ -619,6 +619,11 @@ fieldset:disabled .choice {
 
 /* The setup screen (ConfigureQuizPage). */
 
+/* Below the links to unfinished quizzes (ContinueQuiz). */
+.continue-quiz + .quiz-setup {
+  margin-top: 2rem;
+}
+
 .quiz-setup fieldset {
   min-width: 0;
   padding: 0;
@@ -718,7 +723,7 @@ fieldset:disabled .choice {
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 0;
+  padding: 1.5rem 0 0.75rem;
   background: var(--paper);
   border-top: 1px solid var(--line);
 }
