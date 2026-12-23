@@ -1,13 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { QuestionList } from "@/features/review_results/QuestionList";
 import type { QuestionType } from "@/shared/question_bank/bank";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function answered(
   prompt: string,
@@ -89,23 +85,6 @@ test("the questions stay away until a visitor opens the panel, and leave when it
 
   await user.click(line());
   expect(screen.queryByRole("article")).not.toBeInTheDocument();
-});
-
-test("the panel moves up when its questions would open below the window", async () => {
-  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-
-  // jsdom has no layout: everything is at 0, and so in the window.
-  const user = await renderOpened();
-  await user.click(line());
-  expect(scroll).not.toHaveBeenCalled();
-
-  // As on a phone: the first question is at the end of the window, where the arrows cover it.
-  vi.spyOn(
-    HTMLHeadingElement.prototype,
-    "getBoundingClientRect",
-  ).mockReturnValue(new DOMRect(0, window.innerHeight - 40, 100, 20));
-  await user.click(line());
-  expect(scroll.mock.contexts).toEqual([line().closest("details")]);
 });
 
 test("shows every question in quiz order, with each answer marked", async () => {

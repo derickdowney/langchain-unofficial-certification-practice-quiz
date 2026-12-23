@@ -12,8 +12,7 @@ afterEach(() => {
 });
 
 function answered(
-  topic: string[],
-  selected: number[],
+  right: boolean,
   section: ExamSection = "build",
 ): AnsweredQuestion {
   return {
@@ -22,7 +21,7 @@ function answered(
       revision_id: 1,
       type: "true_false",
       section,
-      topic,
+      topic: ["Course"],
       prompt: "True?",
       choices: [
         { id: 0, text: "True", correct: true },
@@ -30,42 +29,21 @@ function answered(
       ],
       tags: [],
     },
-    selected,
+    selected: [right ? 0 : 1],
   };
 }
 
-const TOPICS = [["One"], ["Two"], ["Three"], ["Four"]].map((path) => [
-  "Course",
-  ...path,
-]);
-
-/** A quiz with one answer for each entry: the topic's name, and whether it was right. */
-function renderResults(...answers: [string, boolean][]) {
+function renderResults(quiz: AnsweredQuestion[], exam: boolean) {
   render(
     <MemoryRouter>
-      <ResultsSummary
-        answered={answers.map(([name, right]) =>
-          answered(["Course", name], [right ? 0 : 1]),
-        )}
-        topics={TOPICS}
-        exam={false}
-      />
+      <ResultsSummary answered={quiz} exam={exam} />
     </MemoryRouter>,
   );
 }
 
-const MISSED = "Topics with Any Incorrect Answers";
-const ALL_CORRECT = "Topics with All Correct Answers";
-
-function rowsOf(table: string): (string | null)[] {
-  return within(screen.getByRole("table", { name: table }))
-    .getAllByRole("row")
-    .map((row) => row.textContent);
-}
-
 test("shows the overall score, takes the focus and scrolls into view", () => {
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-  renderResults(["One", true], ["One", true], ["Two", false]);
+  renderResults([answered(true), answered(true), answered(false)], false);
 
   const heading = screen.getByRole("heading", { name: "Your results" });
   expect(heading).toHaveFocus();
@@ -84,7 +62,7 @@ test("shows the overall score, takes the focus and scrolls into view", () => {
 test("1 goes back to the start, and one Enter too many stays on the results", async () => {
   const user = userEvent.setup();
   renderHook(useShortcuts); // As App does.
-  const results = <ResultsSummary answered={[]} topics={TOPICS} exam={false} />;
+  const results = <ResultsSummary answered={[]} exam={false} />;
   render(
     <MemoryRouter initialEntries={["/quiz"]}>
       <Routes>
@@ -101,85 +79,31 @@ test("1 goes back to the start, and one Enter too many stays on the results", as
   expect(screen.getByText("The start page")).toBeInTheDocument();
 });
 
-test("separates the topics with a wrong answer, each section in course order", () => {
-  renderResults(
-    ["Four", true],
-    ["Three", false],
-    ["Two", true],
-    ["One", true],
-    // Partly right still counts as missed.
-    ["One", false],
-  );
-
-  expect(
-    screen.getByRole("heading", { name: "Score per Topic" }),
-  ).toBeInTheDocument();
-  expect(screen.getAllByRole("table").map((table) => table.className)).toEqual([
-    "topics-missed",
-    "topics-all-correct",
-  ]);
-  expect(rowsOf(MISSED)).toEqual([
-    "Course → One1 of 2",
-    "Course → Three0 of 1",
-  ]);
-  expect(rowsOf(ALL_CORRECT)).toEqual([
-    "Course → Two1 of 1",
-    "Course → Four1 of 1",
-  ]);
-  expect(
-    screen.getByRole("rowheader", { name: "Course → One" }),
-  ).toBeInTheDocument();
-});
-
-test.each([
-  ["every answer is right", true, ALL_CORRECT, MISSED],
-  ["every topic has a wrong answer", false, MISSED, ALL_CORRECT],
-])("leaves out the empty section when %s", (_name, right, shown, left) => {
-  renderResults(["One", right], ["Two", right]);
-
-  expect(screen.getByRole("table", { name: shown })).toBeInTheDocument();
-  expect(screen.queryByText(left)).not.toBeInTheDocument();
-});
-
-test("after an exam, shows each section's score in the exam's order, before the topics", () => {
-  const sections: [ExamSection, boolean][] = [
-    ["test", true],
-    ["build", true],
-    ["deploy", false],
-    ["deploy", true],
-    ["deploy", true],
+test("after an exam, shows each section's score in the exam's order", () => {
+  const quiz = [
+    answered(true, "test"),
+    answered(true, "build"),
+    answered(false, "deploy"),
+    answered(true, "deploy"),
+    answered(true, "deploy"),
   ];
-  render(
-    <MemoryRouter>
-      <ResultsSummary
-        answered={sections.map(([section, right]) =>
-          answered(["Course", "One"], [right ? 0 : 1], section),
-        )}
-        topics={TOPICS}
-        exam
-      />
-    </MemoryRouter>,
-  );
+  renderResults(quiz, true);
 
   const table = screen.getByRole("table", { name: "Score per Section" });
   expect(
     within(table)
       .getAllByRole("row")
-      .map((row) => row.textContent),
-  ).toEqual(["Build1 of 1 (100%)", "Test1 of 1 (100%)", "Deploy2 of 3 (66%)"]);
-  expect(
-    within(table)
-      .getAllByRole("row")
-      .map((row) => row.className),
-  ).toEqual(["section-all-correct", "section-all-correct", "section-missed"]);
-  expect(
-    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual(["Score per Section", "Score per Topic"]);
+      .map((row) => [row.textContent, row.className]),
+  ).toEqual([
+    ["Build1 of 1 (100%)", "section-all-correct"],
+    ["Test1 of 1 (100%)", "section-all-correct"],
+    ["Deploy2 of 3 (66%)", "section-missed"],
+  ]);
 });
 
 test("after a practice quiz, shows no sections", () => {
-  renderResults(["One", true]);
+  renderResults([answered(true)], false);
 
   expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("table")).toHaveLength(1);
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });

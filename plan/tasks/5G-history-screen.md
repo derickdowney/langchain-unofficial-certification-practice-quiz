@@ -8,7 +8,7 @@
 Visitors can look back at every quiz they finished in this browser: a list of attempts, and for each one the results and every question with its answer, as it was when they took it. Phase 6 shows the same screens for signed-in users, with attempts from the server (6G).
 
 ## Read first
-- Completion notes of 3F, 5C, 5E and 5F. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
+- Completion notes of 3F, 5C, 5E, 5F and 5AB. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
 - `frontend/src/shared/attempts/`, `frontend/src/features/review_results/`, `frontend/src/app/`
 
 ## The screens
@@ -16,7 +16,7 @@ Visitors can look back at every quiz they finished in this browser: a list of at
 | Address | What it shows |
 |---|---|
 | `/history` | "Your history", where it's kept, and one row per attempt, newest first: the date and time as a link, the mode, the chosen topics and tags, and the score, e.g. "80% (8 of 10)". Without attempts: "You haven't finished a quiz yet." |
-| `/history/<id>` | The mode and the date, then the same results as right after the quiz, with "Review Questions" (5Y). An unknown ID: "This quiz isn't in your history", with a link to the list |
+| `/history/<id>` | The mode and the date, then the same results as right after the quiz, with "Score per Topic" (5AB) and "Review Questions" (5Y). An unknown ID: "This quiz isn't in your history", with a link to the list |
 
 The setup screen gets a link, "Your history", below its form. Ask the owner first: plan/spec/design.md proposes a line at the top of the page for it instead (5T).
 
@@ -35,8 +35,8 @@ Tried in headless Chrome: after the bank had changed, old attempts still showed 
 2. Create the slice `src/features/view_history/`:
    - `logic.ts`: `describeAttempt(attempt)`, with the texts of a row. The percentage is rounded down, as on the results page.
    - `HistoryPage.tsx` and `AttemptPage.tsx`. `AttemptPage` gets `renderResults` as a prop, because the results are another slice.
-3. In `src/app/`, add `AttemptRoute.tsx`, which gives `AttemptPage` a `<ResultsSummary>` and a `<QuestionList>`, and the two routes. While the bank is loading, or if it can't be loaded, pass no topics.
-4. In `review_results/logic.ts`, let `scoreByTopic` add topics that aren't in `topics` at the end. Update its test, which expects them to be left out.
+3. In `src/app/`, add `AttemptRoute.tsx`, which gives `AttemptPage` a `<ResultsSummary>`, a `<TopicScores>` and a `<QuestionList>`, and the two routes. While the bank is loading, or if it can't be loaded, pass no topics.
+4. In `review_results/logic.ts`, let `scoreByTopic` add topics that aren't in `topics` at the end, with the topics above them if those are missing too. Test it.
 5. Add the link to `ConfigureQuizPage.tsx`, and the styles to `global.css`. On a phone, a row may wrap, but the date, mode and score all stay visible.
 6. Tests: the order of the list, no attempts, both modes, an attempt without settings that were added later (such as `tags`), an unknown ID, and an attempt whose question isn't in the bank any more. Check the `dateTime` attribute and not the visible date, which depends on the machine's language and time zone.
 

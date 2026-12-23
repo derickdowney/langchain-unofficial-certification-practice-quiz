@@ -620,7 +620,7 @@ html:has(.quiz-arrows) {
   }
 }
 
-/* What the visitor opens and closes: the practice options, and the questions after a quiz. */
+/* What the visitor opens and closes: the practice options, and the panels of the results. */
 
 /* A little wider than its text, so that the focus ring doesn't touch it. */
 summary {
@@ -648,12 +648,6 @@ summary .key {
   border-collapse: collapse;
 }
 
-.results caption {
-  margin-bottom: 0.5rem;
-  font-weight: bold;
-  text-align: left;
-}
-
 .results th,
 .results td {
   padding: 0.5rem 0;
@@ -664,57 +658,76 @@ summary .key {
 .results th {
   font-weight: normal;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 
-/* Long topic paths wrap, so the scores stay visible. */
 .results td {
-  padding-left: 1rem;
   text-align: right;
-  white-space: nowrap;
 }
 
 /* The score says the same in words, for anyone who can't tell the colors apart. */
-.results .topics-all-correct tbody {
+.section-all-correct,
+.topic-all-correct {
   color: var(--right);
 }
 
-.results .topics-missed tbody {
+.section-missed,
+.topic-missed {
   color: var(--wrong);
 }
 
-/* The exam sections: one table, so each row has its own color. */
-.results .sections .section-all-correct {
-  color: var(--right);
-}
-
-.results .sections .section-missed {
-  color: var(--wrong);
-}
-
-/* The panel with every question of a quiz and its correct answer (QuestionList). */
-
-.question-review {
+/* The panels below them (ResultsPanel), with one line between the two. */
+.results-panel {
   scroll-margin-top: -1rem; /* It can scroll to the top when it opens, to just below the banner. */
-  margin-top: 2rem;
-  border: solid var(--line);
-  border-width: 1px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-/* As large as the headings of the scores, together with the triangle. */
-.question-review summary {
+.results + .results-panel {
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+/* As large as the heading of the exam's sections, together with the triangle. */
+.results-panel summary {
   font-size: 1.25rem;
 }
 
 /* In the middle of that larger line. */
-.question-review summary .key {
+.results-panel summary .key {
   margin-top: 0.1875rem;
 }
 
-.question-review h2 {
+.results-panel h2 {
   display: inline;
   font-size: inherit;
 }
+
+/* The scores of the topics, nested as in the course (TopicScores). Not as wide as the page, so that each
+   score stays close to its name. */
+.topic-scores {
+  max-width: 28rem;
+  padding: 0 0 1rem;
+  margin: 0;
+  list-style: none;
+}
+
+.topic-scores .topic-scores {
+  padding: 0 0 0 1.25rem;
+}
+
+.topic-scores p {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+  margin: 0;
+}
+
+/* A long name wraps, and its score doesn't. */
+.topic-scores p > :last-child {
+  flex: none;
+}
+
+/* Every question of a quiz with its correct answer (QuestionList). */
 
 .only-wrong {
   display: flex;

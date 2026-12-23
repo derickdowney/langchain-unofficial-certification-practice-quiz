@@ -106,6 +106,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5Y** Review the questions after a quiz in either mode, all of them or only the wrong ones, in a panel that is closed until the visitor opens it (needs 5E, 5O, 5W) (added after 5X)
 - [x] **5Z** Show less text on the start page: one short line for each choice, Exam Mode at the top, and the practice options right below Practice Mode (needs 5O, 5U, 5X) (added after 5Y)
 - [x] **5AA** On a phone, keep "Submit" and "Next question" at the bottom of the window, next to the arrows, so that nobody has to scroll to them (needs 5Q, 5W, 5Z) (added after 5Z)
+- [x] **5AB** Nest the score per topic as in the course, so that no name is there twice, in a panel on the results that is closed until the visitor opens it (needs 5E, 5Y) (added after 5K)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)

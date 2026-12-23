@@ -167,19 +167,27 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
   await expect(
     page.getByText("Out of 10 total questions, you got 8 correct and 2 wrong."),
   ).toBeVisible();
-  const rowsOf = (table: string) =>
-    page.getByRole("table", { name: table }).getByRole("row");
-  await expect(rowsOf("Topics with Any Incorrect Answers")).toHaveText([
-    /Course A → Module 1 → Topic One\s*1 of 2$/,
-    /Course B → Module 1 → Topic Four\s*1 of 2$/,
-  ]);
-  await expect(rowsOf("Topics with All Correct Answers")).toHaveText([
-    /Course A → Module 1 → Topic Two → Subtopic Alpha\s*2 of 2$/,
-    /Course A → Module 1 → Topic Two → Subtopic Beta\s*2 of 2$/,
-    /Course A → Module 2 → Topic Three\s*2 of 2$/,
+
+  // Below the score, the visitor can open the score of each topic, nested as in the course.
+  const topics = page.locator(".topic-scores p");
+  await expect(topics).toHaveCount(0);
+  await page.getByText("Score per Topic").click();
+  await expect(topics.last()).toBeVisible();
+  await expect(topics).toHaveText([
+    "Placeholder Course A 7 of 8",
+    "Module 1 5 of 6",
+    "Topic One 1 of 2",
+    "Topic Two 4 of 4",
+    "Subtopic Alpha 2 of 2",
+    "Subtopic Beta 2 of 2",
+    "Module 2 2 of 2",
+    "Topic Three 2 of 2",
+    "Placeholder Course B 1 of 2",
+    "Module 1 1 of 2",
+    "Topic Four 1 of 2",
   ]);
 
-  // Below the scores, the visitor can open every question to read it again, or only the wrong ones.
+  // And every question, to read it again, or only the wrong ones.
   const review = page.getByText("Review Questions");
   const reviewed = page.getByRole("article");
   await expect(review).toBeVisible();
@@ -243,11 +251,13 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
     await pressKeyOf(button(next));
   }
 
-  // The review is below this low window, and moves up when it opens.
+  // Both panels are below this low window, and move up when they open.
   await expect(heading("Your results")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 400 });
-  await expect(heading("Review Questions")).not.toBeInViewport();
-  await pressKeyOf(page.locator("summary"));
+  await expect(heading("Score per Topic")).not.toBeInViewport();
+  await pressKeyOf(page.locator("summary", { hasText: "Score per Topic" }));
+  await expect(page.getByText("Topic One")).toBeInViewport({ ratio: 1 });
+  await pressKeyOf(page.locator("summary", { hasText: "Review Questions" }));
   await expect(heading("Question 1: ")).toBeInViewport({ ratio: 1 });
 
   // The checkbox's key also works at the end of the list, and then shows what it has done. Two

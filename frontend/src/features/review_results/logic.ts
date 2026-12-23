@@ -13,7 +13,10 @@ export interface Score {
 }
 
 export interface TopicScore extends Score {
-  topic: string[];
+  /** The topic's own name, e.g. "MCP". */
+  name: string;
+  /** Their questions count in this topic's score as well. */
+  subtopics: TopicScore[];
 }
 
 export interface SectionScore extends Score {
@@ -33,15 +36,22 @@ export function percent({ correct, total }: Score): number {
   return total === 0 ? 0 : Math.floor((100 * correct) / total);
 }
 
-/** The score for each topic that had a question, in the order of `topics`. */
+/**
+ * The score for each topic right below `parent` that had a question, in the order of `topics`, with its
+ * subtopics. Without a `parent`, these are the courses.
+ */
 export function scoreByTopic(
   answered: readonly AnsweredQuestion[],
   topics: readonly string[][],
+  parent: readonly string[] = [],
 ): TopicScore[] {
+  const depth = parent.length;
   return topics
+    .filter((topic) => topic.length === depth + 1 && isWithin(topic, parent))
     .map((topic) => ({
-      topic,
-      ...score(answered.filter((a) => samePath(a.question.topic, topic))),
+      name: topic[depth],
+      ...score(answered.filter((a) => isWithin(a.question.topic, topic))),
+      subtopics: scoreByTopic(answered, topics, topic),
     }))
     .filter(({ total }) => total > 0);
 }
@@ -56,7 +66,10 @@ export function scoreBySection(
   })).filter(({ total }) => total > 0);
 }
 
-/** Compares whole paths, because names such as "Module 1" appear in several courses. */
-function samePath(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((name, i) => name === b[i]);
+/**
+ * Whether `path` is `topic` or lies below it. Compares name by name from the top, because names such as
+ * "Module 1" appear in several courses.
+ */
+function isWithin(path: readonly string[], topic: readonly string[]): boolean {
+  return topic.every((name, i) => name === path[i]);
 }

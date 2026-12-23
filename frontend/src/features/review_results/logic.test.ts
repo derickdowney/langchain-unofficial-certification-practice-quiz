@@ -46,28 +46,51 @@ test.each([
   expect(percent({ correct, total })).toBe(expected);
 });
 
-test("topics are in course order, without those that had no questions", () => {
-  const topics = [["A"], ["A", "Z"], ["A", "Empty"], ["A", "B"]];
-  const quiz = [
-    answered(["A", "B"], true),
-    answered(["A", "Z"], false),
-    answered(["A", "B"], false),
+test("topics are nested in course order, without those that had no questions", () => {
+  const topics = [
+    ["A"],
+    ["A", "Z"],
+    ["A", "Empty"],
+    ["A", "B"],
+    ["A", "B", "D"],
+    ["A", "B", "C"],
+    ["Empty"],
   ];
+  const quiz = [
+    answered(["A", "B", "C"], true),
+    answered(["A", "Z"], false),
+    answered(["A", "B", "D"], true),
+    answered(["A", "B", "C"], false),
+  ];
+  const c = { name: "C", correct: 1, total: 2, subtopics: [] };
+  const d = { name: "D", correct: 1, total: 1, subtopics: [] };
+  const b = { name: "B", correct: 2, total: 3, subtopics: [d, c] };
+  const z = { name: "Z", correct: 0, total: 1, subtopics: [] };
   expect(scoreByTopic(quiz, topics)).toEqual([
-    { topic: ["A", "Z"], correct: 0, total: 1 },
-    { topic: ["A", "B"], correct: 1, total: 2 },
+    { name: "A", correct: 2, total: 4, subtopics: [z, b] },
   ]);
+  expect(scoreByTopic([], topics)).toEqual([]);
 });
 
 test("topics with the same name in different courses stay apart", () => {
-  const topics = [
-    ["A", "Module 1"],
-    ["B", "Module 1"],
+  const topics = [["A"], ["A", "Module 1"], ["B"], ["B", "Module 1"]];
+  const quiz = [
+    answered(["A", "Module 1"], true),
+    answered(["B", "Module 1"], false),
   ];
-  const quiz = topics.map((topic) => answered(topic, topic[0] === "A"));
+  const right = { correct: 1, total: 1 };
+  const wrong = { correct: 0, total: 1 };
   expect(scoreByTopic(quiz, topics)).toEqual([
-    { topic: ["A", "Module 1"], correct: 1, total: 1 },
-    { topic: ["B", "Module 1"], correct: 0, total: 1 },
+    {
+      name: "A",
+      ...right,
+      subtopics: [{ name: "Module 1", ...right, subtopics: [] }],
+    },
+    {
+      name: "B",
+      ...wrong,
+      subtopics: [{ name: "Module 1", ...wrong, subtopics: [] }],
+    },
   ]);
 });
 
