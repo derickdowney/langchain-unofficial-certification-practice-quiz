@@ -181,38 +181,22 @@ main {
   stroke-linejoin: round;
 }
 
-/* The logo on the start page, with the site's name next to it (ConfigureQuizPage). */
-
-.site-header {
-  display: flex;
-  gap: 1rem;
-  margin: 1.25rem 0 1rem;
-}
-
-/* The logo's own pixels are 2 px wide at this size, so they're sharp on every screen. */
-.site-logo {
-  flex: none;
-  width: 3.5rem;
-  height: 3.5rem;
-  margin-top: 0.125rem;
-  fill: var(--ink);
-}
+/* The site's name on the start page (ConfigureQuizPage). */
 
 .site-title {
-  margin: 0;
+  margin: 1.25rem 0 0;
 
-  /* As large as two lines allow in the room next to the logo, down to a window of 320 px. */
-  font-size: clamp(1.0625rem, (100vw - 6.5rem) / 12.7, 1.75rem);
+  /* As large as two lines allow, down to a window of 320 px. */
+  font-size: clamp(1.0625rem, (100vw - 2rem) / 12.7, 1.75rem);
   line-height: 1.25;
   text-wrap: balance;
 }
 
-/* Task 8L removes this label. The header then needs "align-items: center", or a name on one line sits
-   too high next to the logo. */
+/* Task 8L removes this label. */
 .site-status {
   width: fit-content;
   padding: 0 0.5rem;
-  margin: 0.25rem 0 0;
+  margin: 0.25rem 0 1rem;
   font-size: 0.875rem;
   color: var(--on-notice);
   background: var(--notice);

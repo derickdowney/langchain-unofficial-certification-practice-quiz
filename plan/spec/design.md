@@ -5,9 +5,9 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 ## The look
 - **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of the start page, and the main button is a solid block in the color of the text.
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
-- **One decoration: the logo,** next to the site's name on the start page. Question and results pages have none.
-- **Nothing extra to load.** The site uses no web fonts, and the logo is part of the app's own JavaScript. Only the browser tab's icon is a file of its own, of about half a kilobyte.
-- **Small on a phone.** The site's name takes two lines next to the logo, so the modes and "Start quiz" are in view right away.
+- **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
+- **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
+- **Small on a phone.** The site's name takes two lines, so the modes and "Start quiz" are in view right away.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys
@@ -31,12 +31,12 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 
 **Proposed, not built:** the visitor's own things get a line at the top of the page, in plain words: their history (5G), sign-in (6D) and later the study coach. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.
 
-## The logo
-The Gothic letter "u", for "unofficial", drawn in square pixels, in the page's color on a small block in the color of the text. So it's white on black, and in the dark theme black on white. It's a letter from an old printing press in a modern form.
+## The browser tab's icon
+The Enter key, ↵, as it looks on "Start quiz": the site is about the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.
 
-`Logo` in `frontend/src/features/configure_quiz/ConfigureQuizPage.tsx` draws it as one shape, whose hole is the letter. The letter is 16 × 17 of its pixels, on a block of 28 × 28, so it's sharpest at 28 px and its multiples. The site shows it at 56 px. The letter comes from the font Jacquard 24, whose license (the SIL Open Font License) allows logos.
-
-**In the browser's tab** the logo would blur, because an icon there is only 16 px wide. So `frontend/src/app/icon.png` has the same letter with fewer pixels, from Jacquard 12, the same type family's font for small sizes. It's 10 × 8 cells on a block of 16 × 16. It's a PNG because Safari shows no SVG icons before version 26.
+It's drawn on a grid of 16 × 16, the size of a tab's icon, at 12 px per cell. The key is always light, with a gray border, so it stands out on light and dark tabs. Its arrow is thicker than the one on the page, or it would be too faint when small. It's a PNG because Safari shows no SVG icons before version 26.
 
 ## How it was chosen
 In December 2026, the owner found the plain site bland, and compared working copies of it: three themes after old printing presses, and two mixes of a theme and the plain site. They still liked the plain one most, and chose it with the logo as its only addition (task 5R).
+
+The logo, a Gothic "u", looked too much like Unreal Engine's. So the owner dropped it the same month, and chose the Enter key for the tab (task 5V).

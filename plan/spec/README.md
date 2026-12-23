@@ -47,7 +47,7 @@ The project is also a learning exercise for its owner. It gives hands-on experie
 | [disclaimer.md](disclaimer.md) | The "unofficial" wording, where it appears, and asking LangChain for their blessing |
 | [question-bank.md](question-bank.md) | Question types, difficulty, accuracy, topic paths and exam sections; drafts and finished questions in text files, and the import; the placeholder questions that the end-to-end tests use |
 | [quiz-modes.md](quiz-modes.md) | Exam Mode, Practice Mode, and what both modes share |
-| [design.md](design.md) | How the site looks, the owner's priorities for it, and the logo |
+| [design.md](design.md) | How the site looks, the owner's priorities for it, and the browser tab's icon |
 | [history.md](history.md) | Attempt history when signed in or not, and grading on the server |
 | [sign-in.md](sign-in.md) | Optional sign-in with WorkOS, and the session cookie |
 | [observability.md](observability.md) | Tracing to Honeycomb, custom attributes, boards and SLOs |

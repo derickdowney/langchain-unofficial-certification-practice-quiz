@@ -48,13 +48,8 @@ export function ConfigureQuizPage({
 }: ConfigureQuizPageProps) {
   return (
     <main>
-      <header className="site-header">
-        <Logo />
-        <div>
-          <h1 className="site-title">{SITE_NAME}</h1>
-          <p className="site-status">{SITE_STATUS}</p>
-        </div>
-      </header>
+      <h1 className="site-title">{SITE_NAME}</h1>
+      <p className="site-status">{SITE_STATUS}</p>
       <p className="keyboard-hint">
         No mouse needed: press a number to choose, and Enter{" "}
         <KeyCap name="Enter" /> to go on.
@@ -62,21 +57,6 @@ export function ConfigureQuizPage({
       {continueQuiz}
       <BankStatus onStart={onStart} firstKey={firstKey} />
     </main>
-  );
-}
-
-/**
- * The letter "u", as a hole in a block. Both take the colors of the theme that way. Only decoration,
- * so screen readers skip it. plan/spec/design.md says where the letter is from.
- */
-function Logo() {
-  return (
-    <svg className="site-logo" viewBox="0 0 28 28" aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        d="M2 0h24a2 2 0 0 1 2 2v24a2 2 0 0 1-2 2h-24a2 2 0 0 1-2-2v-24a2 2 0 0 1 2-2zM9 5.5h2v1h1v12h4v-9h-2v-2h2v-1h1v-1h2v1h1v1h2v2h-2v9h2v1h-1v1h-1v1h-1v1h-3v-2h-3v1h-1v1h-3v-2h-3v-2h2v-9h-2v-1h1v-1h1v-1h1v-1z"
-      />
-    </svg>
   );
 }
 
