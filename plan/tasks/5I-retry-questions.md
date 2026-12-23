@@ -18,7 +18,7 @@ Practice Mode can ask only the questions the visitor flagged, or only the ones t
 - **The choice only shows once there is something to retry,** so a first visit isn't cluttered. An option with nothing in it is disabled and shows "(0)".
 
 ## Steps
-1. In `src/shared/quiz_settings.ts`, add `only: "flagged" | "missed" | null` to `PracticeSettings`, and `only: null` to `DEFAULT_SETTINGS`.
+1. In `src/shared/quiz_settings.ts`, add `only?: "flagged" | "missed" | null` to `PracticeSettings`, and `only: null` to `DEFAULT_SETTINGS`.
 2. In `configure_quiz/logic.ts`:
    - `missedQuestions(attempts): Set<string>` gives the IDs. `useAttempts()` gives the newest attempt first, so go through them from the last to the first: a wrong answer adds the question, and a right one removes it.
    - `describeSettings` also says "flagged questions" or "questions to retry" if one of them is chosen.
@@ -27,7 +27,7 @@ Practice Mode can ask only the questions the visitor flagged, or only the ones t
    - The panel is closed when the page opens (5O). Ask the owner whether it should say, while closed, that there are questions to retry.
    - The flagged IDs come in through a new prop, `flagged`. `SetupRoute.tsx` gets them from `useFlags()`, because flags are another slice.
    - The missed ones come from `useAttempts()` in `shared/attempts/`.
-4. In `take_quiz`: raise `QUIZ_FORMAT`, and add `quiz.only` to `quizAttributes` ("flagged", "missed" or "all"). Add `app.quiz.only` to the table in plan/spec/observability.md.
+4. In `take_quiz`, add `quiz.only` to `quizAttributes` ("flagged", "missed" or "all"). An unfinished quiz from before this task has no `only`, and must still go on, so `QUIZ_FORMAT` stays as it is (5K). Add `app.quiz.only` to the table in plan/spec/observability.md.
 5. In the history (5G), show the choice with the topics and tags: "flagged questions" or "questions to retry". Attempts saved before this task have no `only`, and must still open.
 6. Tests: a question missed and then answered right, missed again later, two attempts in both orders, a retired question, the filter together with a topic, and the disabled option at 0.
 

@@ -21,6 +21,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. Its line also says what they have changed, e.g. "MCP, at most 20 questions".
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
 - **Filter by tag:** pick one or more tags to get the questions that have at least one of them. With both filters set, a question must match both: one of the chosen topics and one of the chosen tags. Only tags that a published question uses are offered.
+- **If no question matches,** the start page says so, and "Start quiz" can't be pressed.
 - **Choose the order:**
   - *Shuffled*: all the matching questions are mixed together.
   - *By topic*: questions are grouped by topic, and topics appear in course order. Questions are shuffled within each topic.

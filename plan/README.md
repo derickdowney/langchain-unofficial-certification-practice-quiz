@@ -88,7 +88,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5M** Take a quiz with the keyboard alone: Enter starts it, number keys answer (in multiple select they tick, and Enter submits), and Enter or Space moves on. Each choice shows its number, and multiple select questions get at most 9 choices, so 1 to 9 reach them all (needs 3H, 3J) (added after 4E)
 - [x] **5B** Practice Mode question selection: topic filter, order and length (pure logic) (needs 3E)
 - [x] **5C** Quiz setup screen with the Practice Mode options. The choice of a mode comes with 5D, because every push deploys (needs 5A, 5B)
-- [ ] **5K** Filter Practice Mode by tag, next to the topic filter: the selection logic, and a control that offers only the tags published questions use (needs 5C) (added during 2A)
+- [x] **5K** Filter Practice Mode by tag, next to the topic filter: the selection logic, and a control that offers only the tags published questions use (needs 5C) (added during 2A)
 - [x] **5D** Exam Mode: choose it on the setup screen, then every question in Build, Test, Deploy, Monitor order, with no feedback until the end (needs 5C)
 - [x] **5E** Exam results: score per section, and a review of every question with its correct answer (needs 3F, 5D)
 - [x] **5F** Save finished attempts in the browser, in the structured attempt format that phase 6 also sends to the server, with each question's revision ID (needs 5A, 5D)

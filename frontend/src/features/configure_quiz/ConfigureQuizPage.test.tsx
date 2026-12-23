@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen } from "@testing-library/react";
+import { render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -89,6 +89,7 @@ function stubBank(body: QuestionBank = bank) {
 const settings = () => screen.findByRole("group", { name: "Mode" });
 const status = () => screen.getByRole("status");
 const topic = (name: RegExp) => screen.getByRole("checkbox", { name });
+const tag = topic; // Both are checkboxes.
 const start = () => screen.getByRole("button", { name: "Start quiz" });
 const most = () =>
   screen.getByRole("spinbutton", { name: "How many questions at most?" });
@@ -150,6 +151,77 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
   const [request] = onStart.mock.lastCall ?? [];
   expect(request?.settings?.topics).toEqual([["Course A"]]);
   expect(ids(request)).toEqual(["q1", "q2", "q3"]);
+});
+
+/** The bank with tags on the first three questions. */
+const taggedBank: QuestionBank = {
+  ...bank,
+  questions: bank.questions.map((question, i) => ({
+    ...question,
+    tags: [["mcp"], ["cli", "mcp"], ["skills"], []][i],
+  })),
+};
+
+test("chosen tags change the number, the line and the quiz", async () => {
+  const user = userEvent.setup();
+  stubBank(taggedBank);
+  const onStart = renderPage();
+  await settings();
+  await user.click(optionsLine());
+  const tags = within(screen.getByRole("group", { name: "Tags" }));
+  expect(
+    tags.getAllByRole("listitem").map(({ textContent }) => textContent),
+  ).toEqual(["cli (1)", "mcp (2)", "skills (1)"]);
+
+  await user.click(tag(/^skills/));
+  expect(status()).toHaveTextContent(/^1 question$/);
+  expect(optionsLine()).toHaveTextContent(/: skills$/);
+
+  await user.click(tag(/^mcp/));
+  expect(tag(/^mcp/)).toBeChecked();
+  expect(tag(/^cli/)).not.toBeChecked();
+  expect(status()).toHaveTextContent(/^3 questions$/);
+  expect(optionsLine()).toHaveTextContent(/: 2 tags$/);
+
+  await user.click(topic(/^Topic One/));
+  expect(status()).toHaveTextContent(/^2 questions$/);
+
+  await user.click(start());
+  const [request] = onStart.mock.lastCall ?? [];
+  expect(request?.settings).toEqual({
+    ...DEFAULT_SETTINGS,
+    topics: [ONE],
+    tags: ["mcp", "skills"],
+  });
+  expect(ids(request)).toEqual(["q1", "q2"]);
+});
+
+test("nothing can start while no question matches", async () => {
+  const user = userEvent.setup();
+  stubBank(taggedBank);
+  const onStart = renderPage();
+  await settings();
+  await user.click(optionsLine());
+  await user.click(tag(/^skills/));
+  await user.click(topic(/^Topic Four/));
+
+  expect(status()).toHaveTextContent(/^No question matches$/);
+  expect(start()).toBeDisabled();
+  await user.keyboard("{Enter}");
+  expect(onStart).not.toHaveBeenCalled();
+
+  await user.click(tag(/^skills/));
+  expect(status()).toHaveTextContent(/^1 question$/);
+  await user.keyboard("{Enter}");
+  expect(ids(onStart.mock.lastCall?.[0])).toEqual(["q4"]);
+});
+
+test("without tags in the bank, there is no such choice", async () => {
+  stubBank();
+  renderPage();
+  await settings();
+  expect(screen.getByRole("group", { name: "Topics" })).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
 });
 
 test("the order and the most questions reach onStart", async () => {

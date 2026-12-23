@@ -5,14 +5,20 @@ export type QuizMode = "practice" | "exam";
 export interface PracticeSettings {
   /** The chosen topics, at any level. Each includes everything below it. None means every topic. */
   topics: string[][];
+  /**
+   * The chosen tags. A question needs at least one of them. None means any question. Quizzes and
+   * attempts saved before there was a choice of tags don't have it.
+   */
+  tags?: string[];
   order: "shuffled" | "by_topic";
   /** The most questions to ask, or `null` for all that match. */
   length: number | null;
 }
 
 /** Every question, shuffled. The setup screen starts from these. */
-export const DEFAULT_SETTINGS: PracticeSettings = {
+export const DEFAULT_SETTINGS: Required<PracticeSettings> = {
   topics: [],
+  tags: [],
   order: "shuffled",
   length: null,
 };

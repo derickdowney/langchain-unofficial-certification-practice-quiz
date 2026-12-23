@@ -39,4 +39,11 @@ Next to the topics, the setup screen offers the tags that questions use, so that
 - At 320 px wide nothing scrolls sideways, and the owner has looked at it. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names: `tagsInUse` and `toggleTag` in `configure_quiz/logic.ts`. The chosen tags stay from A to Z.
+- **`QUIZ_FORMAT` stays at 4,** although step 5 says to raise it. That would have thrown away every unfinished quiz, and exams too. Instead, `tags` is optional in `PracticeSettings`, and a quiz without it has none chosen. The file of 5I now says the same about its field.
+- Tried in three engines: a practice quiz and an exam from the version before this one go on. After a rollback, a quiz with tags goes on in the older version as well.
+- **No sentence explains the tags,** unlike in step 3. The number next to "Start quiz" changes with every click, and the owner wants few words (5Z).
+- With the real questions, the 12 tags take 3 lines on a computer and 7 on an iPhone. In columns, they would take 5 and 12.
+- **41 of the 108 pairs of a topic and a tag have no question in common,** so visitors will meet "No question matches". Numbers that follow the other filter would warn them earlier, but this task decided against that.
+- `app.quiz.tags` was read from what the browser would send to Honeycomb. Nobody has looked at it in Honeycomb itself.
+- Checked in Playwright's builds of the three engines, not on an iPhone or with a screen reader.

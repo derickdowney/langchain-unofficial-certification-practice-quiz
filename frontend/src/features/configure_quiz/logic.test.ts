@@ -5,7 +5,9 @@ import {
   matchingQuestions,
   practiceQuestions,
   shuffle,
+  tagsInUse,
   tickOf,
+  toggleTag,
   toggleTopic,
   topicTree,
 } from "@/features/configure_quiz/logic";
@@ -110,6 +112,50 @@ describe("matchingQuestions", () => {
   });
 });
 
+describe("tags", () => {
+  const tagged = (id: string, topic: string[], ...tags: string[]) => ({
+    ...question(id, topic),
+    tags,
+  });
+  const questions = [
+    tagged("q1", T1, "mcp"),
+    tagged("q2", T1, "mcp", "cli"),
+    tagged("q3", T3, "skills"),
+    tagged("q4", T3),
+  ];
+  const matching = (filters: Partial<PracticeSettings>) =>
+    ids(matchingQuestions(questions, filters));
+
+  test("a question needs at least one of the chosen tags", () => {
+    expect(matching({ tags: ["mcp"] })).toEqual(["q1", "q2"]);
+    expect(matching({ tags: ["cli", "skills"] })).toEqual(["q2", "q3"]);
+    expect(matching({ tags: [] })).toEqual(["q1", "q2", "q3", "q4"]);
+  });
+
+  test("with topics as well, it must match both", () => {
+    expect(matching({ topics: [T1], tags: ["cli", "skills"] })).toEqual(["q2"]);
+    expect(matching({ topics: [T3], tags: ["cli"] })).toEqual([]);
+  });
+
+  test("only tags in use are offered, from A to Z, with their numbers", () => {
+    expect(tagsInUse(questions)).toEqual([
+      { tag: "cli", questionCount: 1 },
+      { tag: "mcp", questionCount: 2 },
+      { tag: "skills", questionCount: 1 },
+    ]);
+    expect(tagsInUse(bank.questions)).toEqual([]);
+  });
+
+  test("a click ticks a tag or unticks it, and they stay from A to Z", () => {
+    const click = (chosen: string[], clicked: string) =>
+      toggleTag(tagsInUse(questions), chosen, clicked);
+    expect(click([], "skills")).toEqual(["skills"]);
+    expect(click(["skills"], "cli")).toEqual(["cli", "skills"]);
+    expect(click(["cli", "skills"], "cli")).toEqual(["skills"]);
+    expect(click(["not-in-use"], "cli")).toEqual(["cli"]);
+  });
+});
+
 describe("practiceQuestions", () => {
   test("shuffled", () => {
     expect(ids(practiceQuestions(bank, DEFAULT_SETTINGS, zero))).toEqual([
@@ -177,6 +223,13 @@ describe("describeSettings", () => {
   test("one topic by its own name, several by how many", () => {
     expect(described({ topics: [S1] })).toBe("Sub 1");
     expect(described({ topics: [S1, T3, ["B"]] })).toBe("3 topics");
+  });
+
+  test("one tag by its name, several by how many, after the topics", () => {
+    expect(described({ tags: ["mcp"] })).toBe("mcp");
+    expect(described({ topics: [S1], tags: ["cli", "mcp"] })).toBe(
+      "Sub 1, 2 tags",
+    );
   });
 
   test("the order and the most questions", () => {

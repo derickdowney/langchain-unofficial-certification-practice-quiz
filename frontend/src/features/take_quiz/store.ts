@@ -3,7 +3,10 @@ import type { Quiz } from "@/features/take_quiz/logic";
 import { withDatabase } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
-/** Raise it whenever `Quiz` changes. A saved quiz in another format is ignored. */
+/**
+ * Raise it only if this code can't go on with an older `Quiz`: a saved quiz in another format is
+ * ignored, and its visitor loses it. A new optional field needs no new format.
+ */
 export const QUIZ_FORMAT = 4;
 
 interface StoredQuiz {

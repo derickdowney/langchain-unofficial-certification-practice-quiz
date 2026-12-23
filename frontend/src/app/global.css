@@ -911,6 +911,16 @@ summary .key {
   font-weight: normal;
 }
 
+/* Next to each other, because their names are short. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
 .topic-list {
   padding-left: 0;
   margin: 0;
@@ -921,7 +931,7 @@ summary .key {
   padding-left: 1.5rem;
 }
 
-.topic-count {
+.question-count {
   color: var(--faint);
 }
 
@@ -949,5 +959,6 @@ html:has(.setup-start) {
 }
 
 .setup-start button {
+  flex: none; /* If the row is too narrow, as for "No question matches", the text next to it wraps. */
   scroll-margin-bottom: -6rem; /* Always in view, so the page doesn't move for it. */
 }

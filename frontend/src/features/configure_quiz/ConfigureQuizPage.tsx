@@ -14,6 +14,8 @@ import {
   examQuestions,
   matchingQuestions,
   practiceQuestions,
+  tagsInUse,
+  toggleTag,
   topicTree,
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
@@ -98,12 +100,13 @@ function QuizSetup({
 }) {
   const [mode, setMode] = useState<QuizMode>("practice");
   // Kept while Exam Mode is chosen, so switching back loses nothing.
-  const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   // As typed, so that the field can hold "" or a number the browser won't accept.
   const [lengthText, setLengthText] = useState("");
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const tree = useMemo(() => topicTree(bank), [bank]);
+  const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -242,6 +245,32 @@ function QuizSetup({
               onInvalid={showRefusedNumber}
             />
           </label>
+          {tags.length > 0 && (
+            <fieldset>
+              <legend>Tags</legend>
+              <ul className="tag-list">
+                {tags.map(({ tag, questionCount }) => (
+                  <li key={tag}>
+                    <label className="setup-option">
+                      <input
+                        type="checkbox"
+                        checked={settings.tags.includes(tag)}
+                        onChange={() =>
+                          change({ tags: toggleTag(tags, settings.tags, tag) })
+                        }
+                      />
+                      <span>
+                        {tag}{" "}
+                        <span className="question-count">
+                          ({questionCount})
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
           <fieldset aria-describedby={`${id}-topics`}>
             <legend>Topics</legend>
             <p id={`${id}-topics`}>
@@ -257,11 +286,14 @@ function QuizSetup({
       )}
       <div ref={lastRowRef} className="setup-start">
         <p role="status">
-          {count} {count === 1 ? "question" : "questions"}
+          {count === 0
+            ? "No question matches"
+            : `${count} ${count === 1 ? "question" : "questions"}`}
         </p>
         <button
           type="submit"
           className="primary-button"
+          disabled={count === 0}
           // With the options open, the page can be long, and Space scrolls it.
           aria-keyshortcuts={optionsOpen && !exam ? "Enter" : "Enter Space"}
         >

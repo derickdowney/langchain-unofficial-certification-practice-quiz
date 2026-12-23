@@ -10,7 +10,7 @@ Users never have to sign in.
 
 - Each attempt records:
   - when it started and finished
-  - the mode, and for Practice Mode the quiz settings (topics, tags, order and length; the tags come with task 5K)
+  - the mode, and for Practice Mode the quiz settings (topics, tags, order and length)
   - every question shown, by its revision, and the answer or answers chosen
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
@@ -27,7 +27,7 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 {
   "id": "5b0c1f2e-8d4a-4e7b-9a51-2f3c6d7e8a90",
   "mode": "practice",
-  "settings": { "topics": [["Course A", "Module 1"]], "order": "shuffled", "length": 10 },
+  "settings": { "topics": [["Course A", "Module 1"]], "tags": ["mcp"], "order": "shuffled", "length": 10 },
   "bank_version": "3f9a1c",
   "started_at": "2026-12-16T21:43:42.000Z",
   "finished_at": "2026-12-16T21:50:07.000Z",
@@ -39,7 +39,7 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 ```
 
 - `id` is the quiz's random ID, so saving the same attempt twice changes nothing.
-- `settings` is `null` in Exam Mode, which has no options.
+- `settings` is `null` in Exam Mode, which has no options. Attempts from before the tag filter (task 5K) have no `tags`.
 - Both times are in UTC.
 - `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.
 - About 22 KB for an exam of 300 questions.

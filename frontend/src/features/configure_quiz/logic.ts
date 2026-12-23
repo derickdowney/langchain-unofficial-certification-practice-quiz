@@ -45,16 +45,16 @@ function isWithin(path: readonly string[], topic: readonly string[]): boolean {
   );
 }
 
-/** The questions that fit the filters, in the bank's order. */
+/** The questions that match both filters, in the bank's order. An empty filter matches every question. */
 export function matchingQuestions(
   questions: readonly BankQuestion[],
-  { topics = [] }: Partial<PracticeSettings>,
+  { topics = [], tags = [] }: Partial<PracticeSettings>,
 ): BankQuestion[] {
-  if (topics.length === 0) {
-    return [...questions];
-  }
-  return questions.filter((question) =>
-    topics.some((topic) => isWithin(question.topic, topic)),
+  return questions.filter(
+    (question) =>
+      (topics.length === 0 ||
+        topics.some((topic) => isWithin(question.topic, topic))) &&
+      (tags.length === 0 || tags.some((tag) => question.tags.includes(tag))),
   );
 }
 
@@ -86,11 +86,13 @@ export function practiceQuestions(
 /** What differs from `DEFAULT_SETTINGS`, in a few words, such as "MCP, at most 20 questions". */
 export function describeSettings({
   topics,
+  tags = [],
   order,
   length,
 }: PracticeSettings): string {
   return [
     topics.length > 1 ? `${topics.length} topics` : topics[0]?.at(-1),
+    tags.length > 1 ? `${tags.length} tags` : tags[0],
     order === "by_topic" && "in course order",
     length !== null &&
       `at most ${length} ${length === 1 ? "question" : "questions"}`,
@@ -123,6 +125,35 @@ function withShuffledChoices(
       ? question
       : { ...question, choices: shuffle(question.choices, random) },
   );
+}
+
+/** A tag to choose. */
+export interface TagOption {
+  tag: string;
+  questionCount: number;
+}
+
+/** The tags that questions have, from A to Z. */
+export function tagsInUse(questions: readonly BankQuestion[]): TagOption[] {
+  const tags = new Set(questions.flatMap((question) => question.tags));
+  return [...tags].toSorted().map((tag) => ({
+    tag,
+    questionCount: matchingQuestions(questions, { tags: [tag] }).length,
+  }));
+}
+
+/**
+ * The chosen tags after a click on one. They stay from A to Z, so that the same choice always looks
+ * the same in the traces. Tags that aren't in use any more are dropped.
+ */
+export function toggleTag(
+  inUse: readonly TagOption[],
+  chosen: readonly string[],
+  clicked: string,
+): string[] {
+  return inUse
+    .map(({ tag }) => tag)
+    .filter((tag) => chosen.includes(tag) !== (tag === clicked));
 }
 
 /** A topic in the picker. */

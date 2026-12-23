@@ -39,7 +39,7 @@ function TopicList({
               />
               <span>
                 {node.path.at(-1)}{" "}
-                <span className="topic-count">({node.questionCount})</span>
+                <span className="question-count">({node.questionCount})</span>
               </span>
             </label>
             {node.children.length > 0 && (

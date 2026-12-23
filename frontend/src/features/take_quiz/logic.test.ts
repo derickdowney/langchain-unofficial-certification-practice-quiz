@@ -77,6 +77,7 @@ test("the quiz's attributes describe its settings", () => {
     "quiz.mode": "practice",
     "quiz.order": "shuffled",
     "quiz.topics": "all",
+    "quiz.tags": "all",
     "quiz.question_count": 3,
     "bank.version": "a",
   });
@@ -88,6 +89,7 @@ test("the quiz's attributes describe its settings", () => {
         ...DEFAULT_SETTINGS,
         order: "by_topic",
         topics: [["Course A", "Module 1"], ["Course B"]],
+        tags: ["cli", "mcp"],
         length: 2,
       },
     }),
@@ -95,8 +97,15 @@ test("the quiz's attributes describe its settings", () => {
   expect(chosen).toMatchObject({
     "quiz.order": "by_topic",
     "quiz.topics": "Course A → Module 1; Course B",
+    "quiz.tags": "cli; mcp",
     "quiz.max_questions": 2,
   });
+});
+
+test("an unfinished quiz from before the choice of tags goes on", () => {
+  const settings = { topics: [], order: "shuffled" as const, length: null };
+  const quiz = startQuiz("quiz-1", STARTED_AT, { ...request, settings });
+  expect(quizAttributes(quiz)).toMatchObject({ "quiz.tags": "all" });
 });
 
 test("the first answer to a question counts", () => {
