@@ -1893,3 +1893,304 @@ id: async-subagent-runnable-is-managed
 section: deploy
 tags: agent-definition, deployment
 source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+
+## Module 2
+
+### LangSmith Agent Server
+
+Q: Which three traits does the LangChain Academy course give an **always-on agent**?
+A: Remote
+A: Long-running
+A: Multiplayer
+W: Stateless
+W: Multimodal
+W: Self-hosted
+id: always-on-agent-traits
+type: multiple_select
+section: deploy
+tags: deployment, terminology
+source: https://academy.langchain.com/courses/managed-agents
+source: https://www.langchain.com/blog/building-persistent-agents
+
+Q: What kind of agents is LangSmith **Agent Server** built for?
+A: Always-on agents, which work remotely for many users
+W: On-device agents, which run on each user's own computer
+W: In-browser agents, which run in each user's open tab
+W: Embedded agents, which run inside your app's own code
+id: agent-server-is-for-always-on-agents
+section: deploy
+tags: deployment, terminology
+source: https://www.langchain.com/blog/building-persistent-agents
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: Which layer of a managed agent does LangSmith **Agent Server** provide?
+A: The infrastructure that the agent runs on
+W: The harness that manages the agent's context
+W: The business logic that defines the agent's job
+W: The model that decides the agent's next step
+id: agent-server-is-the-infrastructure-layer
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: `mda dev` starts an Agent Server on your own machine.
+A: True
+id: mda-dev-starts-a-local-agent-server
+section: test
+tags: cli, deployment
+source: https://docs.langchain.com/langsmith/python/managed-agents-local-development
+
+Q: With `mda dev`, runs on your own machine are as durable as runs on a deployment.
+A: False
+id: mda-dev-runs-are-less-durable
+section: test
+tags: cli, deployment
+source: https://docs.langchain.com/langsmith/local-dev-testing
+source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+
+Q: What is a **thread** in Agent Server?
+A: A conversation that keeps its state between messages
+W: One turn of the agent, from a user's message to the answer
+W: A saved snapshot of the agent's state after a step
+W: One of the tasks that a worker runs in parallel
+id: thread-definition
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/use-threads
+
+Q: What is a **run** in Agent Server?
+A: One turn of the agent, such as answering a message
+W: One whole conversation between a user and the agent
+W: One step of the agent, such as a single model call
+W: One deployed version of the agent's code
+id: run-definition
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/runs
+source: https://docs.langchain.com/langsmith/use-threads
+
+Q: One run can hold many threads.
+A: False
+id: a-thread-holds-many-runs
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/use-threads
+source: https://docs.langchain.com/langsmith/runs
+
+Q: Which of these have their own endpoints in Agent Server's API?
+A: Threads
+A: Runs
+A: Schedules
+A: MCP
+W: Skills
+W: Middleware
+W: Instructions
+id: agent-server-api-endpoints
+type: multiple_select
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/server-api-ref
+source: https://docs.langchain.com/langsmith/python/managed-agents-schedules
+
+Q: Before apps, MCP clients and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
+A: False
+id: agent-server-comes-with-its-endpoints
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/agent-server
+source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-endpoint
+
+Q: A user sends a message to a deployed managed agent. What receives it first?
+A: An API server
+W: A queue worker
+W: The agent's harness
+W: The agent's model
+id: message-reaches-an-api-server-first
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: A Slack message reaches your managed agent. What decides which thread it belongs to?
+A: The runtime, by the Slack conversation it came from
+W: The model, by comparing it with the earlier messages
+W: The harness, by searching the agent's memory for it
+W: The user, by picking the thread from a list in Slack
+id: runtime-maps-messages-to-threads
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/python/managed-agents-channels
+source: https://docs.langchain.com/langsmith/python/managed-agents-channels-slack
+
+Q: What does a **worker** do in Agent Server?
+A: It picks up a run from the queue, and executes the agent
+W: It receives a user's message, and adds a run to the queue
+W: It takes over a task that the main agent hands off
+W: It checks each tool call before the tool runs
+id: agent-server-worker-definition
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: By default, a run on Agent Server stops when the user closes the browser tab.
+A: False
+id: closing-the-tab-does-not-stop-a-run
+section: deploy
+tags: defaults, deployment
+source: https://docs.langchain.com/langsmith/cancel-run
+source: https://www.langchain.com/blog/building-persistent-agents
+
+Q: What is a **checkpoint**?
+A: A snapshot of a run's state, saved after a step
+W: A version of the agent that you can roll back to
+W: A point where the agent waits for approval
+W: A test that the agent must pass before a deploy
+id: checkpoint-definition
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/agent-server
+source: https://docs.langchain.com/oss/python/langgraph/checkpointers
+
+Q: An app can show a managed agent's answer token by token, while the model is still writing it.
+A: True
+id: agent-server-streams-tokens
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/streaming
+source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+
+Q: How many workers can a **Dedicated** deployment run at once?
+A: As many as the load needs, up to a limit
+W: As many as you set in `agent.py`
+W: One, which takes every run in turn
+W: One for each thread, as long as it exists
+id: dedicated-deployment-scales-its-workers
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/cloud-platform-features
+
+Q: When the load on a Dedicated deployment drops, Agent Server removes workers that it no longer needs.
+A: True
+id: agent-server-removes-idle-workers
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/cloud-platform-features
+
+Q: What does it mean that a run on Agent Server is **durable**?
+A: If its worker stops, another one continues from the last checkpoint
+W: If its worker stops, another one starts again from the user's message
+W: If its worker stops, the run waits until that worker is back
+W: If its worker stops, the user gets the part that is done
+id: durable-run-definition
+section: deploy
+tags: deployment, terminology
+source: https://docs.langchain.com/langsmith/agent-server
+source: https://docs.langchain.com/oss/python/deepagents/going-to-production
+
+Q: You run `mda deploy` while your agent is in the middle of a run. What happens to that run?
+A: It finishes, or goes on later from its last checkpoint
+W: It loses its progress, and starts over on the new version
+W: It is cancelled, and the user has to write again
+W: It goes on, and the new version waits until it ends
+id: deploy-during-an-active-run
+section: deploy
+tags: cli, deployment
+source: https://docs.langchain.com/langsmith/agent-server-revisions
+
+Q: Your agent is working on one user's message when another user writes on the same thread. What does Agent Server do by default?
+A: It queues the new message, and runs it after the current run
+W: It rejects the new message, and the user has to send it again
+W: It stops the current run, and starts with the new message
+W: It runs the new message at once, next to the current run
+id: agent-server-queues-messages-by-default
+section: deploy
+tags: defaults, deployment
+source: https://docs.langchain.com/langsmith/double-texting
+source: https://docs.langchain.com/langsmith/python/managed-agents-channels
+
+Q: A run that waits three days for a person's approval uses more compute than one that waits a minute.
+A: False
+id: waiting-for-approval-uses-no-compute
+section: deploy
+tags: deployment, guardrails
+source: https://www.langchain.com/blog/building-persistent-agents
+source: https://www.langchain.com/blog/runtime-behind-production-deep-agents
+
+Q: A run pauses for a person's approval. What happens to its worker?
+A: It becomes free, and can take another run
+W: It waits with the run, so that it can go on right away
+W: It hands the run to another worker, which waits instead
+W: It goes on with the steps that need no approval
+id: approval-pause-frees-the-worker
+section: deploy
+tags: deployment, guardrails
+source: https://www.langchain.com/blog/runtime-behind-production-deep-agents
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: All the managed agents that you deploy with `mda deploy` share one Agent Server.
+A: False
+id: each-deployment-has-its-own-agent-server
+section: deploy
+tags: cli, deployment
+source: https://docs.langchain.com/langsmith/python/managed-agents-deploy
+source: https://docs.langchain.com/langsmith/agent-server-revisions
+
+Q: By default, Agent Server saves only one checkpoint for each run, when the run ends.
+A: False
+id: run-saves-a-checkpoint-after-each-step
+section: deploy
+tags: defaults, deployment
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: Which database holds Agent Server's threads, runs, checkpoints and task queue by default?
+A: PostgreSQL
+W: Redis
+W: MongoDB
+W: SQLite
+id: agent-server-stores-data-in-postgres
+section: deploy
+tags: defaults, deployment
+source: https://docs.langchain.com/langsmith/agent-server
+source: https://docs.langchain.com/langsmith/deploy-standalone-server
+
+Q: What does Agent Server use Redis for?
+A: Passing signals between its API servers and its workers
+W: Storing the threads, runs and checkpoints of its agents
+W: Keeping what an agent remembers from one thread to the next
+W: Holding the files that an agent writes while it works
+id: agent-server-signals-through-redis
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/agent-server
+source: https://docs.langchain.com/langsmith/data-plane
+
+Q: On a Dedicated deployment, Agent Server can add workers without adding API servers.
+A: True
+id: api-servers-and-workers-scale-separately
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/cloud-platform-features
+source: https://docs.langchain.com/langsmith/agent-server
+
+Q: A deploy ends every run in progress, so you should wait for them before you run `mda deploy`.
+A: False
+id: deploy-without-waiting-for-runs
+section: deploy
+tags: cli, deployment
+source: https://docs.langchain.com/langsmith/agent-server-revisions
+
+Q: Which of these are supported ways to host Agent Server?
+A: On LangSmith's cloud
+A: In your own cloud account, operated by LangChain
+A: In your own Kubernetes cluster
+A: As a standalone Docker container
+W: As an AWS Lambda function
+W: Inside your agent's sandbox
+W: On your model provider's servers
+id: ways-to-host-agent-server
+type: multiple_select
+section: deploy
+tags: deployment
+source: https://docs.langchain.com/langsmith/deploy-overview
+source: https://docs.langchain.com/langsmith/byoc
+source: https://docs.langchain.com/langsmith/deploy-standalone-server
