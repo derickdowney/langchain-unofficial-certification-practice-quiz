@@ -139,7 +139,7 @@ src/
 - Unit tests use Vitest and React Testing Library and sit next to the code they test. Playwright end-to-end tests go in `frontend/e2e/` (from task 3H).
 - The site is unofficial. Every page shows the banner from [spec/disclaimer.md](spec/disclaimer.md) (from task 3I), and no text may suggest a connection with LangChain or the real exam.
 - **A quiz can be taken with the keyboard alone** (from task 5M). New screens keep it that way: their main action works with Enter, as starting the quiz does on the setup screen (`ConfigureQuizPage`). New single-key shortcuts follow 5M's rules: none with Shift, Ctrl, Alt or Cmd, no repeats from a held key, and nothing while a dialog is open or the focus is on a control elsewhere on the page. A focused button or link keeps its own Enter and Space. `actionForKey` in `features/take_quiz/logic.ts` and `focusedHere` in `QuestionCard.tsx` hold the rules.
-- ESLint and Prettier. Styling is plain CSS for now, because the visual design is still an open question ([spec/scope.md](spec/scope.md)).
+- ESLint and Prettier. Styling is plain CSS, in `src/app/global.css`. New screens follow the look in [spec/design.md](spec/design.md): plain, small on a phone, and with nothing extra to load.
 
 ## Tests and content
 

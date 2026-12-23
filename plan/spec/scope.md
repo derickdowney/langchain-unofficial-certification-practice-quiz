@@ -19,4 +19,4 @@
 - How end-to-end tests sign in without going through WorkOS's hosted sign-in page (task 6J).
 - How to keep alerts reliable on a site with little traffic. Real traffic may be too sparse for SLOs to mean much, so a scheduled synthetic check that runs the main journeys may be needed (task 7E).
 - How the study coach appears in the app (chat, a report after each attempt, or both), and how its usage is limited.
-- The visual design and the styling library.
+- Whether the styling needs a library. Plain CSS has been enough for the look the owner chose (see [design.md](design.md)).

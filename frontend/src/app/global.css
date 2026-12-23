@@ -82,19 +82,37 @@ body {
   border: none;
 }
 
-/* The site's name on the start page (ConfigureQuizPage). */
+/* The logo on the start page, with the site's name next to it (ConfigureQuizPage). */
+
+.site-header {
+  display: flex;
+  gap: 1rem;
+  margin: 1.25rem 0 1rem;
+}
+
+/* The logo's own pixels are 2 px wide at this size, so they're sharp on every screen. */
+.site-logo {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-top: 0.125rem;
+}
 
 .site-title {
-  margin: 1.25rem 0 1rem;
-  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  margin: 0;
+
+  /* As large as two lines allow in the room next to the logo, down to a window of 320 px. */
+  font-size: clamp(1.0625rem, (100vw - 6.5rem) / 12.7, 1.75rem);
   line-height: 1.25;
   text-wrap: balance;
 }
 
+/* Task 8L removes this label. The header then needs "align-items: center", or a name on one line sits
+   too high next to the logo. */
 .site-status {
   width: fit-content;
   padding: 0 0.5rem;
-  margin: -0.5rem 0 1rem;
+  margin: 0.25rem 0 0;
   font-size: 0.875rem;
   color: #1a1a1a;
   background: #ffd84d;
@@ -488,21 +506,19 @@ fieldset:disabled .choice {
   scroll-margin: 5rem 0 6rem;
 }
 
-/* The Practice Mode options, which the visitor opens and closes. */
+/* The Practice Mode options, which the visitor opens and closes. The last row draws the line below. */
 .practice-options {
-  padding: 0 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.25rem;
 
   /* In a small window it scrolls to the top when it opens, to just below the banner. */
   scroll-margin-top: 4rem;
-  border: 1px solid #d0d7de;
-  border-radius: 0.25rem;
+  border-top: 1px solid #d0d7de;
 }
 
-/* As wide as the panel, so that a click anywhere on the line works. */
+/* A little wider than its text, so that the focus ring doesn't touch it. */
 .practice-options summary {
-  padding: 0.75rem 1rem;
-  margin: 0 -1rem;
+  padding: 0.75rem 0.25rem;
+  margin: 0 -0.25rem;
   cursor: pointer;
 }
 

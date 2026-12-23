@@ -255,6 +255,8 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   await expect(banner).toHaveText(/^Not affiliated with LangChain/);
   const { height } = (await banner.boundingBox())!;
   expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
+  await expect(page.locator(".site-logo")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".site-logo")).toHaveJSProperty("naturalWidth", 56); // 0 if it's broken.
   for (const mode of [/^Practice Mode/, /^Exam Mode/]) {
     await expect(page.getByRole("radio", { name: mode })).toBeInViewport({
       ratio: 1,
