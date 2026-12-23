@@ -57,4 +57,11 @@ A version of these tests ran against a scratch copy of the finished phase before
 - After a push, the owner sees the job `e2e` pass on GitHub.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `helpers.ts` also has the type `Question`.
+- **The practice test takes both quizzes,** and doesn't only read the number next to "Start quiz". That number stays right even if the quiz then asks other questions.
+- **The exam's results are compared with the ones in the history:** every question, its choices in the order shown, and the marks.
+- **A reload can lose the last step of a quiz,** because each step is saved in the background. On a CPU six times slower, that happened in 8 of 27 reloads right after the next question had appeared. The tests first read the question and its choices, and after that it happened in none of 288, on CPUs two to nine times slower. So a reload in a test shouldn't come any sooner. A visitor isn't that fast, so nothing was changed in the app.
+- The new tests catch 22 of 22 deliberate mistakes in the app, and a changed section score. Each of them passed 25 times in a row, with eight running at once.
+- They don't make `make e2e` slower. Each file runs on its own, next to the others, and `quiz.spec.ts` takes the longest, with about 20 seconds.
+- In `quiz.spec.ts`, a comment had ended up above the wrong test in 5AE. It's back in its place.
+- The job `e2e` on GitHub can only be seen after the push.
