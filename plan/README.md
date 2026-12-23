@@ -149,6 +149,6 @@ Only the owner starts these, by key, when they're ready. The drafts for Module 1
 - [ ] **8D** Finish the drafts of every other topic with `/write-questions`, one topic per commit, until `make check-content` counts no drafts (needs 8C)
 - [ ] **8K** Bank coverage report: questions per section and per topic, and the gaps (needs 2D)
 - [x] **8O** The rules for explanations, the first 17 of them (Managed Agents Overview), and a title for every source (needs 5AH) (added during 5AH)
-- [ ] **8P** Explain the other 147 questions of Module 1 (needs 8O) (added during 5AH)
+- [x] **8P** Explain the other 147 questions of Module 1 (needs 8O) (added during 5AH)
 - [ ] **8Q** Explain the 30 questions of Module 2. From then on, a finished question must have an explanation (needs 8P) (added during 5AH)
 - [ ] **8L** Once the owner says the site is done, put the normal disclaimer back (also in the root `README.md`), remove the "Under construction" label from the start page (`SITE_STATUS`) and `noindex`, and rename the `disclaimer-accepted` key so that everyone sees the new text (4A). The placeholder questions and tags are already gone from `content/` (December 2026) (needs 8K)

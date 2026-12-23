@@ -32,4 +32,11 @@ The other 147 questions of Module 1 explain their right answer: Context (43), Co
 - The owner has looked at them.
 
 ## Completion notes
-_Not started._
+- **The 147 texts have 37 words on average,** and 40 at most. Written and added as in 8O: each claim was checked on the question's sources, and a script made sure that nothing else in the file changed.
+- **8 questions needed one more page,** so there are 306 `source:` lines now. It's the same 63 pages as before, each with one title.
+- **All of them were read once more in one go,** so a term is explained in the same way everywhere. For example, the *harness* is "the software around the model", and a *skill* is "a guide for one kind of task".
+- **One question changed, at the owner's request.** In `skill-advantage-over-instructions`, the wrong answer "It can use tools that the agent doesn't have" was no longer clearly wrong: by now, the Deep Agents page on skills says that a skill can bring its own tools (`deepagents>=0.7.22`). It's "It stays in context when older messages are summarized" now. A summary can drop a skill's text, but instructions are read on every run.
+- **In two more, the docs say something else,** but the questions are still right:
+  - `human-in-the-loop-decisions`: the docs have a fourth decision, `respond`. The question only asks which of its answers a person can choose.
+  - `async-result-during-approval`: the docs don't mention this case. The answer follows from "While the supervisor is busy, it receives those notifications before its next model call".
+- **LangChain's own pages disagree** on whether Context Hub can restore an old version, so no explanation says that it can.

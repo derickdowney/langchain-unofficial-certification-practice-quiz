@@ -261,6 +261,7 @@ A: Holding application code
 A: Turning on managed infrastructure
 W: Recording the agent's past runs
 W: Caching the model's answers
+E: `instructions.md` is context, `tools/` holds code, and a file in `schedules/` turns on managed infrastructure: LangSmith then starts the agent at set times. A project only describes the agent, so it keeps no record of its runs.
 id: project-file-roles
 type: multiple_select
 section: build
@@ -274,6 +275,7 @@ A: The results of earlier tool calls
 W: The source code of its tools
 W: The values in its `.env` file
 W: The full text of all its skills
+E: *Context* is the text that the model can read right now. It sees what a tool returns, but not its code, and only a short description of each skill. The keys in `.env` are for programs, not for the model.
 id: what-counts-as-context
 type: multiple_select
 section: build
@@ -286,6 +288,7 @@ A: The quality of its context
 W: The size of its context window
 W: The number of its subagents
 W: The length of its instructions
+E: *Context* is everything the model gets to read, such as its instructions and what its tools found. When an agent fails, LangChain says, the right information was missing more often than the model was too weak.
 id: context-quality-drives-results
 section: build
 tags: context-engineering
@@ -297,6 +300,7 @@ A: It guesses, and its answer is less accurate
 W: It pauses, and a person adds the details
 W: It raises an error, and the run fails
 W: It looks them up in Context Hub, and continues
+E: The model still writes an answer from what it has. Nothing stops the run, and nobody is asked, unless the agent was built for that. LangChain calls missing context the main obstacle to reliable agents.
 id: too-little-context-leads-to-guessing
 section: build
 tags: context-engineering
@@ -304,6 +308,7 @@ source: [LangChain: context engineering](https://docs.langchain.com/oss/python/l
 
 Q: Adding more information to an agent's context can make its answers worse, even while the context window still has room.
 A: True
+E: The model reads everything it's given, and what doesn't matter distracts it from what does. LangChain warns that even too many tools can overwhelm a model and lead to more errors. Room to spare doesn't change that.
 id: too-much-context-buries-details
 section: build
 tags: context-engineering
@@ -316,6 +321,7 @@ A: `skills/`
 W: `tools/`
 W: `middleware/`
 W: `identity.py`
+E: *Context* is text that the agent reads, and LangSmith stores it in its Context Hub. Tools and middleware are *code*, which runs instead of being read. `identity.py` is configuration: it settles who may use the agent.
 id: managed-context-files
 type: multiple_select
 section: build
@@ -327,6 +333,7 @@ A: The most tokens it can read at once
 W: The most tokens it can write in one answer
 W: The most messages it can store in one thread
 W: The longest time it can work on one task
+E: Models read text in *tokens*, which are pieces of words. The context window is the maximum that fits into one request, shared by the instructions, the conversation and the tool results. What doesn't fit, the model can't see.
 id: context-window-definition
 section: build
 tags: context-engineering, terminology
@@ -338,6 +345,7 @@ A: It saves a huge tool result to a file, and shows the agent a preview and the 
 W: It deletes older messages when the window is about 85% full
 W: It cuts off a huge tool result, and tells the agent to call the tool again
 W: It switches to a model with a larger window when the window is full
+E: The *context window* is how much a model can read at once. Before it's full, the *harness*, the software around the model, moves huge results into files and sums up old messages. The originals are kept, so nothing is lost.
 id: harness-context-compression
 type: multiple_select
 section: build
@@ -351,6 +359,7 @@ A: What is left to do
 A: The most recent messages in full
 W: The older messages in full
 W: The full text of the files it created
+E: When a conversation gets too long for the model, a summary replaces the older messages, and only the newest stay. It says what the goal is, which files exist and what's next. The full text is saved in a file.
 id: what-a-summary-keeps
 type: multiple_select
 section: build
@@ -362,6 +371,7 @@ A: It defines the agent's role, rules and style, and is loaded on every run
 W: It explains how to do one repeatable task, and is loaded when a task needs it
 W: It lists the tools the agent can call, and is loaded when a tool is called
 W: It describes the project to developers, and is not loaded by the agent
+E: It's the agent's job description: who it is and how it should behave. That matters for every task, so it's loaded on every run. A guide for one kind of task is a *skill*, loaded only when needed.
 id: instructions-md-purpose
 section: build
 tags: context-engineering, instructions
@@ -406,6 +416,7 @@ tools:
 interrupt_on:
   - publish_report
 ```
+E: `instructions.md` says what holds for every task: the agent's role and its rules. Steps for one kind of task are a *skill*, a single assignment is a message to the agent, and model and tools are set in `agent.py`.
 id: what-belongs-in-instructions-md
 section: build
 tags: instructions
@@ -417,6 +428,7 @@ A: They say what to do when the agent can't fully do what was asked
 W: They list the requests that are too hard for the agent's model
 W: They name the tools that need approval from a person first
 W: They give a worked example for each kind of request
+E: A hard case is when the agent can't fully do what was asked, for example because no good source exists. Without a rule, the model has to guess. With one, it knows what to do, such as saying so.
 id: instructions-define-hard-cases
 section: build
 tags: instructions
@@ -427,6 +439,7 @@ A: It's too vague for the agent to act on
 W: It's too short for the agent to notice
 W: It's about one task, so it belongs in a skill
 W: It's about safety, so it belongs in middleware
+E: A rule helps only if the agent knows what to do with it. "Careful" can mean anything, while "If sources disagree, say so" is clear. It does belong in the instructions, because it matters for every task.
 id: vague-instruction-is-weak
 section: build
 tags: instructions
@@ -439,6 +452,7 @@ A: Lead with the answer, then give the details.
 W: If you can't find a reliable source, say so.
 W: You are a research assistant for a product team.
 W: Search the web before you answer a question.
+E: Style is about how an answer reads: its length, its order, its tone. "You are a research assistant" describes the agent's role. What it must do, such as searching first or admitting a gap, is a rule.
 id: instructions-style-section
 type: multiple_select
 section: build
@@ -450,6 +464,7 @@ A: Both become part of the system prompt
 W: Your file replaces the built-in prompt
 W: The built-in prompt is used only without your file
 W: Your file is sent as the first user message
+E: The *system prompt* is what the model reads before anything else. The *harness*, the software around the model, has one of its own about using files and helpers. Your text is put in front of it, so both count.
 id: instructions-join-built-in-prompt
 section: build
 tags: harness, instructions
@@ -461,6 +476,7 @@ A: It takes up part of the context window on every run
 W: It is cut off after 500 lines, so later rules are lost
 W: It is loaded only when needed, which adds a model call
 W: It is summarized on every run, which loses details
+E: The *context window*, the space for all that the model reads, is limited. Your instructions fill part of it on every run, needed or not. What only matters sometimes fits better in a *skill*, which is loaded when needed.
 id: long-instructions-cost
 section: build
 tags: context-engineering, instructions
@@ -469,6 +485,7 @@ source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python
 
 Q: A model can break a rule in `instructions.md`, even if the rule is clear.
 A: True
+E: Instructions are only text that the model reads, and it can still decide otherwise. A rule that must always hold belongs in code, for example as a *guardrail*: a check that runs whatever the model does.
 id: instructions-are-not-enforced
 section: build
 tags: guardrails, instructions
@@ -480,6 +497,7 @@ A: A playbook for one repeatable task
 W: A function the agent calls to take an action
 W: A specialized agent that takes over a task
 W: A rule the agent follows on every run
+E: A *skill* is like a recipe: the steps for one kind of task, read when needed. A function that the agent calls is a *tool*, and a helper that takes over a task is a *subagent*.
 id: skill-definition
 section: build
 tags: skills, terminology
@@ -492,6 +510,7 @@ A: A `SKILL.md` file
 W: A `scripts/` folder
 W: A `references/` folder
 W: An import in `agent.py`
+E: A skill is a folder with a `SKILL.md` in it, and the name of the folder is the name of the skill. `scripts/` and `references/` are optional extras. Managed Agents finds skills by itself, without an import.
 id: skill-required-files
 type: multiple_select
 section: build
@@ -504,6 +523,7 @@ A: Its `name` and `description`
 W: Its `name` and its list of files
 W: Its `description` only
 W: Its whole `SKILL.md`
+E: To choose a skill, the agent must know what it's called and what it's for. It reads the rest of the `SKILL.md` only when a task matches, and other files only when the skill asks for them.
 id: skill-metadata-loads-at-startup
 section: build
 tags: context-engineering, skills
@@ -514,6 +534,7 @@ A: The header with its `name` and `description`
 W: The first heading, and the text below it
 W: The list of the skill's supporting files
 W: The first step of the skill's instructions
+E: *Frontmatter* is a short header at the top of a text file, between two lines of `---`. In a `SKILL.md`, it holds the `name` and `description`, which the agent always sees. The instructions come after it.
 id: skill-frontmatter-definition
 section: build
 tags: skills, terminology
@@ -524,7 +545,8 @@ Q: A long procedure in `instructions.md` is needed in only a few conversations. 
 A: It takes up context only when a task needs it
 W: It can be edited in Context Hub without a redeploy
 W: It is followed more strictly than an instruction
-W: It can use tools that the agent doesn't have
+W: It stays in context when older messages are summarized
+E: The model reads `instructions.md` on every run. Of a *skill*, it sees only the name and description until a task needs the rest. Both are only text, so skills aren't stricter, and both can be edited in Context Hub.
 id: skill-advantage-over-instructions
 section: build
 tags: context-engineering, instructions, skills
@@ -533,13 +555,16 @@ source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/s
 
 Q: A `SKILL.md` file can instruct an agent to call a specific tool by name.
 A: True
+E: A *skill* is a written guide for one kind of task. Its steps can name the *tools* to use, the functions that the agent can call, as in "Use `query_db` to look up relevant records".
 id: skill-can-name-a-tool
 section: build
 tags: skills, tool-calling
 source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: A `SKILL.md` can only refer to files in the skill's own folder, so it can't send the agent to a web page.
 A: False
+E: A skill is a written guide, and a guide can name any address. LangChain's own example tells the agent to read a page of the LangChain documentation. The agent only needs a tool that can open web pages.
 id: skill-can-link-to-web-pages
 section: build
 tags: skills
@@ -589,6 +614,7 @@ description: Use when writing anything for customers, like emails.
 - Primary color: #0066CC
 - Speak to the customer as "you".
 ```
+E: The header must stand between two lines of `---` and have both a `name` and a `description`. A name has only lowercase letters, numbers and hyphens, and matches the skill's folder, so `Brand Guidelines` isn't valid.
 id: valid-skill-md
 section: build
 tags: skills
@@ -600,6 +626,7 @@ A: 40 names and descriptions, and one full `SKILL.md`
 W: One name and description, and one full `SKILL.md`
 W: 40 full `SKILL.md` files, but no supporting files
 W: 40 names and descriptions, but no full `SKILL.md`
+E: To pick the right skill, the agent has to know all 40, but a name and a description are enough for that. It opens the full `SKILL.md` only for the one that it follows.
 id: skill-loading-with-many-skills
 section: build
 tags: context-engineering, skills
@@ -611,6 +638,7 @@ A: The agent uses it to decide whether the skill applies
 W: The agent uses it instead of the skill's instructions
 W: It decides which tools the skill is allowed to call
 W: It is the only part of the skill that users can see
+E: At first, the agent sees only the name and `description` of each skill. It compares them with the task to decide which one to open. If the wording is vague, it may open the wrong skill, or none.
 id: skill-description-drives-selection
 section: build
 tags: skills
@@ -622,6 +650,7 @@ A: When to use the skill
 W: Which model to use for it
 W: Which files the skill has
 W: How long the skill takes
+E: The agent compares the `description` with its task to decide whether to open the skill. So it needs the occasion too, as in "Use when working with PDF documents". The rest it learns once the skill is open.
 id: skill-description-says-when
 section: build
 tags: skills
@@ -633,6 +662,7 @@ A: Showing a short summary first, and the details only when needed
 W: Showing everything first, and removing the parts not needed
 W: Splitting a task into steps, and showing one step at a time
 W: Streaming an answer to the user while the model writes it
+E: To *disclose* is to reveal. An agent first sees just the name and description of each *skill*, a guide for one kind of task. It opens the full text only when it's needed, so the model reads less.
 id: progressive-disclosure-definition
 section: build
 tags: context-engineering, skills, terminology
@@ -645,6 +675,7 @@ A: `description`
 W: `version`
 W: `license`
 W: `allowed-tools`
+E: The `name` says which skill it is, and the `description` when to use it. Without them, the agent couldn't choose it. A version, a license and pre-approved tools (`allowed-tools`) are optional.
 id: skill-metadata-required-fields
 type: multiple_select
 section: build
@@ -653,6 +684,7 @@ source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: A skill's `name` and `description` take up context even in model calls that have nothing to do with the skill.
 A: True
+E: The agent can only choose a skill it knows about. So the name and description of every skill are in the *system prompt*, the text that the model gets with each call. That's why they should be short.
 id: skill-metadata-in-every-model-call
 section: build
 tags: context-engineering, skills
@@ -664,6 +696,7 @@ A: The body of its `SKILL.md`
 W: The `description` in its frontmatter
 W: The files in its `references/` folder
 W: The part of `instructions.md` that names it
+E: A `SKILL.md` has two parts. The header, with the name and description, says when to use the skill. The text after it, the *body*, says what to do. The files in `references/` only add details.
 id: skill-instructions-definition
 section: build
 tags: skills, terminology
@@ -674,6 +707,7 @@ A: A task that matches the skill's description
 W: A context window that is about 85% full
 W: A call to one of the tools that the skill names
 W: A new conversation, before the first model call
+E: From the start, the agent knows what each skill is for, because it sees the descriptions. When a task matches one, it opens that skill's full text. Loading them all in advance would only give the model more to read.
 id: skill-instructions-load-trigger
 section: build
 tags: context-engineering, skills
@@ -687,6 +721,7 @@ A: `skills/report/assets/template.md`
 W: `skills/report/SKILL.md`
 W: `skills/summary/references/tone.md`
 W: `tools/report.py`
+E: They are all the files in the skill's own folder except its `SKILL.md`: scripts, reference texts, templates. `skills/summary/` is a different skill, and `tools/` is for functions that the agent can call.
 id: skill-supporting-files
 type: multiple_select
 section: build
@@ -699,6 +734,7 @@ A: When the `SKILL.md` tells it to use them
 W: At the same moment as the `SKILL.md`
 W: Before the `SKILL.md`, at startup
 W: After the `SKILL.md`, on its next model call
+E: Skills load in layers, so that the model never reads more than it needs. First the agent sees only the name and description, then it opens the `SKILL.md`, and other files follow when the instructions there ask for them.
 id: supporting-files-load-when-told
 section: build
 tags: context-engineering, skills
@@ -711,6 +747,7 @@ A: It can say which tools to use, and in which order
 W: The agent calls it with arguments
 W: It returns a result when its code finishes
 W: Its schema tells the model how to call it
+E: A *skill* is text: a guide that the agent reads and then follows, including which tools to use. A *tool* is code: the agent calls it with arguments, its input, and gets back a result.
 id: skill-compared-with-tool
 type: multiple_select
 section: build
@@ -723,6 +760,7 @@ A: Code the agent can run when it uses the skill
 W: Code that runs each time the skill is loaded
 W: Tests that check the skill before each deploy
 W: Prompts that the skill sends to a subagent
+E: Some steps need exact code rather than a model's judgment, such as converting a file. That code lies ready in `scripts/`. Nothing in there runs by itself: the agent runs it when the skill's instructions say so.
 id: skill-scripts-folder
 section: build
 tags: project-structure, skills
@@ -734,6 +772,7 @@ A: Copy `scripts/search.py` into your sandbox, then run it with the user's query
 W: Import `scripts/search.py` in `agent.py`, then pass its function in `tools`.
 W: Show `scripts/search.py` to the user, then ask them to paste its output.
 W: Read `scripts/search.py`, then work out what it would print for the query.
+E: The agent can only run a script in its *sandbox*, an isolated computer of its own. The skill's files aren't in there at first, so the script has to be copied in. Reading it and guessing the output isn't enough.
 id: skill-step-that-runs-a-script
 section: build
 tags: skills
@@ -744,6 +783,7 @@ A: A sandbox
 W: A subagent
 W: An MCP server
 W: An `@tool` decorator
+E: Reading a script is easy, but running it takes a computer. A *sandbox* gives the agent one of its own, isolated from everything else. An `@tool` decorator is for functions that the agent calls, not for scripts.
 id: skill-scripts-need-a-sandbox
 section: build
 tags: skills, tool-calling
@@ -755,10 +795,12 @@ A: https://agentskills.io/specification
 W: https://modelcontextprotocol.io/specification
 W: https://docs.langchain.com/oss/python/deepagents/skills
 W: https://agents.md
+E: *Agent Skills* is an open standard: different products can use the same skills. So it has a website of its own. LangChain's page only shows how Deep Agents, its software for building agents, uses the standard.
 id: agent-skills-standard-page
 section: build
 tags: skills
 source: [Agent Skills: specification](https://agentskills.io/specification)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: Which of these are good reasons to write a skill?
 A: You keep repeating the same guidelines for one kind of task
@@ -766,18 +808,21 @@ A: A long procedure matters for only a few of the agent's tasks
 W: The agent should follow a short rule in every conversation
 W: The agent needs live data from your company's API
 W: A person has to approve every payment
+E: A *skill* is a guide that the agent opens when a task needs it. Short rules for every conversation belong in the instructions, live data needs a *tool*, a function that fetches it, and approvals are a setting in `agent.py`.
 id: when-to-write-a-skill
 type: multiple_select
 section: build
 tags: context-engineering, skills
 source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: You add `skills/release-notes/SKILL.md` to your project. What do you change in `agent.py` so that the agent finds the skill?
 A: Nothing
 W: Add `skills=["release-notes"]`
 W: Import the skill, and add it to `tools`
 W: Add `"/skills/"` to `routes`
+E: Managed Agents looks through the `skills/` folder by itself, and shows the agent the name and description of each skill in it. Only code, such as a tool, must be imported in `agent.py`.
 id: skills-need-no-agent-py-change
 section: build
 tags: agent-definition, project-structure, skills
@@ -786,6 +831,7 @@ source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/p
 
 Q: While it runs, a managed agent can use its file tools to improve its own `instructions.md` and skills.
 A: False
+E: Both are read-only for the agent, so it can't rewrite its own rules. People change them, in the project or in LangSmith's Context Hub. What the agent learns on its own goes into a separate *memory*.
 id: agent-cannot-edit-instructions-or-skills
 section: build
 tags: guardrails, instructions, skills
@@ -800,6 +846,7 @@ A: The agent's skills
 W: The agent's tools
 W: The agent's middleware
 W: The agent's MCP servers
+E: Context Hub holds the texts that guide an agent, so that a team can change them in LangSmith without touching code. Tools, middleware and MCP servers belong to the agent's program, and change only with a new deploy.
 id: context-hub-contents
 type: multiple_select
 section: build
@@ -808,6 +855,7 @@ source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/pytho
 
 Q: You edit a deployed agent's instructions in Context Hub. The agent uses the new version only after the next `mda deploy`.
 A: False
+E: That's what Context Hub is for: the instructions are stored apart from the code, so an edit applies without a deploy. To keep it for good, change your project too, because the next deploy syncs the project's files again.
 id: context-hub-edits-need-no-redeploy
 section: deploy
 tags: deployment, instructions
@@ -818,6 +866,7 @@ A: LangSmith saves it as a new commit in the agent's Context Hub repo
 W: LangSmith pushes it as a new commit to your project's GitHub repo
 W: LangSmith keeps it as a draft until the next `mda deploy`
 W: LangSmith replaces the file, and the old version is gone
+E: A *commit* is a saved version of your files, as in Git. Context Hub makes one for each save and keeps the earlier ones, so you can look them up. Your GitHub project is separate and doesn't change.
 id: context-hub-save-creates-commit
 section: deploy
 tags: deployment
@@ -829,16 +878,19 @@ A: Edit the file in Context Hub
 W: Edit the file in Context Hub, then run `mda deploy`
 W: Edit the file in the Git repo, then run `mda pull`
 W: Edit the file in the Git repo, then run `mda dev`
+E: An edit in Context Hub reaches the deployed agent without a deploy. `mda pull` copies from Context Hub to your project, so it's the wrong direction, and `mda dev` only runs the agent on your own computer.
 id: fastest-way-to-edit-deployed-instructions
 section: deploy
 tags: cli, deployment, instructions
 source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: Someone edited `instructions.md` in Context Hub after your last deploy. What happens when you run `mda deploy` in your terminal?
 A: It asks whether to overwrite their version, and keeps it by default
 W: It asks whether to overwrite their version, and does so by default
 W: It overwrites their version with yours, without asking
 W: It merges both versions into one, without asking
+E: Both your project and Context Hub have a copy of the file, so a deploy could wipe out someone's edit. The command stops and asks first. Its default answer is "No", which keeps the version in Context Hub.
 id: deploy-with-context-hub-conflict
 section: deploy
 tags: cli, defaults, deployment
@@ -846,6 +898,7 @@ source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/pytho
 
 Q: Skills that you edit while `mda dev` is running stay on your machine: the Context Hub of your deployed agent doesn't change.
 A: True
+E: `mda dev` runs the agent on your own computer, so you can try things out. It makes a local stand-in for Context Hub, and the real one stays as it is until you run `mda deploy`.
 id: mda-dev-uses-a-local-context-hub
 section: test
 tags: cli, deployment
@@ -860,6 +913,7 @@ A: A function the agent can call to act or to get information
 W: A file the agent reads to learn how to do one kind of task
 W: A hook that runs around each of the agent's model calls
 W: A server that offers functions the agent can call
+E: A model alone only writes text. A *tool* is a function it can ask for, such as a search or sending email. A guide that it reads is a *skill*, and a server that offers tools is an *MCP server*.
 id: tool-definition
 section: build
 tags: terminology, tool-calling
@@ -870,6 +924,7 @@ A: acts
 W: plans
 W: learns
 W: remembers
+E: On its own, a model can only write. With tools it can do things: look up live data, run code, change a record. Planning is something that it can also do in words alone.
 id: tools-let-an-agent-act
 section: build
 tags: terminology, tool-calling
@@ -881,6 +936,7 @@ A: The harness
 W: The model
 W: The model provider
 W: Context Hub
+E: A model can only write text, so it can't run code. It writes down which function it wants and with what input. The *harness*, the software around the model, runs that function and hands back the result.
 id: harness-runs-tool-calls
 section: build
 tags: harness, tool-calling
@@ -892,6 +948,7 @@ A: Its result, which the harness adds to the context
 W: Its code and its result, which the harness adds to the context
 W: Only that it worked, until the model asks for the result
 W: A summary of its result, which another model writes
+E: The *harness*, the software around the model, runs the tool and adds the result to the conversation. The model reads the result itself, not a summary, and decides what's next. It never sees the tool's code.
 id: tool-result-joins-context
 section: build
 tags: context-engineering, tool-calling
@@ -904,6 +961,7 @@ A: Answer the user
 W: Undo the tool call
 W: Change the tool's result
 W: Change its system prompt
+E: An agent works in a loop: the model reads a result, then calls another tool or gives its answer. What has been done stays done, and the result and the system prompt are only there for it to read.
 id: model-choices-after-a-tool-call
 type: multiple_select
 section: build
@@ -918,6 +976,7 @@ A: `task`
 W: `web_search`
 W: `call_api`
 W: `send_email`
+E: The *harness*, the software around the model, brings tools for files, such as reading, changing and searching them, and `task`, which starts a helper agent. Anything that reaches the outside world, such as email, you add yourself.
 id: harness-built-in-tools
 type: multiple_select
 section: build
@@ -930,6 +989,7 @@ A: Application code
 W: Managed context
 W: Managed configuration
 W: Dependencies and secrets
+E: Everything in `tools/` is ordinary Python that you write, like the rest of an application. *Managed context* is text such as `instructions.md`, and *managed configuration* turns on a feature, such as a schedule.
 id: custom-tools-are-application-code
 section: build
 tags: project-structure, tool-calling
@@ -941,6 +1001,7 @@ A: Connecting to an MCP server
 W: Describing them in `instructions.md`
 W: Adding them to Context Hub
 W: Listing them in `pyproject.toml`
+E: You can write a tool as a Python function, or connect to an *MCP server*, which offers finished ones. Instructions can only mention a tool, Context Hub stores no code, and `pyproject.toml` lists the packages to install.
 id: ways-to-add-tools
 type: multiple_select
 section: build
@@ -953,16 +1014,19 @@ A: In `tools/`, at the root of the project
 W: In `middleware/`, at the root of the project
 W: In `scripts/`, inside the skill that uses them
 W: In `skills/tools/`, next to the skills
+E: A *tool* is a function that the agent can call, and Managed Agents expects yours in `tools/`. `middleware/` is for code that runs around the agent's steps, and `scripts/` for files that belong to a single skill.
 id: custom-tools-folder
 section: build
 tags: project-structure, tool-calling
 source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: Which decorator turns a Python function into a LangChain tool?
 A: `@tool`
 W: `@mcp.tool`
 W: `@function_tool`
 W: `@wrap_tool_call`
+E: A *decorator* is a marker that you put right before a Python function, starting with `@`. LangChain's `@tool` turns the function into a tool that an agent can call. `@wrap_tool_call` is for code that runs around such calls.
 id: tool-decorator
 section: build
 tags: tool-calling
@@ -975,6 +1039,7 @@ A: Its docstring
 W: Its body
 W: Its imports
 W: Its file name
+E: The *schema* is what the model learns about a tool: its name, what it does and what input it takes. The *docstring*, the text right under the function's first line, becomes the description. The code itself stays hidden.
 id: tool-schema-parts
 type: multiple_select
 section: build
@@ -983,6 +1048,7 @@ source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools
 
 Q: Before a model calls a tool, it reads the tool's Python code to learn what the tool does.
 A: False
+E: The model sees only a tool's *schema*: its name, its description and the input it takes. That's why the description matters so much. The code inside stays with the agent, which runs it.
 id: model-does-not-see-tool-code
 section: build
 tags: context-engineering, tool-calling
@@ -993,6 +1059,7 @@ A: They define the tool's input schema
 W: They define who may call the tool
 W: They let the tool run asynchronously
 W: They take the place of its docstring
+E: A *type hint* says what kind of value an argument takes, as in `limit: int` for a whole number. LangChain builds the tool's *input schema* from these hints, so that the model knows what to fill in.
 id: tool-type-hints-define-schema
 section: build
 tags: tool-calling
@@ -1000,6 +1067,7 @@ source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools
 
 Q: The Deep Agents harness finds the functions you save in `tools/` by itself, so you don't import them in `agent.py`.
 A: False
+E: Managed Agents finds skills by itself, but not tools. A tool is code, so you import it in `agent.py` and add it to the `tools` list. Until then, the agent doesn't know that it exists.
 id: custom-tools-are-not-discovered
 section: build
 tags: agent-definition, project-structure, tool-calling
@@ -1010,6 +1078,7 @@ A: Importing it in `agent.py`, and passing it in `tools`
 W: Importing it in `tools/mcp.py`, and passing it in `servers`
 W: Naming it in `instructions.md`, and saying when to call it
 W: Saving it in `tools/`, and restarting `mda dev`
+E: Saving a function in `tools/` isn't enough: `agent.py` must import it and list it in `tools`. That list says what the agent may call. `tools/mcp.py` is only for tools that run on another server.
 id: custom-tool-import-and-pass
 section: build
 tags: agent-definition, tool-calling
@@ -1017,6 +1086,7 @@ source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/mana
 
 Q: A model has to see the result of one tool call before it can ask for another.
 A: False
+E: A model can ask for several calls at once, for example the weather in Boston and in Tokyo. Neither needs the other's result, so waiting would only take longer. It has to wait only when one call builds on another.
 id: several-tool-calls-in-one-turn
 section: build
 tags: tool-calling
@@ -1028,6 +1098,7 @@ A: In parallel
 W: One after another
 W: One per turn
 W: As one merged call
+E: The three calls don't depend on each other, so the agent runs them at the same time, which is faster. Each stays a call of its own, with its own city and its own result.
 id: tool-calls-run-in-parallel
 section: build
 tags: tool-calling
@@ -1039,6 +1110,7 @@ A: All three after a minute
 W: Two after a second, and the third after a minute
 W: Two after a second, and the third on the next user message
 W: Each one when the model asks for it
+E: The three tools run at the same time, but the model waits until the whole group is done. Then it reads all the results at once and decides what's next. So the slowest tool sets the pace.
 id: parallel-tool-results-arrive-together
 section: build
 tags: tool-calling
@@ -1051,6 +1123,7 @@ A: Model Context Protocol
 W: Model Connection Protocol
 W: Managed Context Protocol
 W: Model Capability Protocol
+E: A *protocol* is an agreed way for programs to talk to each other. This one connects AI *models* with outside tools and data, which give them *context*: the information that they work with.
 id: mcp-stands-for
 section: build
 tags: terminology
@@ -1061,6 +1134,7 @@ A: An open standard for connecting agents to external tools
 W: An open standard for connecting agents to other agents
 W: A LangChain library for writing tools in Python
 W: A LangSmith service for hosting your own tools
+E: MCP is like a USB-C port for AI: one standard plug between an AI app and outside systems, such as a calendar or a database. It's open to everyone, so it isn't a product of LangChain.
 id: mcp-definition
 section: build
 tags: terminology, tool-calling
@@ -1072,6 +1146,7 @@ A: Your agent's app is the host, with a client for Linear
 W: Linear is the host, and your agent's app is a client
 W: Your agent's app is the host, and Linear is a client
 W: The model is the host, and your agent's app is a client
+E: The *host* is the AI app itself. For each server it connects to, it creates a *client*, the part that keeps up that one connection. Linear offers the tools, so it's the *server*.
 id: mcp-host-and-client
 section: build
 tags: terminology
@@ -1083,6 +1158,7 @@ A: Which arguments they take
 W: Which code they run
 W: Which results they returned before
 W: Which agents use them
+E: The list tells the agent what it needs to call a tool: its name, what it does and what input it takes. How the tool works inside stays on the server, and it doesn't report who else uses it.
 id: mcp-server-lists-tool-schemas
 type: multiple_select
 section: build
@@ -1095,6 +1171,7 @@ A: It runs on the server, and the agent gets the result
 W: It runs on the server, and the agent gets a new list of tools
 W: It runs in the agent, after the server has sent the code
 W: It runs in the agent, and the server checks the result
+E: The agent sends the name of the tool and its input, and the server does the work and sends back the result. It's like ordering in a restaurant: you get the dish, not the recipe.
 id: mcp-server-returns-tool-result
 section: build
 tags: tool-calling
@@ -1106,6 +1183,7 @@ A: Declare the server with `define_mcp` in `tools/mcp.py`
 W: Declare the server with `@tool` in `tools/mcp.py`
 W: List the server's URL under `tools` in `agent.py`
 W: List the server's URL in an `mcp.json` file
+E: An *MCP server* is a program that offers finished tools. Managed Agents looks for such servers in just one place, `tools/mcp.py`, where `define_mcp` lists their addresses. `@tool` is for functions that you write yourself.
 id: mcp-servers-declared-in-tools-mcp
 section: build
 tags: project-structure, tool-calling
@@ -1116,6 +1194,7 @@ A: Parallel
 W: Tavily
 W: Exa
 W: Brave
+E: The company behind the built-in search is called Parallel. LangSmith runs the connection, so you don't need an account or a key there. If you prefer another search, you can add it as a tool.
 id: built-in-web-search-provider
 section: build
 tags: tool-calling
@@ -1123,6 +1202,7 @@ source: [Managed Agents: web search](https://docs.langchain.com/langsmith/python
 
 Q: After you declare an MCP server in `tools/mcp.py`, you still have to add it to `tools` in `agent.py`.
 A: False
+E: Managed Agents reads `tools/mcp.py` by itself, connects to the servers in it and gives their tools to the agent. Only the tools that you write yourself must be imported and listed in `agent.py`.
 id: mcp-needs-no-agent-py-change
 section: build
 tags: agent-definition, tool-calling
@@ -1133,6 +1213,7 @@ A: `docs_search`
 W: `search_docs`
 W: `docs.search`
 W: `search`
+E: Two servers could both offer a tool called `search`. To tell them apart, Managed Agents puts the name of the server and an underscore in front. The agent sees only this longer name.
 id: mcp-tool-name-prefix
 section: build
 tags: defaults, tool-calling
@@ -1143,6 +1224,7 @@ A: `include_tools`, with the names of the two
 W: `exclude_tools`, with the names of the two
 W: `interrupt_on`, with the names of the other 28
 W: `tools`, with the names of the two
+E: By default, an agent gets every tool that the server offers. `include_tools` lists the ones to keep, and `exclude_tools` the ones to leave out. `interrupt_on` hides nothing: it makes the agent ask before it uses a tool.
 id: mcp-include-tools
 section: build
 tags: guardrails, tool-calling
@@ -1153,6 +1235,7 @@ A: It takes effect because it exists, without an import in `agent.py`
 W: It takes effect after you import it in `agent.py`, like a tool
 W: It is written by `mda deploy`, so you don't edit it yourself
 W: It is copied to Context Hub, so your team can edit it there
+E: Managed Agents looks for certain files and turns on a feature when it finds them. `tools/mcp.py` is one: it says which MCP servers to connect to. You write it yourself, and it isn't copied to Context Hub.
 id: mcp-py-is-managed-configuration
 section: build
 tags: project-structure, terminology
@@ -1163,6 +1246,7 @@ source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/pytho
 
 Q: A clear rule in `instructions.md` is enough to make sure that a person approves every refund before the agent sends it.
 A: False
+E: Instructions are only text, and a model can overlook a rule. To be sure, the pause must be in the code: `interrupt_on` stops the agent before the refund, whatever the model decides.
 id: instructions-cannot-require-approval
 section: build
 tags: guardrails, instructions
@@ -1174,6 +1258,7 @@ A: It pauses before a sensitive action until a person decides
 W: It reports to a person after each sensitive action
 W: It hands the conversation to a person when it gets stuck
 W: It improves its answers with ratings from a person
+E: Some steps can't be undone, such as a payment or a deleted file. With a *human in the loop*, the agent stops before such a step and waits for a decision. A report afterwards would come too late.
 id: human-in-the-loop-definition
 section: build
 tags: guardrails, terminology
@@ -1185,11 +1270,13 @@ A: `interrupt_on={"send_email": True}`
 W: `interrupt_on=["send_email"]`
 W: `permissions={"send_email": "ask"}`
 W: `middleware={"send_email": "approve"}`
+E: To *interrupt* is to pause the agent. `interrupt_on` takes the name of each tool and whether to pause before it, here `True` for `send_email`. `permissions` is about something else: which files the agent may read or change.
 id: interrupt-on-requires-approval
 section: build
 tags: agent-definition, guardrails, tool-calling
 source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
 
 Q: An agent's tool call is waiting for a person. Which of these can the person choose?
 A: Approve
@@ -1197,6 +1284,7 @@ A: Edit
 A: Reject
 W: Postpone
 W: Delegate
+E: Before a risky step, such as sending an email, an agent can stop and ask. The person can let it go ahead, correct the details first, or refuse. Until someone decides, the agent simply waits, so nothing needs postponing.
 id: human-in-the-loop-decisions
 type: multiple_select
 section: build
@@ -1209,6 +1297,7 @@ A: The harness runs the call exactly as the agent wrote it
 W: The harness runs the call, and approves later calls to that tool
 W: The agent writes the call again, and the harness runs it
 W: The agent reads the approval, and decides whether to go on
+E: To approve means "yes, exactly like that", so the call runs unchanged. The approval counts only for this one call: the next one to that tool pauses again. The agent doesn't get to reconsider.
 id: approve-runs-the-original-call
 section: build
 tags: guardrails, tool-calling
@@ -1219,6 +1308,7 @@ A: The person's
 W: The agent's
 W: Both, in two calls
 W: New ones, which the agent writes after it reads the edit
+E: *Arguments* are the input of a tool, such as the recipient of an email. To edit means to correct them before the tool runs, so it runs once, with the corrected ones.
 id: edit-runs-with-the-persons-arguments
 section: build
 tags: guardrails, tool-calling
@@ -1229,6 +1319,7 @@ A: The call is skipped, and the agent is told
 W: The call is skipped, and the run ends
 W: The call is skipped, and the agent isn't told
 W: The call runs, but the agent doesn't see its result
+E: Rejecting stops this one step, not the whole run. The agent gets a message that the tool wasn't used, with the person's reason if they gave one. So it can try another way, or ask.
 id: reject-skips-the-call-and-tells-the-agent
 section: build
 tags: guardrails, tool-calling
@@ -1239,6 +1330,7 @@ A: The deployment saved the run's progress
 W: The deployment kept the model call open
 W: The agent starts again from the first message
 W: The agent finished the run and only held back the answer
+E: At the pause, everything that the agent has done so far is stored, like a saved game. Nothing has to keep running over the weekend. When the answer comes, the agent picks up at the same point.
 id: paused-run-progress-is-saved
 section: deploy
 tags: deployment, guardrails
@@ -1247,6 +1339,7 @@ source: [LangChain: human in the loop](https://docs.langchain.com/oss/python/lan
 
 Q: While a tool call waits for a person's approval, the agent keeps planning its next steps.
 A: False
+E: The whole run stands still. Its state is saved, and nothing happens until someone answers. Only then does the agent go on, knowing whether the call was allowed, so it can't get ahead of the person.
 id: agent-stops-while-awaiting-approval
 section: build
 tags: guardrails, tool-calling
@@ -1255,6 +1348,7 @@ source: [LangChain: human in the loop](https://docs.langchain.com/oss/python/lan
 
 Q: In LangSmith Studio, opened by `mda dev`, you can see a tool call that waits for approval, and you can answer it.
 A: True
+E: *Studio* is the page where you try out your agent while you build it. When the agent pauses for approval, Studio shows the waiting tool call, and your answer there lets it go on.
 id: studio-shows-and-resumes-interrupts
 section: test
 tags: cli, guardrails
@@ -1268,6 +1362,7 @@ A: The model decides for tools, and the developer for middleware
 W: The developer decides for tools, and the model for middleware
 W: The user decides for tools, and the model for middleware
 W: The model decides for both, but middleware runs first
+E: The model picks a tool when it thinks that one will help. Middleware is never picked: the developer decides at which point it runs, for example before every model call, and then it always does.
 id: who-decides-tools-and-middleware
 section: build
 tags: guardrails, tool-calling
@@ -1284,6 +1379,7 @@ A: `after_agent`
 W: `before_tool`
 W: `after_summary`
 W: `on_interrupt`
+E: A *hook* is a moment when your own code can step in: before or after the agent's work, before or after a call to the model, or *around* a call. For tools there's only "around", so `before_tool` doesn't exist.
 id: middleware-hooks
 type: multiple_select
 section: build
@@ -1295,6 +1391,7 @@ A: Before every model call
 W: Before the first model call of each run
 W: Before model calls that may use a tool
 W: Before model calls that ask for it
+E: The name says it: before the model, and that means every time it's called, often several times in one run. Nobody has to ask for it, unlike a tool. For once per run, there's `before_agent`.
 id: middleware-runs-unconditionally
 section: build
 tags: guardrails, harness
@@ -1306,6 +1403,7 @@ A: `middleware/`
 W: `tools/`
 W: `hooks/`
 W: `.mda/middleware/`
+E: *Middleware* is code that runs around an agent's steps, for example before each call to the model. It has a folder of its own, `middleware/`. The functions in `tools/` are different: the model decides when to call them.
 id: custom-middleware-folder
 section: build
 tags: project-structure
@@ -1316,6 +1414,7 @@ A: With the decorator `@after_model`
 W: With the argument `when="after_model"`
 W: With the file name `after_model.py`
 W: With its place at the end of `middleware`
+E: A *decorator* is a marker right before a function, starting with `@`. LangChain has one for each moment in an agent's work, and it decides when the function runs. The place in the list only sets the order among several.
 id: middleware-decorator-sets-the-hook
 section: build
 tags: agent-definition
@@ -1326,6 +1425,7 @@ A: To import it in `agent.py`, and pass it in `middleware`
 W: To import it in `tools/mcp.py`, and pass it in `servers`
 W: To describe it in `instructions.md`, and say when to use it
 W: To run `mda pull`, and restart the agent
+E: Managed Agents doesn't look for middleware by itself, so saving the file isn't enough. `agent.py` has to import the hook and list it in `middleware`. Instructions don't help, because the model has no say in it.
 id: custom-middleware-import-and-pass
 section: build
 tags: agent-definition, project-structure
@@ -1336,6 +1436,7 @@ A: Pre-built middleware
 W: The middleware of your project
 W: The tools built into the harness
 W: The hooks that LangSmith runs
+E: LangChain comes with finished middleware for common needs, such as limits, retries and hiding personal data. You import it from this module. The middleware that you write yourself is in your project's own `middleware/` folder.
 id: langchain-middleware-module
 section: build
 tags: harness
@@ -1350,6 +1451,7 @@ A: Stops a run after 50 model calls
 W: Stops a run after 50 tool calls
 W: Stops a conversation after 50 runs
 W: Stops a model call after 50 seconds
+E: An agent can get stuck in a loop and ask the model again and again, which costs money. This is the emergency brake: after 50 model calls in one *run*, its work on one message, the agent stops.
 id: model-call-limit-run-limit
 section: build
 tags: guardrails
@@ -1363,6 +1465,7 @@ A: It hides email addresses in the user's messages from the model
 W: It hides email addresses in the model's answers from the user
 W: It blocks a user's message if it contains an email address
 W: It stops the agent from sending emails without approval
+E: *PII* is personally identifiable information. `apply_to_input=True` checks what the user writes before the model sees it, and `"redact"` replaces each address with `[REDACTED_EMAIL]`. For the model's answers there's `apply_to_output`, and only `"block"` would stop the message.
 id: pii-middleware-redacts-input
 section: build
 tags: guardrails
@@ -1374,6 +1477,7 @@ A: Pre-built and custom
 W: Managed and unmanaged
 W: Local and remote
 W: Input and output
+E: *Middleware* is code that runs around an agent's steps. LangChain has finished pieces for common needs, such as limiting costs, and you can write your own for the rest. Both go into the same list in `agent.py`.
 id: middleware-two-kinds
 section: build
 tags: terminology
@@ -1385,6 +1489,7 @@ A: `FilesystemMiddleware`
 W: `PIIMiddleware`
 W: `ModelCallLimitMiddleware`
 W: `ToolRetryMiddleware`
+E: The *harness*, the software around the model, already lets an agent work with files and sums up old messages when space runs out. Hiding personal data, limits and retries are extras, which you add if you want them.
 id: harness-included-middleware
 type: multiple_select
 section: build
@@ -1397,6 +1502,7 @@ A: Retrying a tool call that failed
 A: Redacting personal information about the user
 W: Explaining how to write release notes
 W: Researching a topic in a separate context window
+E: Middleware suits jobs that must happen every time, without the model deciding, such as trying again or hiding personal data. A guide to release notes is a *skill*, and separate research is a job for a *subagent*.
 id: retries-belong-in-middleware
 type: multiple_select
 section: build
@@ -1409,6 +1515,7 @@ A: Middleware around each tool call
 W: A `log` tool that the model calls
 W: A rule about logging in `instructions.md`
 W: A skill about logging in `skills/`
+E: Middleware around a tool call runs every single time, whatever the model does, so the record has no gaps. With a tool, a rule or a skill, the model would have to remember to write things down.
 id: record-tool-calls-with-middleware
 section: build
 tags: guardrails, tool-calling
@@ -1417,6 +1524,7 @@ source: [LangChain: custom middleware](https://docs.langchain.com/oss/python/lan
 
 Q: Managed Agents runs your custom middleware hooks whether or not you write them as `async` functions.
 A: False
+E: An `async` function can wait, for example for the model's answer, while other work goes on. Managed Agents always runs agents in this way, so it needs `async` hooks. In your own program, ordinary ones work too.
 id: custom-middleware-must-be-async
 section: build
 tags: agent-definition
@@ -1427,6 +1535,7 @@ A: https://docs.langchain.com/oss/python/langchain/middleware/built-in
 W: https://docs.langchain.com/oss/python/langchain/middleware/custom
 W: https://docs.langchain.com/langsmith/python/managed-agents-tools
 W: https://docs.langchain.com/oss/python/langchain/tools
+E: *Built-in* is the word in the address, and it means that LangChain has written it for you. The page `custom` shows how to write your own, and the other two are about tools, which the model calls itself.
 id: prebuilt-middleware-page
 section: build
 tags: harness
@@ -1439,6 +1548,7 @@ A: A specialized agent that the main agent hands work to
 W: A second main agent that takes over the conversation
 W: A skill that the main agent runs in its own sandbox
 W: A tool that asks a person for a decision
+E: A *subagent* is a helper: it gets a task from the main agent, works on it alone and hands back the result. The main agent stays in charge of the conversation. A *skill* is a guide, not an agent.
 id: subagent-definition
 section: build
 tags: terminology
@@ -1452,6 +1562,7 @@ A: A model
 A: A set of tools
 W: A sandbox
 W: A `.env` file
+E: A subagent can have its own prompt, model and tools. It always has its own *context window*, the space for what it reads. But it works in the main agent's sandbox, and the project has only one `.env`.
 id: what-a-subagent-has-of-its-own
 type: multiple_select
 section: build
@@ -1466,6 +1577,7 @@ A: Some subagents can run while the main agent keeps talking to the user
 W: A subagent remembers its earlier tasks, and gets faster each time it is called
 W: A subagent sees the whole conversation, and needs no description of its task
 W: A subagent skips human approval, and its tools run without a pause
+E: A subagent does the detailed work elsewhere and hands back only the result, so the main agent keeps its overview. *Async* ones even work in the background. But a subagent forgets earlier tasks, and the rules on approval still count.
 id: subagent-benefits
 type: multiple_select
 section: build
@@ -1478,6 +1590,7 @@ A: `task`
 W: `start_async_task`
 W: `delegate`
 W: `run_subagent`
+E: With `task`, the main agent hands over a job and waits for the result. `start_async_task` is for work in the background: the main agent goes on at once, and the result comes later. The other two don't exist.
 id: task-tool-calls-a-subagent
 section: build
 tags: harness, tool-calling
@@ -1488,6 +1601,7 @@ A: Their descriptions
 W: Their system prompts
 W: Their lists of tools
 W: Their order in `subagents`
+E: The `description` says what a subagent is good at, so the main agent can compare it with the task. The system prompt and the tools are for the subagent itself, and the order in the list means nothing.
 id: subagent-chosen-by-description
 section: build
 tags: agent-definition, context-engineering
@@ -1496,6 +1610,7 @@ source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagent
 
 Q: From the main agent's point of view, handing work to a subagent is a tool call like any other.
 A: True
+E: The main agent calls a tool named `task`, says which subagent should do what, and gets a result back. It doesn't see that a whole agent was at work in between, with steps and tools of its own.
 id: subagents-look-like-a-tool
 section: build
 tags: tool-calling
@@ -1507,6 +1622,7 @@ A: Only what the main agent writes in the task
 W: Only what the user wrote last
 W: Everything up to the start of the task
 W: A summary that the harness writes
+E: A subagent starts with a blank page and the task that the main agent wrote. It can't look up what the user said, not even the last message. So whatever matters has to be in the task.
 id: subagent-does-not-see-conversation
 section: build
 tags: context-engineering, defaults
@@ -1515,6 +1631,7 @@ source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/dee
 
 Q: While a subagent works on a `task`, it can ask the main agent a question and wait for the answer.
 A: False
+E: With `task`, there's one order and one result, and nothing in between. So the main agent has to put everything into the task. If something is missing, the subagent can only say so in its result.
 id: subagent-cannot-ask-during-a-task
 section: build
 tags: context-engineering
@@ -1523,6 +1640,7 @@ source: [Deep Agents: overview](https://docs.langchain.com/oss/python/deepagents
 
 Q: A subagent can open a file that the main agent saved in its sandbox.
 A: True
+E: A *sandbox* is an isolated computer for the agent, and its subagents work on the same one. So the main agent can save a file and name it in the task. What they don't share is the conversation.
 id: subagents-share-the-filesystem
 section: build
 tags: context-engineering
@@ -1533,6 +1651,7 @@ A: Only `run_sql`
 W: `run_sql`, `search_web` and `send_email`
 W: Only `search_web` and `send_email`
 W: None, because the main agent doesn't have `run_sql`
+E: Without a `tools` setting, a subagent gets the main agent's tools. With one, your list replaces them instead of adding to them. That's useful: a subagent for the database can't send an email by mistake.
 id: subagent-tools-replace-inherited-tools
 section: build
 tags: agent-definition, tool-calling
@@ -1541,6 +1660,7 @@ source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagent
 
 Q: A main agent using synchronous subagents is limited to running one subagent at a time.
 A: False
+E: *Synchronous* only means that the main agent waits for the results. It can still hand out several tasks at once, and then those subagents work at the same time. It goes on when all of them are done.
 id: main-agent-runs-subagents-in-parallel
 section: build
 tags: tool-calling
@@ -1551,6 +1671,7 @@ A: As a dictionary in the `subagents` list in `agent.py`
 W: As a Python file in the `subagents/` folder
 W: As a `SUBAGENT.md` file in the `skills/` folder
 W: As a server in the `servers` of `tools/mcp.py`
+E: Subagents belong to the agent's definition, so you list them in `agent.py`, each with its name and description. Managed Agents has no folder for them. `skills/` is for written guides, and `tools/mcp.py` for servers with tools.
 id: declare-subagents-in-agent-py
 section: build
 tags: agent-definition, project-structure
@@ -1562,6 +1683,7 @@ A: `description`
 W: `model`
 W: `tools`
 W: `skills`
+E: The main agent picks a subagent by its `description` and calls it by its `name`, so it can't do without them. Leave out the model or the tools, and it uses the main agent's. Skills are optional.
 id: subagent-required-fields
 type: multiple_select
 section: build
@@ -1575,6 +1697,7 @@ A: Match its model to its job
 W: Give it all of the main agent's tools, so that it never lacks one
 W: Keep its description broad, so that it is chosen more often
 W: Tell it to return each step it took, so that nothing is lost
+E: The main agent has to read whatever comes back, so ask for the result, not for each step. One `researcher` can do many similar tasks. The right model, few tools and a precise description make a subagent good at them.
 id: subagent-good-practices
 type: multiple_select
 section: build
@@ -1587,6 +1710,7 @@ A: Nothing, unless the new task or a file tells it
 W: Everything, because both calls use the same subagent
 W: The final answer of the first, but not its steps
 W: A summary of the first, written by the harness
+E: With `task`, a subagent starts from zero each time and keeps nothing afterwards. If the second job builds on the first, the main agent has to say so in the task, or name a file with the results.
 id: each-subagent-task-starts-fresh
 section: build
 tags: context-engineering, defaults
@@ -1599,6 +1723,7 @@ A: Through files in the filesystem they share
 A: Through the result that the subagent returns
 W: Through messages while the subagent works
 W: Through a conversation history that they share
+E: It works like a written order: the main agent describes the job, and the subagent does it alone and hands back a result. Both can open the same files. They can't talk in between, and the conversation isn't shared.
 id: how-main-agent-and-subagent-communicate
 type: multiple_select
 section: build
@@ -1611,6 +1736,7 @@ A: Three subagents work in parallel
 W: Three subagents work one after another
 W: One subagent gets all three tasks
 W: One subagent works, and the other calls fail
+E: Each `task` call starts a subagent of its own, with its own space to work in. They all work at the same time, and the main agent gets the three results together before it goes on.
 id: several-task-calls-in-one-turn
 section: build
 tags: tool-calling
@@ -1621,6 +1747,7 @@ A: In its `system_prompt`
 W: In its `description`
 W: In the main agent's `instructions.md`
 W: In the main agent's `response_format`
+E: The `system_prompt` holds the subagent's own instructions, so the length and format of its answers belong there. The `description` only helps the main agent to choose it, and the subagent never sees `instructions.md`.
 id: subagent-output-set-in-system-prompt
 section: build
 tags: agent-definition, instructions
@@ -1631,6 +1758,7 @@ A: The built-in `general-purpose` subagent
 W: The custom subagent that comes first in the list
 W: A subagent that it adds to `agent.py` during the run
 W: A second copy of itself with the same conversation
+E: Every agent has this helper built in, with the same model, tools and skills as the main agent. It can take on any task that's described well. It isn't a full copy, though, because it doesn't see the conversation.
 id: general-purpose-subagent-fallback
 section: build
 tags: defaults, harness
@@ -1638,6 +1766,7 @@ source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/
 
 Q: When the main agent calls the built-in `general-purpose` subagent with `task`, it keeps working while the subagent runs in the background.
 A: False
+E: With `task`, the main agent always waits for the result, whichever subagent it calls. To go on working in the meantime, it has to start the subagent with `start_async_task` instead.
 id: general-purpose-with-task-is-synchronous
 section: build
 tags: defaults, harness
@@ -1653,6 +1782,7 @@ W: `instructions.md`
 W: Skills
 W: Middleware
 W: Memory
+E: Without settings of its own, a subagent uses the main agent's model, tools, approval rules (`interrupt_on`) and file access (`permissions`). But it's a different agent, so the main agent's instructions, skills, middleware and memory don't carry over.
 id: subagent-inherited-settings
 type: multiple_select
 section: build
@@ -1664,6 +1794,7 @@ A: `"skills": ["/skills/"]`
 W: `"skills": True`
 W: `"skills": "inherit"`
 W: Nothing, because it inherits them
+E: A *skill* is a written guide for one kind of task. A custom subagent gets only the skills that you list, and `/skills/` is the folder with all of the main agent's. Only the built-in `general-purpose` subagent inherits them.
 id: give-a-subagent-all-skills
 section: build
 tags: agent-definition, defaults, skills
@@ -1674,6 +1805,7 @@ A: Never
 W: On every model call
 W: Only on its first model call
 W: Only if it has no `system_prompt`
+E: `instructions.md` is for the main agent. A custom subagent has its own instructions, the `system_prompt` in its definition, and sees only those. A rule for both has to be written in both places.
 id: subagent-does-not-see-instructions
 section: build
 tags: context-engineering, defaults, instructions
@@ -1686,6 +1818,7 @@ A: The main agent can send it new instructions while it works
 W: It has its own context window
 W: It can use a different model than the main agent
 W: It works in the main agent's sandbox
+E: A *subagent* is a helper agent. The main agent waits for a regular one, while an *async* one works in the background on its own *thread*, a separate conversation, and can get new instructions there. The rest goes for both.
 id: async-compared-with-regular-subagent
 type: multiple_select
 section: build
@@ -1695,6 +1828,7 @@ source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/
 
 Q: While the main agent waits for a regular subagent, it can't answer new messages from the user.
 A: True
+E: With a regular subagent, the main agent stands still until it has the result. A new message isn't lost, but the agent reads it only afterwards. An *async* subagent works in the background, so the chat can go on.
 id: no-chat-while-waiting-for-subagent
 section: build
 tags: context-engineering
@@ -1706,16 +1840,19 @@ A: `"async": True`
 W: `"background": True`
 W: `"mode": "async"`
 W: `"update_strategy": "async"`
+E: *Async* means that the main agent doesn't wait for the result. This one field is enough. `mode` decides whether the subagent sees the conversation, and `update_strategy` what happens to new instructions while it's working.
 id: async-subagent-field
 section: build
 tags: agent-definition
 source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: Where does an async subagent run?
 A: On a thread of its own
 W: On the main agent's thread
 W: On a deployment of its own
 W: Inside the main agent's graph
+E: A *thread* is a conversation with its own history. The async subagent gets one for itself, so the main agent can go on talking to the user in its own. Both still belong to the same deployment.
 id: async-subagent-has-own-thread
 section: deploy
 tags: deployment
@@ -1727,6 +1864,7 @@ A: graph
 W: deployment
 W: revision
 W: sandbox
+E: A *graph* is what an agent becomes when it's built: a program that a server can start. Each async subagent gets its own, next to the main agent's. They share the *deployment*, your project on the server, and the sandbox.
 id: async-subagent-has-own-graph
 section: deploy
 tags: deployment, terminology
@@ -1737,6 +1875,7 @@ A: At build time
 W: At run time
 W: On the first deploy only
 W: On each new thread
+E: In the *build*, `mda` turns your project into something that a server can run. Each async subagent becomes a program of its own there, so `mda` must know them all by then. It finds them by reading your code.
 id: async-subagents-found-at-build-time
 section: deploy
 tags: deployment
@@ -1757,6 +1896,7 @@ A: They get no graph, so they can't start
 W: They get one graph, which they all share
 W: They work, but as regular subagents
 W: They work, because the build runs the loop
+E: `mda` finds async subagents by reading `agent.py`, without running it. This loop only makes the names once it runs, so there's nothing to find yet. Write each subagent out, with a fixed `name`.
 id: async-subagents-from-a-loop-get-no-graph
 section: deploy
 tags: agent-definition, deployment
@@ -1770,6 +1910,7 @@ A: `cancel_async_task`
 A: `list_async_tasks`
 W: `wait_async_task`
 W: `pause_async_task`
+E: With these five, the main agent can start work in the background, check on it, change it, cancel it, and list it. There's none for waiting, because the result comes by itself, and none for pausing.
 id: async-task-tools
 type: multiple_select
 section: build
@@ -1782,6 +1923,7 @@ A: It runs them on a local Agent Server
 W: It fails, because it has no Agent Server
 W: It skips them, and grades the main agent only
 W: It runs them as regular subagents
+E: `mda evals` tests your agent on sample tasks. Async subagents need an *Agent Server*, the software that runs agents, so the test starts one on your own computer. That way, they work as they do online.
 id: mda-evals-runs-async-subagents
 section: test
 tags: cli
@@ -1792,6 +1934,7 @@ A: Before its next model call in that run
 W: At once, which stops its current model call
 W: In a new run, after the current run ends
 W: Only when it calls `check_async_task`
+E: The result is slipped in between two steps, right before the model is called again. So nothing gets interrupted, and the agent can use the result in the same run, without having to ask for it.
 id: async-result-while-main-agent-is-busy
 section: build
 tags: context-engineering, defaults
@@ -1802,6 +1945,7 @@ A: The result wakes the main agent with a new run
 W: The result waits until the user writes again
 W: The result goes to the user, and not to the main agent
 W: The result is dropped, because no run is active
+E: *Idle* means that the main agent has finished and does nothing. The subagent then wakes it up with a new *run*, a new piece of work, so that the agent can act on the result without being asked.
 id: async-result-while-main-agent-is-idle
 section: build
 tags: defaults, deployment
@@ -1812,6 +1956,7 @@ A: After the person has answered
 W: At once, which cancels the approval request
 W: At once, which approves the tool call
 W: Not at all, because the run is paused
+E: An agent gets such results right before the next call to its model. While it waits for a person, it makes no calls, so the result waits too. The open question isn't touched until somebody answers it.
 id: async-result-during-approval
 section: build
 tags: guardrails
@@ -1819,6 +1964,7 @@ source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/dee
 
 Q: A subagent can pause and wait for a person to approve one of its tool calls.
 A: True
+E: Safety rules don't end when work is handed on. A subagent follows the main agent's `interrupt_on`, the list of tools that need a person's yes, unless it has its own. Then it pauses until someone answers.
 id: subagents-can-ask-for-approval
 section: build
 tags: guardrails, tool-calling
@@ -1830,6 +1976,7 @@ A: It starts with a copy of the main agent's conversation
 W: It starts with a copy of the main agent's sandbox
 W: It starts in a copy of the main agent's deployment
 W: It starts twice, and the main agent picks the better answer
+E: To *fork* is to split off. By default, a subagent knows only the task it was given. With `"fork"`, it also gets a copy of the conversation up to then. The sandbox isn't copied: they share it anyway.
 id: async-subagent-fork-mode
 section: build
 tags: agent-definition, context-engineering
@@ -1840,6 +1987,7 @@ A: They wait until its current run ends
 W: They interrupt its current run
 W: They start a second subagent
 W: They are ignored until it is idle, then lost
+E: To *enqueue* is to put something in a waiting line. The subagent first finishes what it's doing, and then starts on the new instructions. By default, they would interrupt its work instead.
 id: async-subagent-enqueue-updates
 section: build
 tags: agent-definition
@@ -1851,6 +1999,7 @@ A: The main agent gets the result by calling `check_async_task`
 A: Agent Server calls the subagent's `webhook`
 W: The result wakes the main agent if it is idle
 W: The result is sent to the user as a message
+E: `notify_parent` only decides whether a finished subagent may *wake* a main agent that's idle. One that's already working gets the result anyway, and it can always ask. The `webhook`, a web address to call, doesn't depend on it.
 id: async-subagent-notify-parent-false
 type: multiple_select
 section: build
@@ -1862,6 +2011,7 @@ A: A URL that Agent Server calls when the subagent finishes a run
 W: A URL that the subagent calls to ask for new instructions
 W: A URL that the main agent calls to start the subagent
 W: A URL that the user opens to follow the subagent's work
+E: A *webhook* is a web address that gets called when something happens, like a doorbell. *Agent Server*, the software that runs the agent, rings it when the subagent is done, so your own app can deliver the result.
 id: async-subagent-webhook
 section: deploy
 tags: agent-definition, deployment
@@ -1872,6 +2022,7 @@ A: None, because Managed Agents sets it
 W: The `name` of the subagent
 W: The `name` of the main agent
 W: The ID of the main agent's thread
+E: The `graph_id` says which agent on the server to start. For a subagent in your own project, Managed Agents builds that agent, so it also sets the ID. You only need one to reach an agent somewhere else.
 id: async-subagent-graph-id-is-managed
 section: deploy
 tags: agent-definition, deployment
@@ -1882,6 +2033,7 @@ A: When it runs on another deployment
 W: When it runs in the background
 W: When it uses a remote MCP server
 W: When it reports to a webhook
+E: A *deployment* is a project that runs on a server. A subagent in your own project needs no address, because Managed Agents knows where it is. You give a `url` for one that runs elsewhere, such as another team's.
 id: subagent-url-means-another-deployment
 section: deploy
 tags: agent-definition, deployment
@@ -1897,6 +2049,7 @@ W: `webhook`
 W: `mode`
 W: `update_strategy`
 W: `notify_parent`
+E: These four say which program the subagent is and how to reach it. Managed Agents builds and connects it, so it knows that already. The others are about how the subagent behaves, and that's your choice.
 id: async-subagent-fields-to-leave-out
 type: multiple_select
 section: deploy
@@ -1908,10 +2061,12 @@ A: No, because Managed Agents builds the graph of an async subagent
 W: No, because only the main agent can be a LangGraph graph
 W: Yes, if you also set its `graph_id`
 W: Yes, if you also set `"mode": "fork"`
+E: A `runnable` is a finished agent that you built yourself with LangGraph. A regular subagent can be one. An async subagent is built by Managed Agents from your definition, so you can't hand it a finished one.
 id: async-subagent-runnable-is-managed
 section: deploy
 tags: agent-definition, deployment
 source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 ## Module 2
 
