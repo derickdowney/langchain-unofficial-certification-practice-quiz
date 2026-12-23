@@ -10,6 +10,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
 - **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone.
+- **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys

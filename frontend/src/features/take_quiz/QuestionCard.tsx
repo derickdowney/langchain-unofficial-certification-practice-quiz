@@ -50,6 +50,7 @@ export function QuestionCard({
   onNext,
 }: QuestionCardProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const choicesRef = useRef<HTMLFieldSetElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   const multiple = question.type === "multiple_select";
@@ -70,6 +71,7 @@ export function QuestionCard({
   useEffect(() => {
     if (answered && !wasAnswered.current) {
       buttonRef.current?.focus({ preventScroll: true });
+      showMarks(choicesRef.current);
       buttonRef.current?.scrollIntoView({ block: "nearest" });
     }
     wasAnswered.current = answered;
@@ -110,6 +112,7 @@ export function QuestionCard({
       </div>
       {multiple && <p>Select all that apply.</p>}
       <fieldset
+        ref={choicesRef}
         aria-labelledby={`${id}-prompt`}
         disabled={answered}
         onKeyDown={moveWithArrowKeys}
@@ -150,27 +153,30 @@ export function QuestionCard({
           );
         })}
       </fieldset>
-      {/* Here from the start, so screen readers announce the text that appears in it. */}
-      <p role="status" className="answer-status">
-        {feedback && (
-          <span className={right ? "answer-right" : "answer-wrong"}>
-            {right ? "Correct" : "Incorrect"}
-          </span>
-        )}
-      </p>
-      <button
-        ref={buttonRef}
-        type="submit"
-        className="primary-button"
-        // Picking a choice submits it, so there is no Submit button. It still takes up its space,
-        // or the page would jump when "Next question" appears.
-        style={{ visibility: multiple || answered ? "visible" : "hidden" }}
-        disabled={!answered && ticked.length === 0}
-        aria-keyshortcuts={answered ? "Enter Space" : "Enter"}
-      >
-        <KeyCap name="Enter" />
-        {buttonText}
-      </button>
+      <div className="answer-row">
+        {/* Here from the start, so screen readers announce the text that appears in it. */}
+        <p role="status" className="answer-status">
+          {feedback && (
+            <span className={right ? "answer-right" : "answer-wrong"}>
+              {right ? "Correct" : "Incorrect"}
+            </span>
+          )}
+        </p>
+        <button
+          ref={buttonRef}
+          type="submit"
+          className="primary-button"
+          // Picking a choice submits it, so there is no Submit button. It still takes up its space, or
+          // the page would jump when "Next question" appears. On a phone, that could then cover the
+          // choice, right under the visitor's finger.
+          style={{ visibility: multiple || answered ? "visible" : "hidden" }}
+          disabled={!answered && ticked.length === 0}
+          aria-keyshortcuts={answered ? "Enter Space" : "Enter"}
+        >
+          <KeyCap name="Enter" />
+          {buttonText}
+        </button>
+      </div>
     </form>
   );
 }
@@ -189,6 +195,21 @@ function markOf(
     return choice.correct ? "right" : "wrong";
   }
   return choice.correct ? "missed" : null;
+}
+
+/**
+ * Scrolls to the choices that the answer has marked, if they are off the screen. The ones that were
+ * missed come last, so that they are in view even if not all of them fit.
+ */
+function showMarks(choices: HTMLFieldSetElement | null) {
+  for (const marks of [
+    ".choice-chosen, .choice-right, .choice-wrong",
+    ".choice-missed",
+  ]) {
+    for (const choice of choices?.querySelectorAll(marks) ?? []) {
+      choice.scrollIntoView({ block: "nearest" });
+    }
+  }
 }
 
 /** Up and Down move between the choices. They never pick one, because that could submit it. */

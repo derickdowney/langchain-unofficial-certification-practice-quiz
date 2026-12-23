@@ -8,13 +8,13 @@
 Visitors can flag a question to come back to later: during a quiz in either mode, in the list after it, and in the history. Flags stay in the browser until they're taken off. 5I makes a quiz from them.
 
 ## Read first
-- Completion notes of 3G, 3J, 5A, 5E and 5G. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
+- Completion notes of 3G, 3J, 5A, 5E, 5G and 5AA. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
 - `frontend/src/features/take_quiz/`, `frontend/src/features/review_results/QuestionList.tsx`, `frontend/src/app/`, `frontend/src/shared/database.ts`
 
 ## Decisions
 - **Flags are their own slice,** `flag_question`, like the backend slice planned for phase 6. The host passes its button to the quiz and to the list of questions as a prop, as it does with the results.
 - **One button whose text says what a click does:** "⚐ Flag question", and on a yellow background "⚑ Remove flag". The choices of a multiple select question are checkboxes, so a checkbox for the flag would look like one more answer.
-- **On the question card, the button is at the right end of the last row,** after "Next question". Tab still goes from the heading to the first choice. On a narrow phone it wraps below.
+- **On the question card, the button is at the right end of the last row,** after "Next question". Tab still goes from the heading to the first choice. On a phone, that row is full since 5AA: the arrows, "Incorrect" and "Next question" just fit. So the button needs another place there, such as the end of the heading's line.
 - **One entry per flag in IndexedDB,** not one list, so that two open tabs don't undo each other's flags.
 - **A flag belongs to the question, not to a revision or an attempt.** It stays when the question is edited.
 

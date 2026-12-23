@@ -272,6 +272,24 @@ test("each choice says whether it was picked right, picked wrong or missed", asy
   expect(screen.getByText("Incorrect")).toHaveClass("answer-wrong");
 });
 
+test("an answer scrolls to what it marked, and then to the button", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await user.click(checkbox(/Two/));
+  await user.click(checkbox(/Three/));
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  await user.click(button("Submit"));
+
+  // The one that was missed comes after the picked ones, so that it's surely in view.
+  expect(scroll.mock.contexts).toEqual([
+    checkbox(/Three/).closest("label"),
+    checkbox(/Two/).closest("label"),
+    checkbox(/Four/).closest("label"),
+    button("Next question"),
+  ]);
+});
+
 test("the last question leads to the results, with every answer", async () => {
   const user = userEvent.setup();
   await renderQuiz();

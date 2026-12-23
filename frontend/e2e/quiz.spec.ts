@@ -94,6 +94,21 @@ async function pressKeyOf(control: Locator) {
   await control.page().keyboard.press(name);
 }
 
+/** None of these covers a part of another. */
+async function expectApart(...parts: Locator[]) {
+  const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+  for (const [index, a] of boxes.entries()) {
+    for (const b of boxes.slice(index + 1)) {
+      const apart =
+        a!.x + a!.width <= b!.x ||
+        b!.x + b!.width <= a!.x ||
+        a!.y + a!.height <= b!.y ||
+        b!.y + b!.height <= a!.y;
+      expect(apart, JSON.stringify([a, b])).toBe(true);
+    }
+  }
+}
+
 async function answerWithKeys(page: Page): Promise<Question> {
   const question = await questionOnScreen(page);
   const role = question.multiple ? "checkbox" : "button";
@@ -319,6 +334,65 @@ test("a phone shows no keys, apart from the numbers of the choices and the arrow
   await expect(
     page.getByRole("button", { name: /^Back/ }).locator("kbd"),
   ).toBeVisible();
+  await context.close();
+});
+
+// The unit tests have no layout, so only this one sees where the button is.
+test("a phone always shows the button that goes on, without scrolling", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ ...devices["Pixel 7"], baseURL });
+  const page = await context.newPage();
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  const heading = (number: number) =>
+    page.getByRole("heading", { name: `Question ${number} of 10` });
+  const verdict = page.getByRole("status");
+  const missed = page.getByText("Correct answer you missed");
+  const next = page.getByRole("button", { name: "Next question" });
+  const back = page.getByRole("button", { name: /^Back/ });
+  const forward = page.getByRole("button", { name: /^Forward/ });
+
+  // Even after a short question it's at the end of the window, so the page doesn't move for it.
+  await expect(heading(1)).toBeVisible();
+  const place = await heading(1).boundingBox();
+  await answer(page, await questionOnScreen(page));
+  await expect(next).toBeInViewport(WHOLE);
+  const { y, height } = (await next.boundingBox())!;
+  expect(y + height).toBeGreaterThan(page.viewportSize()!.height - 20);
+  expect(await heading(1).boundingBox()).toEqual(place);
+  await next.click();
+
+  // From here on, every question is taller than the window, and the row at its end takes two lines.
+  await page.setViewportSize({ width: 320, height: 320 });
+  for (let number = 2; number < QUESTIONS.length; number++) {
+    await expect(heading(number)).toBeInViewport({ ratio: 1 });
+    const question = await questionOnScreen(page);
+    if (question.multiple) {
+      await expect(page.getByRole("button", { name: "Submit" })).toBeInViewport(
+        WHOLE,
+      );
+    }
+    await answer(page, question);
+    await expect(next).toBeInViewport(WHOLE);
+    await expect(back).toBeInViewport(WHOLE);
+    await expectApart(back, verdict, next);
+    if (question.wrong) {
+      await expect(missed).toBeInViewport({ ratio: 1 });
+      await expectApart(missed, verdict, next);
+    }
+    await next.click();
+  }
+
+  // An earlier question has both arrows.
+  for (const number of [9, 8]) {
+    await back.click();
+    await expect(heading(number)).toBeInViewport({ ratio: 1 });
+    await expect(next).toBeInViewport(WHOLE);
+    await expectApart(back, forward, verdict, next);
+  }
   await context.close();
 });
 

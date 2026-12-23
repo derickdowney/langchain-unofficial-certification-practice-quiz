@@ -42,6 +42,16 @@
   color-scheme: dark;
 }
 
+/* Whatever the page scrolls to, such as a heading or the control whose key was pressed, ends up clear of
+   the disclaimer banner, even when its text wraps on a phone. The room below is for the box around a
+   choice's checkbox. There is more of it where a row stays at the bottom of the window. The buttons in
+   that row take it back with a negative margin, or the page would move for them. This is on the page and
+   not on each control, because Safari doesn't scroll to one that is in the window, even if something
+   covers it. */
+html {
+  scroll-padding: 5rem 0 1.25rem;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -329,15 +339,6 @@ a .key {
   letter-spacing: 0.05em;
 }
 
-.question-card h1,
-.results h1,
-[aria-keyshortcuts] {
-  /* Taller than the disclaimer banner, even when its text wraps on a phone. The banner sticks to
-     the top, and would otherwise cover a heading, or the control whose key was pressed. The room
-     below is for the box around a choice's checkbox. */
-  scroll-margin: 5rem 0 1.25rem;
-}
-
 /* It only gets the focus so that screen readers announce it. */
 .question-card h1:focus,
 .results h1:focus {
@@ -502,6 +503,10 @@ main:has(> .quiz-arrows) {
   padding-bottom: 0;
 }
 
+html:has(.quiz-arrows) {
+  scroll-padding-bottom: 4rem;
+}
+
 .quiz-arrows {
   position: sticky;
   bottom: 0;
@@ -514,7 +519,7 @@ main:has(> .quiz-arrows) {
 /* Easy to tap, with the arrows themselves in line with the text. */
 .quiz-arrows button {
   padding: 0.625rem;
-  scroll-margin: 0; /* Always in view, so their keys don't scroll the page. */
+  scroll-margin-bottom: -6rem; /* Always in view, so their keys don't scroll the page. */
   color: inherit;
   cursor: pointer;
   background: none;
@@ -525,9 +530,94 @@ main:has(> .quiz-arrows) {
   cursor: default;
 }
 
-/* Otherwise the arrows would cover a control whose key was pressed. */
-:where(main:has(> .quiz-arrows)) [aria-keyshortcuts] {
-  scroll-margin-bottom: 4rem;
+/* On a touch screen, the end of a question also stays at the bottom of the window: "Correct" or
+   "Incorrect", and the button that goes on. So nobody has to scroll to the button, and it's in the same
+   place for every question. */
+@media (pointer: coarse) {
+  html:has(.answer-row) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  /* As tall as the window ever gets, even without the browser's own bars. So the footer comes after it,
+     and its theme button is never where the thumb expects "Next question". */
+  main:has(> .question-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100lvh;
+    padding-bottom: 0;
+  }
+
+  .question-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .question-card fieldset {
+    margin-bottom: 1.5rem;
+  }
+
+  /* "Select all that apply." has a margin below it already, and here the two would add up. */
+  .question-card p + fieldset {
+    margin-top: 0;
+  }
+
+  .answer-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0.25rem 0.75rem;
+    margin: auto -0.25rem 0;
+    background: var(--paper);
+  }
+
+  /* If there are more choices below, they fade out. A tap still picks one there. */
+  .answer-row::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 1.5rem;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(transparent, var(--paper));
+  }
+
+  .answer-row button {
+    scroll-margin-bottom: -6rem; /* Always in view, like the arrows. */
+  }
+
+  .answer-status {
+    margin: 0;
+  }
+
+  /* In line with the button. */
+  .quiz-arrows {
+    padding-bottom: 0.875rem;
+  }
+
+  /* The arrows are on top of the row, which leaves room for one of them or for both. */
+  .question-card,
+  .question-card + .quiz-arrows {
+    grid-area: 1 / 1;
+  }
+
+  .question-card + .quiz-arrows {
+    justify-self: start;
+    background: none;
+  }
+
+  .question-card:has(+ .quiz-arrows) .answer-row {
+    padding-left: 2.375rem;
+  }
+
+  .question-card:has(+ .quiz-arrows > :nth-child(2)) .answer-row {
+    padding-left: 5.125rem;
+  }
 }
 
 /* What the visitor opens and closes: the practice options, and the questions after a quiz. */
@@ -605,8 +695,7 @@ summary .key {
 /* The panel with every question of a quiz and its correct answer (QuestionList). */
 
 .question-review {
-  /* It can scroll to the top when it opens, to just below the banner. */
-  scroll-margin-top: 4rem;
+  scroll-margin-top: -1rem; /* It can scroll to the top when it opens, to just below the banner. */
   margin-top: 2rem;
   border: solid var(--line);
   border-width: 1px 0;
@@ -760,13 +849,6 @@ summary .key {
   margin: 0 0 0.5rem;
 }
 
-/* Neither the banner at the top nor the last row at the bottom covers the control with the focus, or
-   the options when they open. A margin on each control isn't enough for Safari: it doesn't scroll to
-   one that is in the window, even if the last row covers it. */
-html:has(.quiz-setup) {
-  scroll-padding: 5rem 0 6rem;
-}
-
 /* The modes, and right below "Practice Mode" its options, in line with its name. */
 .quiz-setup .quiz-modes {
   margin: 0;
@@ -844,6 +926,10 @@ html:has(.quiz-setup) {
 }
 
 /* The topic list can be several screens long, so starting is always in reach. */
+html:has(.setup-start) {
+  scroll-padding-bottom: 6rem;
+}
+
 .setup-start {
   position: sticky;
   bottom: 0;
@@ -862,7 +948,6 @@ html:has(.quiz-setup) {
   font-weight: bold;
 }
 
-/* It's always in view, so the page doesn't move for it. This takes back the room left below. */
 .setup-start button {
-  scroll-margin-bottom: -6rem;
+  scroll-margin-bottom: -6rem; /* Always in view, so the page doesn't move for it. */
 }
