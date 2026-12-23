@@ -92,7 +92,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5D** Exam Mode: choose it on the setup screen, then every question in Build, Test, Deploy, Monitor order, with no feedback until the end (needs 5C)
 - [x] **5E** Exam results: score per section, and a review of every question with its correct answer (needs 3F, 5D)
 - [x] **5F** Save finished attempts in the browser, in the structured attempt format that phase 6 also sends to the server, with each question's revision ID (needs 5A, 5D)
-- [ ] **5N** Mark each choice after an answer: a green check mark if it was picked and right, a red cross if it was picked and wrong, and amber if it was correct but missed, which used to look as green as a right answer. The list of every question after an exam uses the same marks (needs 5E, 5M) (added after 5F)
+- [x] **5N** Mark each choice after an answer: a green check mark if it was picked and right, a red cross if it was picked and wrong, and amber if it was correct but missed, which used to look as green as a right answer. The list of every question after an exam uses the same marks (needs 5E, 5M) (added after 5F)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the exam results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)

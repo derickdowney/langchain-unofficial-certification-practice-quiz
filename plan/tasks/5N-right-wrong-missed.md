@@ -75,4 +75,4 @@ Four styles for a missed choice were drawn with the app's CSS and compared in he
 - Ten mistakes made on purpose, each in its own copy of the app, all failed a test. One was putting the blue rule last, which only the end-to-end test can see.
 - The end-to-end tests are type-checked without the DOM's types, so `getComputedStyle` isn't known there. `toHaveCSS` with `{ pseudo: "before" }` reads a sign.
 - For 5G: `QuestionList` brings the marks to the history. For 5H: amber now means "missed", so the yellow background planned for "Remove flag" should look clearly different.
-- Still open: the owner's look at it, the last item under *Done when*. Tick 5N in plan/README.md after that.
+- The owner looked at it and approved it.
