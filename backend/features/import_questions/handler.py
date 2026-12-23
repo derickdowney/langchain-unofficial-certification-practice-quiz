@@ -28,6 +28,7 @@ QUESTIONS_FOLDER = "questions"
 TAGS_FILE = "tags.txt"
 
 KEBAB_CASE = r"[a-z0-9]+(-[a-z0-9]+)*"
+LINK = r"\[[^\[\]]+\]\(https://[^\s\[\]]+\)"  # [title](https://…)
 QUESTION_ID_MAX_LENGTH = 80
 TAG_MAX_LENGTH = 40
 MAX_TOPIC_DEPTH = 4
@@ -338,6 +339,9 @@ def _question_errors(
         yield f"`section` must be {_one_of(SECTIONS)}"
     if not any(entry.sources):
         yield "it needs at least one `source`"
+    for source in entry.sources:
+        if source and not re.fullmatch(LINK, source):
+            yield f"`source` must be a link with a title, `[title](https://…)`, but is {source!r}"
     for tag in _tags_of(entry):
         if tag not in approved_tags:
             yield f"the tag {tag!r} is not in {TAGS_FILE}"

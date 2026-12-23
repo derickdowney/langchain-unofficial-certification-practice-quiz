@@ -82,7 +82,7 @@ source: [Python: print](https://docs.python.org/3/library/functions.html#print)
 | `type` | Only for "select all that apply": `type: multiple_select`. Every other question does without |
 | `section` | The exam section: `build`, `test`, `deploy` or `monitor` |
 | `tags` | Optional. Tags from `tags.txt`, with commas between them |
-| `source` | Where the right answer was checked: a link with the page's title. At least one, each on a line of its own |
+| `source` | Where the right answer was checked: `[the page's title](https://…)`. At least one, each on a line of its own |
 
 - **Number of answers:** 4, and one of them is right. "Select all that apply" has 4 to 9, with at least one right and one wrong, because the keys 1 to 9 pick them. True/false has only its `A:` line.
 - **The order of the answers doesn't matter,** because the app shuffles them. No two can have the same text.
@@ -93,6 +93,18 @@ source: [Python: print](https://docs.python.org/3/library/functions.html#print)
 - **Deleting a finished question retires it.** New quizzes leave it out, and old results keep it.
 
 Questions, answers and explanations are Markdown. Name the language of each code block, as in ` ```python `, so that it's shown in color. These languages have colors: `python` (or `py`), `bash` (`sh`, `zsh`), `json`, `yaml` (`yml`), `ini` (`toml`) and `markdown` (`md`). To show a code block inside another one, start and end the outer one with four backticks.
+
+## Explanations
+
+An explanation is for visitors who got the question wrong and have never used LangChain. It may be the only one they read.
+
+- **Explain each term in passing,** as in "the *runtime*, the server that runs it".
+- **Say why the right answer is right.** Then say what the wrong answers that people fall for really are. Not every one of them needs a sentence.
+- **Keep it short:** 1 to 3 sentences, and at most 40 words.
+- **Name an answer by what it says,** never as "the second one", because the app shuffles them.
+- **Say only what the sources say,** in your own words. If none of the question's sources says it, add the page that does.
+
+The app shows the sources right below it, as "Learn more". Put the most useful page first. Its title is the product and what the page is about, such as "Managed Agents: tools", and it's the same in every question.
 
 ## Tags
 

@@ -38,4 +38,10 @@ The 17 questions of the first topic, Managed Agents Overview, explain their righ
 - The owner has read the 17 explanations in the demo.
 
 ## Completion notes
-_Not started._
+- **The 17 texts have 34 words on average,** and 38 at most. Each claim was checked on the question's sources. Two needed one more page: what a framework and a runtime are (`agent-equals-model-plus-harness`), and when an agent is compiled (`wiring-in-means-passing-to-definition`). So there are 298 `source:` lines now.
+- **The owner tried them on 2026-12-23: "these are great!"** So 8P and 8Q write in the same way.
+- **The docs contradicted none of the 17 questions.**
+- **An explanation goes right above the `id`.** The texts were added by a script, which also checked that the file without its additions is the old one.
+- **The titles** are the product and the subject, e.g. "Agent Server: threads" or "LangChain: guardrails". Before giving a page a title, look whether another question already links to it.
+- **The import checks the form of a source** (`LINK` in `import_questions/handler.py`), but not that a page has the same title everywhere.
+- All 63 pages answered on 2026-12-23. The two on modelcontextprotocol.io lead on to the current version of that site.

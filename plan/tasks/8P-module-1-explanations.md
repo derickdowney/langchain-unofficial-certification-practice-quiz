@@ -14,6 +14,7 @@ The other 147 questions of Module 1 explain their right answer: Context (43), Co
 ## Decisions
 - **One topic after the other,** in the order of the file, with that topic's pages of the docs open. Import after each one, so that a mistake shows up early.
 - **Nothing else in the file changes,** as in 8O.
+- **Don't say more than the question does when the docs know more.** For example, `human-in-the-loop-decisions` has three right answers, but the docs also have a fourth decision, `respond`. So its explanation can't say that there are only three.
 
 ## Steps
 1. For each topic: read its sources, write the explanations, and check them as in 8O, step 4.

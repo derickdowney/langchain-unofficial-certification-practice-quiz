@@ -12,10 +12,11 @@ A: `agent.py`
 W: `instructions.md`
 W: `identity.py`
 W: `README.md`
+E: `agent.py` defines the agent itself, so without it there is nothing to run. The other files only add to it: `instructions.md` says how it should behave, and `identity.py` who may use it.
 id: managed-agents-only-required-file
 section: build
 tags: project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: You give a plain LLM, with no harness around it, the job of researching a topic across dozens of sources. Which of these explain why it struggles?
 A: It can't take actions, such as opening a source
@@ -23,96 +24,106 @@ A: It has no plan to work through step by step
 A: It has nowhere to keep track of its work
 W: It can't reason about text that wasn't in its training data
 W: It can't answer until it has been fine-tuned on the topic
+E: An LLM alone, the bare AI model, can only write answers. Tools, plans and notes come from the *harness*, the software around it. The model can still reason about any text you give it, without extra training.
 id: plain-llm-long-research-task
 type: multiple_select
 section: build
 tags: context-engineering, harness
-source: https://docs.langchain.com/oss/python/concepts/products
-source: https://docs.langchain.com/oss/python/langchain/agents
+source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: You change your agent's `model` from `anthropic:claude-sonnet-4-6` to `openai:gpt-5.5`. What else does the agent need before it can run?
 A: An OpenAI API key in `.env`
 W: An `openai` server in `tools/mcp.py`
 W: A new `name`, because its graph changed
 W: A `provider` argument in `agent.py`
+E: The part before the colon names the provider, the company that runs the model. It only answers requests with your API key, a kind of password, which belongs in `.env`. `tools/mcp.py` connects tools, not models.
 id: model-switch-needs-provider-key
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: What does `mda init my-agent` do?
 A: Creates a starter project in a new `my-agent` folder
 W: Turns the files in your `my-agent` folder into a project
 W: Creates an empty `my-agent` deployment on LangSmith
 W: Installs the `mda` CLI in a `my-agent` environment
+E: `mda` is the command-line tool for Managed Agents, and `init` writes the first files of a new project. It stops if the folder already exists, and nothing goes online until `mda deploy`.
 id: mda-init-creates-starter-project
 section: build
 tags: cli
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: What does `mda dev` do?
 A: Runs your agent on your own machine and opens it in LangSmith Studio
 W: Runs your agent in a preview deployment and opens it in LangSmith Studio
 W: Runs your agent's evals on your own machine and opens them in LangSmith
 W: Compiles your agent on your own machine and saves it without running it
+E: `dev` stands for development: the agent runs on your own computer, and you try it out in Studio, a page in your browser. `mda deploy` puts it online, and `mda build` only compiles it.
 id: mda-dev-runs-locally-in-studio
 section: test
 tags: cli
-source: https://docs.langchain.com/langsmith/python/managed-agents-local-development
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+source: [Managed Agents: local development](https://docs.langchain.com/langsmith/python/managed-agents-local-development)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: What does `mda deploy` do with your project?
 A: Packages it and hosts it on LangSmith
 W: Packages it and publishes it to PyPI
 W: Compiles it locally, without hosting it
 W: Pushes it to GitHub, where LangSmith runs it
+E: To *deploy* is to put software on a server where others can use it. `mda deploy` uploads your project straight to LangSmith, LangChain's platform, which then runs it. Compiling it without hosting it is what `mda build` does.
 id: mda-deploy-hosts-on-langsmith
 section: deploy
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
-source: https://docs.langchain.com/langsmith/python/managed-agents-deploy
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
 Q: Which word completes LangChain's formula **Agent = Model + ?**
 A: Harness
 W: Runtime
 W: Framework
 W: Memory
+E: A *harness* is everything around the model that turns it into an agent: its instructions, its tools, its memory. A *runtime* keeps an agent running, and a *framework* helps you build one.
 id: agent-equals-model-plus-harness
 section: build
 tags: harness, terminology
-source: https://docs.langchain.com/oss/python/langchain/agents
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
+source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: You bring the business logic of a managed agent. What does Managed Agents bring?
 A: The harness and the runtime
 W: The harness and the model
 W: The runtime and the model
 W: The runtime, while you bring the harness
+E: Managed Agents brings what is the same for every agent: the *harness*, the loop that plans and uses tools, and the *runtime*, the server that runs it. The model is yours to choose, so it's business logic.
 id: managed-agents-provides-harness-and-runtime
 section: build
 tags: harness, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
 
 Q: Which argument does every call to `define_deep_agent` need?
 A: `name`
 W: `model`
 W: `tools`
 W: `system_prompt`
+E: LangSmith needs the `name` to identify the agent, for example when an app calls it. The `model` and `tools` are optional, and the system prompt has its own file, `instructions.md`.
 id: define-deep-agent-requires-name
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-agent-definition
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
 
 Q: In which project file do you put the API key of your agent's model provider?
 A: `.env`
 W: `agent.py`
 W: `identity.py`
 W: `pyproject.toml`
+E: An API key is like a password, so it must stay out of the code that you share. `.env` is the file for secrets: Git ignores it, and `mda deploy` hands its values to your agent.
 id: provider-api-key-goes-in-env
 section: deploy
 tags: deployment, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: Which three parts make up a managed agent?
 A: The business logic
@@ -121,11 +132,12 @@ A: The runtime
 W: The framework
 W: The checkpointer
 W: The Context Hub
+E: You write the *business logic*, such as the tools. The *harness* is the loop that uses them, and the *runtime* is the server that runs it all. Context Hub and the checkpointer only store data for them.
 id: managed-agent-three-parts
 type: multiple_select
 section: build
 tags: harness, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
 
 Q: Which of these belong to the **business logic** of a managed agent, the part that you provide?
 A: The model it runs on
@@ -135,11 +147,12 @@ A: Its skills
 W: Its agent loop
 W: Its API
 W: Its server
+E: *Business logic* is what makes your agent different: the model it uses, what it should do and what it can do. The loop, API and server are the same for every agent, so they come ready-made.
 id: managed-agent-business-logic
 type: multiple_select
 section: build
 tags: agent-definition, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
 
 Q: Which of these jobs belong to a managed agent's **harness**, and not to its runtime?
 A: Letting the agent plan its work
@@ -148,12 +161,13 @@ A: Letting the agent read and write files
 W: Offering an API that clients can call
 W: Saving a run so that it can resume later
 W: Keeping the identities of users separate
+E: The *harness* shapes how the agent works: it plans, loads *skills* (instructions for special tasks) and uses files. The *runtime* is the server around it, so whatever concerns other programs, interruptions or users is its job.
 id: harness-jobs-not-runtime
 type: multiple_select
 section: build
 tags: harness, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
-source: https://docs.langchain.com/oss/python/concepts/products
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
+source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: Which of these does the managed **runtime** give your agent?
 A: Runs that can resume after an interruption
@@ -163,12 +177,13 @@ A: Channels that connect it to services such as Slack
 W: The loop that runs its tool calls
 W: The summaries that shorten long conversations
 W: The instructions that define its role
+E: The *runtime* is the server side: it keeps the agent running and connects it to the world. The loop and the summaries belong to the *harness*, and the instructions are your own.
 id: managed-runtime-features
 type: multiple_select
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: Which `agent.py` defines a valid managed agent while adhering to runtime conventions?
 A:
@@ -207,32 +222,36 @@ agent = define_deep_agent(
     model="anthropic:claude-sonnet-4-6",
 )
 ```
+E: Three things must be right: `define_deep_agent` comes from `managed_deepagents`, it gets a `name`, and the result is called `agent`, because that's the variable Managed Agents looks for. Each wrong file misses one of them.
 id: valid-agent-py
 section: build
 tags: agent-definition, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: How does `mda deploy` pass the values in your `.env` file to the deployment?
 A: As deployment secrets
 W: As Docker build arguments
 W: As files in Context Hub
 W: As part of the uploaded archive
+E: `.env` holds keys and passwords, so it stays out of the uploaded archive. LangSmith keeps its values as *secrets* for the running agent. Context Hub is for instructions and skills.
 id: env-values-become-deployment-secrets
 section: deploy
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: You import a middleware function in `agent.py` and pass it to `define_deep_agent`. What does the LangChain Academy course call this step?
 A: Wiring it in
 W: Mounting it
 W: Compiling it
 W: Binding it
+E: Middleware is code that runs around an agent's steps. Managed Agents doesn't find it by itself, so you connect it to the agent, as with a wire. *Compiling* happens later, when the agent is built.
 id: wiring-in-means-passing-to-definition
 section: build
 tags: agent-definition, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
 
 ### Context
 
@@ -246,7 +265,7 @@ id: project-file-roles
 type: multiple_select
 section: build
 tags: project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: Which of these are part of an agent's **context** when the model decides what to do next?
 A: The system prompt
@@ -259,8 +278,8 @@ id: what-counts-as-context
 type: multiple_select
 section: build
 tags: context-engineering, terminology
-source: https://docs.langchain.com/langsmith/context-engineering-concepts
-source: https://docs.langchain.com/oss/python/langchain/context-engineering
+source: [LangSmith: context engineering](https://docs.langchain.com/langsmith/context-engineering-concepts)
+source: [LangChain: context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
 
 Q: Two agents use the same model and the same harness, yet one does much better work. What most likely makes the difference?
 A: The quality of its context
@@ -270,8 +289,8 @@ W: The length of its instructions
 id: context-quality-drives-results
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/oss/python/langchain/context-engineering
-source: https://docs.langchain.com/langsmith/context-engineering-concepts
+source: [LangChain: context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
+source: [LangSmith: context engineering](https://docs.langchain.com/langsmith/context-engineering-concepts)
 
 Q: An agent's context is missing some details that its task needs. What is the most likely result?
 A: It guesses, and its answer is less accurate
@@ -281,15 +300,15 @@ W: It looks them up in Context Hub, and continues
 id: too-little-context-leads-to-guessing
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/oss/python/langchain/context-engineering
+source: [LangChain: context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
 
 Q: Adding more information to an agent's context can make its answers worse, even while the context window still has room.
 A: True
 id: too-much-context-buries-details
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/oss/python/langchain/context-engineering
-source: https://docs.langchain.com/oss/python/deepagents/context-engineering
+source: [LangChain: context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
+source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: Which parts of a Managed Agents project are its **managed context**?
 A: `instructions.md`
@@ -301,7 +320,7 @@ id: managed-context-files
 type: multiple_select
 section: build
 tags: context-engineering, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: What is a model's **context window**?
 A: The most tokens it can read at once
@@ -311,7 +330,7 @@ W: The longest time it can work on one task
 id: context-window-definition
 section: build
 tags: context-engineering, terminology
-source: https://docs.langchain.com/oss/python/concepts/context
+source: [LangChain: what context is](https://docs.langchain.com/oss/python/concepts/context)
 
 Q: How does the Deep Agents harness keep the context window from filling up?
 A: It summarizes older messages when the window is about 85% full
@@ -323,7 +342,7 @@ id: harness-context-compression
 type: multiple_select
 section: build
 tags: context-engineering, defaults, harness
-source: https://docs.langchain.com/oss/python/deepagents/context-engineering
+source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: The Deep Agents harness has just summarized a long conversation. Which of these does the agent still have in its context?
 A: What the user is trying to do
@@ -336,7 +355,7 @@ id: what-a-summary-keeps
 type: multiple_select
 section: build
 tags: context-engineering, harness
-source: https://docs.langchain.com/oss/python/deepagents/context-engineering
+source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: Which description fits `instructions.md`?
 A: It defines the agent's role, rules and style, and is loaded on every run
@@ -346,7 +365,7 @@ W: It describes the project to developers, and is not loaded by the agent
 id: instructions-md-purpose
 section: build
 tags: context-engineering, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
 
 Q: Which of these belongs in `instructions.md`?
 A:
@@ -390,8 +409,8 @@ interrupt_on:
 id: what-belongs-in-instructions-md
 section: build
 tags: instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: Good rules in `instructions.md` "define the hard cases". What does that mean?
 A: They say what to do when the agent can't fully do what was asked
@@ -401,7 +420,7 @@ W: They give a worked example for each kind of request
 id: instructions-define-hard-cases
 section: build
 tags: instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
 
 Q: Why is "Be careful with sources" a weak rule for `instructions.md`?
 A: It's too vague for the agent to act on
@@ -411,8 +430,8 @@ W: It's about safety, so it belongs in middleware
 id: vague-instruction-is-weak
 section: build
 tags: instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
-source: https://docs.langchain.com/oss/python/langchain/context-engineering
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
+source: [LangChain: context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
 
 Q: Which of these lines belong in the **Style** section of `instructions.md`?
 A: Keep answers under 200 words.
@@ -424,7 +443,7 @@ id: instructions-style-section
 type: multiple_select
 section: build
 tags: instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
 
 Q: How does your `instructions.md` relate to the built-in prompt of the Deep Agents harness?
 A: Both become part of the system prompt
@@ -434,8 +453,8 @@ W: Your file is sent as the first user message
 id: instructions-join-built-in-prompt
 section: build
 tags: harness, instructions
-source: https://docs.langchain.com/oss/python/deepagents/context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
+source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
 
 Q: What is the main cost of a very long `instructions.md`?
 A: It takes up part of the context window on every run
@@ -445,16 +464,16 @@ W: It is summarized on every run, which loses details
 id: long-instructions-cost
 section: build
 tags: context-engineering, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
-source: https://docs.langchain.com/oss/python/deepagents/context-engineering
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
+source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: A model can break a rule in `instructions.md`, even if the rule is clear.
 A: True
 id: instructions-are-not-enforced
 section: build
 tags: guardrails, instructions
-source: https://docs.langchain.com/oss/python/langchain/guardrails
-source: https://docs.langchain.com/oss/python/langchain/agents
+source: [LangChain: guardrails](https://docs.langchain.com/oss/python/langchain/guardrails)
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: Which of these describes a **skill**?
 A: A playbook for one repeatable task
@@ -464,8 +483,8 @@ W: A rule the agent follows on every run
 id: skill-definition
 section: build
 tags: skills, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: You want to add a skill called `release-notes`. Which of these does it need?
 A: A folder named `release-notes`
@@ -477,8 +496,8 @@ id: skill-required-files
 type: multiple_select
 section: build
 tags: project-structure, skills
-source: https://agentskills.io/specification
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Agent Skills: specification](https://agentskills.io/specification)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: Which part of a skill is in the agent's context from startup?
 A: Its `name` and `description`
@@ -488,7 +507,7 @@ W: Its whole `SKILL.md`
 id: skill-metadata-loads-at-startup
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: What is the **frontmatter** of a `SKILL.md` file?
 A: The header with its `name` and `description`
@@ -498,8 +517,8 @@ W: The first step of the skill's instructions
 id: skill-frontmatter-definition
 section: build
 tags: skills, terminology
-source: https://agentskills.io/specification
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Agent Skills: specification](https://agentskills.io/specification)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: A long procedure in `instructions.md` is needed in only a few conversations. What do you gain by moving it into a skill?
 A: It takes up context only when a task needs it
@@ -509,23 +528,23 @@ W: It can use tools that the agent doesn't have
 id: skill-advantage-over-instructions
 section: build
 tags: context-engineering, instructions, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: A `SKILL.md` file can instruct an agent to call a specific tool by name.
 A: True
 id: skill-can-name-a-tool
 section: build
 tags: skills, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: A `SKILL.md` can only refer to files in the skill's own folder, so it can't send the agent to a web page.
 A: False
 id: skill-can-link-to-web-pages
 section: build
 tags: skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://agentskills.io/specification
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Which of these is a valid `skills/brand-guidelines/SKILL.md`?
 A:
@@ -573,8 +592,8 @@ description: Use when writing anything for customers, like emails.
 id: valid-skill-md
 section: build
 tags: skills
-source: https://agentskills.io/specification
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Agent Skills: specification](https://agentskills.io/specification)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: Your agent has 40 skills, and the user's request matches one of them. What has the agent loaded once it follows that skill?
 A: 40 names and descriptions, and one full `SKILL.md`
@@ -584,8 +603,8 @@ W: 40 names and descriptions, but no full `SKILL.md`
 id: skill-loading-with-many-skills
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://agentskills.io/specification
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Why does the wording of a skill's `description` matter so much?
 A: The agent uses it to decide whether the skill applies
@@ -595,8 +614,8 @@ W: It is the only part of the skill that users can see
 id: skill-description-drives-selection
 section: build
 tags: skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: A skill's `description` says what the skill does. What else should it say?
 A: When to use the skill
@@ -606,8 +625,8 @@ W: How long the skill takes
 id: skill-description-says-when
 section: build
 tags: skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://agentskills.io/specification
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: What is **progressive disclosure**?
 A: Showing a short summary first, and the details only when needed
@@ -617,8 +636,8 @@ W: Streaming an answer to the user while the model writes it
 id: progressive-disclosure-definition
 section: build
 tags: context-engineering, skills, terminology
-source: https://agentskills.io/specification
-source: https://docs.langchain.com/oss/python/deepagents/skills
+source: [Agent Skills: specification](https://agentskills.io/specification)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: Which fields must every skill have in its metadata?
 A: `name`
@@ -630,15 +649,15 @@ id: skill-metadata-required-fields
 type: multiple_select
 section: build
 tags: skills
-source: https://agentskills.io/specification
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: A skill's `name` and `description` take up context even in model calls that have nothing to do with the skill.
 A: True
 id: skill-metadata-in-every-model-call
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
 
 Q: Which part of a skill are its **instructions**?
 A: The body of its `SKILL.md`
@@ -648,7 +667,7 @@ W: The part of `instructions.md` that names it
 id: skill-instructions-definition
 section: build
 tags: skills, terminology
-source: https://agentskills.io/specification
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: What makes an agent load the full instructions of a skill?
 A: A task that matches the skill's description
@@ -658,8 +677,8 @@ W: A new conversation, before the first model call
 id: skill-instructions-load-trigger
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://agentskills.io/specification
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Your project has a skill in `skills/report/`. Which of these are the skill's **supporting files**?
 A: `skills/report/scripts/extract.py`
@@ -672,8 +691,8 @@ id: skill-supporting-files
 type: multiple_select
 section: build
 tags: project-structure, skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://agentskills.io/specification
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: An agent has just opened a skill's `SKILL.md`. When does it load the files in the skill's `references/` folder?
 A: When the `SKILL.md` tells it to use them
@@ -683,8 +702,8 @@ W: After the `SKILL.md`, on its next model call
 id: supporting-files-load-when-told
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://agentskills.io/specification
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Which of these are true of a **skill**, but not of a **tool**?
 A: The agent reads it, instead of calling it
@@ -696,8 +715,8 @@ id: skill-compared-with-tool
 type: multiple_select
 section: build
 tags: skills, terminology, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: What goes in the `scripts/` folder of a skill?
 A: Code the agent can run when it uses the skill
@@ -707,8 +726,8 @@ W: Prompts that the skill sends to a subagent
 id: skill-scripts-folder
 section: build
 tags: project-structure, skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://agentskills.io/specification
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Your `arxiv-search` skill comes with `scripts/search.py`. Which step in its `SKILL.md` lets the agent use the script?
 A: Copy `scripts/search.py` into your sandbox, then run it with the user's query.
@@ -718,7 +737,7 @@ W: Read `scripts/search.py`, then work out what it would print for the query.
 id: skill-step-that-runs-a-script
 section: build
 tags: skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: A skill tells your agent to run a Python script. What does the agent need for that?
 A: A sandbox
@@ -728,8 +747,8 @@ W: An `@tool` decorator
 id: skill-scripts-need-a-sandbox
 section: build
 tags: skills, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-sandboxes
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
 Q: Which page defines the open standard for Agent Skills?
 A: https://agentskills.io/specification
@@ -739,7 +758,7 @@ W: https://agents.md
 id: agent-skills-standard-page
 section: build
 tags: skills
-source: https://agentskills.io/specification
+source: [Agent Skills: specification](https://agentskills.io/specification)
 
 Q: Which of these are good reasons to write a skill?
 A: You keep repeating the same guidelines for one kind of task
@@ -751,8 +770,8 @@ id: when-to-write-a-skill
 type: multiple_select
 section: build
 tags: context-engineering, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://docs.langchain.com/oss/python/deepagents/skills
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Deep Agents: skills](https://docs.langchain.com/oss/python/deepagents/skills)
 
 Q: You add `skills/release-notes/SKILL.md` to your project. What do you change in `agent.py` so that the agent finds the skill?
 A: Nothing
@@ -762,16 +781,16 @@ W: Add `"/skills/"` to `routes`
 id: skills-need-no-agent-py-change
 section: build
 tags: agent-definition, project-structure, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-agent-definition
+source: [Managed Agents: skills](https://docs.langchain.com/langsmith/python/managed-agents-skills)
+source: [Managed Agents: define an agent](https://docs.langchain.com/langsmith/python/managed-agents-agent-definition)
 
 Q: While it runs, a managed agent can use its file tools to improve its own `instructions.md` and skills.
 A: False
 id: agent-cannot-edit-instructions-or-skills
 section: build
 tags: guardrails, instructions, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-context-hub
-source: https://docs.langchain.com/langsmith/python/managed-agents-instructions
+source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
+source: [Managed Agents: instructions](https://docs.langchain.com/langsmith/python/managed-agents-instructions)
 
 ### Context Hub
 
@@ -785,14 +804,14 @@ id: context-hub-contents
 type: multiple_select
 section: build
 tags: context-engineering, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-context-hub
+source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
 
 Q: You edit a deployed agent's instructions in Context Hub. The agent uses the new version only after the next `mda deploy`.
 A: False
 id: context-hub-edits-need-no-redeploy
 section: deploy
 tags: deployment, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-context-hub
+source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
 
 Q: What happens when you save a change to a file in Context Hub?
 A: LangSmith saves it as a new commit in the agent's Context Hub repo
@@ -802,8 +821,8 @@ W: LangSmith replaces the file, and the old version is gone
 id: context-hub-save-creates-commit
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/use-the-context-hub
-source: https://docs.langchain.com/langsmith/context-engineering-concepts
+source: [LangSmith: use the Context Hub](https://docs.langchain.com/langsmith/use-the-context-hub)
+source: [LangSmith: context engineering](https://docs.langchain.com/langsmith/context-engineering-concepts)
 
 Q: A support lead wants to reword one sentence in a deployed agent's instructions. What is the fastest way that works?
 A: Edit the file in Context Hub
@@ -813,7 +832,7 @@ W: Edit the file in the Git repo, then run `mda dev`
 id: fastest-way-to-edit-deployed-instructions
 section: deploy
 tags: cli, deployment, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-context-hub
+source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
 
 Q: Someone edited `instructions.md` in Context Hub after your last deploy. What happens when you run `mda deploy` in your terminal?
 A: It asks whether to overwrite their version, and keeps it by default
@@ -823,14 +842,14 @@ W: It merges both versions into one, without asking
 id: deploy-with-context-hub-conflict
 section: deploy
 tags: cli, defaults, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-context-hub
+source: [Managed Agents: Context Hub](https://docs.langchain.com/langsmith/python/managed-agents-context-hub)
 
 Q: Skills that you edit while `mda dev` is running stay on your machine: the Context Hub of your deployed agent doesn't change.
 A: True
 id: mda-dev-uses-a-local-context-hub
 section: test
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-local-development
+source: [Managed Agents: local development](https://docs.langchain.com/langsmith/python/managed-agents-local-development)
 
 ### Tools and Middleware
 
@@ -844,7 +863,7 @@ W: A server that offers functions the agent can call
 id: tool-definition
 section: build
 tags: terminology, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: Finish the sentence: tools turn a model that talks into an agent that...
 A: acts
@@ -854,8 +873,8 @@ W: remembers
 id: tools-let-an-agent-act
 section: build
 tags: terminology, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
-source: https://docs.langchain.com/oss/python/langchain/agents
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: The model asks for a call to one of your own Python tools. What runs the function?
 A: The harness
@@ -865,8 +884,8 @@ W: Context Hub
 id: harness-runs-tool-calls
 section: build
 tags: harness, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/agents
-source: https://docs.langchain.com/oss/python/langchain/models
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
+source: [LangChain: models](https://docs.langchain.com/oss/python/langchain/models)
 
 Q: A tool call finishes without an error. What does the model see of it?
 A: Its result, which the harness adds to the context
@@ -876,8 +895,8 @@ W: A summary of its result, which another model writes
 id: tool-result-joins-context
 section: build
 tags: context-engineering, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
-source: https://docs.langchain.com/oss/python/langchain/models
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
+source: [LangChain: models](https://docs.langchain.com/oss/python/langchain/models)
 
 Q: A tool's result has just reached the model. What can the model do next?
 A: Call another tool
@@ -889,7 +908,7 @@ id: model-choices-after-a-tool-call
 type: multiple_select
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/agents
+source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: Your agent has no custom tools and no MCP servers. Which of these tools does it still get from the Deep Agents harness?
 A: `read_file`
@@ -903,8 +922,8 @@ id: harness-built-in-tools
 type: multiple_select
 section: build
 tags: defaults, harness, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/overview
-source: https://docs.langchain.com/oss/python/deepagents/tools
+source: [Deep Agents: overview](https://docs.langchain.com/oss/python/deepagents/overview)
+source: [Deep Agents: tools](https://docs.langchain.com/oss/python/deepagents/tools)
 
 Q: Managed Agents sorts the files in a project into kinds. Which kind is `tools/search.py`?
 A: Application code
@@ -914,7 +933,7 @@ W: Dependencies and secrets
 id: custom-tools-are-application-code
 section: build
 tags: project-structure, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
 Q: Which of these give a managed agent new tools?
 A: Writing them yourself in Python
@@ -926,8 +945,8 @@ id: ways-to-add-tools
 type: multiple_select
 section: build
 tags: project-structure, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 Q: Where do you put the tools that you write for a managed agent?
 A: In `tools/`, at the root of the project
@@ -937,7 +956,7 @@ W: In `skills/tools/`, next to the skills
 id: custom-tools-folder
 section: build
 tags: project-structure, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: Which decorator turns a Python function into a LangChain tool?
 A: `@tool`
@@ -947,7 +966,7 @@ W: `@wrap_tool_call`
 id: tool-decorator
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: Which parts of a `@tool` function end up in the schema that the model sees?
 A: Its name
@@ -960,14 +979,14 @@ id: tool-schema-parts
 type: multiple_select
 section: build
 tags: context-engineering, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: Before a model calls a tool, it reads the tool's Python code to learn what the tool does.
 A: False
 id: model-does-not-see-tool-code
 section: build
 tags: context-engineering, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: Why does a `@tool` function need type hints on its arguments?
 A: They define the tool's input schema
@@ -977,14 +996,14 @@ W: They take the place of its docstring
 id: tool-type-hints-define-schema
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: The Deep Agents harness finds the functions you save in `tools/` by itself, so you don't import them in `agent.py`.
 A: False
 id: custom-tools-are-not-discovered
 section: build
 tags: agent-definition, project-structure, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: You wrote a `search_web` tool in `tools/search.py`. What makes your agent able to call it?
 A: Importing it in `agent.py`, and passing it in `tools`
@@ -994,15 +1013,15 @@ W: Saving it in `tools/`, and restarting `mda dev`
 id: custom-tool-import-and-pass
 section: build
 tags: agent-definition, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: A model has to see the result of one tool call before it can ask for another.
 A: False
 id: several-tool-calls-in-one-turn
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/models
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: models](https://docs.langchain.com/oss/python/langchain/models)
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: In one turn, the model asks for the weather in three cities, with three calls to the same tool. How does the agent run them?
 A: In parallel
@@ -1012,8 +1031,8 @@ W: As one merged call
 id: tool-calls-run-in-parallel
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/models
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: models](https://docs.langchain.com/oss/python/langchain/models)
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: The model calls three tools in one turn. Two finish in a second, and the third takes a minute. When does the model see the results?
 A: All three after a minute
@@ -1023,7 +1042,7 @@ W: Each one when the model asks for it
 id: parallel-tool-results-arrive-together
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 #### MCP
 
@@ -1035,7 +1054,7 @@ W: Model Capability Protocol
 id: mcp-stands-for
 section: build
 tags: terminology
-source: https://modelcontextprotocol.io/docs/getting-started/intro
+source: [MCP: what it is](https://modelcontextprotocol.io/docs/getting-started/intro)
 
 Q: What is MCP?
 A: An open standard for connecting agents to external tools
@@ -1045,8 +1064,8 @@ W: A LangSmith service for hosting your own tools
 id: mcp-definition
 section: build
 tags: terminology, tool-calling
-source: https://modelcontextprotocol.io/docs/getting-started/intro
-source: https://docs.langchain.com/oss/python/langchain/mcp
+source: [MCP: what it is](https://modelcontextprotocol.io/docs/getting-started/intro)
+source: [LangChain: MCP](https://docs.langchain.com/oss/python/langchain/mcp)
 
 Q: Your agent uses tools from a remote MCP server run by Linear. In the terms of MCP, who has which role?
 A: Your agent's app is the host, with a client for Linear
@@ -1056,7 +1075,7 @@ W: The model is the host, and your agent's app is a client
 id: mcp-host-and-client
 section: build
 tags: terminology
-source: https://modelcontextprotocol.io/docs/learn/architecture
+source: [MCP: architecture](https://modelcontextprotocol.io/docs/learn/architecture)
 
 Q: An agent connects to an MCP server and asks for its tools. What does the server's list say about them?
 A: What they are called
@@ -1068,8 +1087,8 @@ id: mcp-server-lists-tool-schemas
 type: multiple_select
 section: build
 tags: tool-calling
-source: https://modelcontextprotocol.io/docs/learn/architecture
-source: https://docs.langchain.com/oss/python/langchain/mcp
+source: [MCP: architecture](https://modelcontextprotocol.io/docs/learn/architecture)
+source: [LangChain: MCP](https://docs.langchain.com/oss/python/langchain/mcp)
 
 Q: An agent calls a tool on an MCP server. Where does the tool run, and what does the agent get back?
 A: It runs on the server, and the agent gets the result
@@ -1079,8 +1098,8 @@ W: It runs in the agent, and the server checks the result
 id: mcp-server-returns-tool-result
 section: build
 tags: tool-calling
-source: https://modelcontextprotocol.io/docs/learn/architecture
-source: https://docs.langchain.com/oss/python/langchain/mcp
+source: [MCP: architecture](https://modelcontextprotocol.io/docs/learn/architecture)
+source: [LangChain: MCP](https://docs.langchain.com/oss/python/langchain/mcp)
 
 Q: How do you connect a managed agent to an MCP server?
 A: Declare the server with `define_mcp` in `tools/mcp.py`
@@ -1090,7 +1109,7 @@ W: List the server's URL in an `mcp.json` file
 id: mcp-servers-declared-in-tools-mcp
 section: build
 tags: project-structure, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 Q: Managed Agents offers built-in web search through an MCP server. Which company's search does it use?
 A: Parallel
@@ -1100,14 +1119,14 @@ W: Brave
 id: built-in-web-search-provider
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-search
+source: [Managed Agents: web search](https://docs.langchain.com/langsmith/python/managed-agents-search)
 
 Q: After you declare an MCP server in `tools/mcp.py`, you still have to add it to `tools` in `agent.py`.
 A: False
 id: mcp-needs-no-agent-py-change
 section: build
 tags: agent-definition, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 Q: Your `tools/mcp.py` declares a server called `docs`, which offers a tool called `search`. Which name does the agent see?
 A: `docs_search`
@@ -1117,7 +1136,7 @@ W: `search`
 id: mcp-tool-name-prefix
 section: build
 tags: defaults, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 Q: An MCP server offers 30 tools, and your agent should get only two of them. What do you add to that server's config?
 A: `include_tools`, with the names of the two
@@ -1127,7 +1146,7 @@ W: `tools`, with the names of the two
 id: mcp-include-tools
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 Q: `tools/mcp.py` is **managed configuration**. What does that mean?
 A: It takes effect because it exists, without an import in `agent.py`
@@ -1137,8 +1156,8 @@ W: It is copied to Context Hub, so your team can edit it there
 id: mcp-py-is-managed-configuration
 section: build
 tags: project-structure, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
 #### Human in the Loop
 
@@ -1147,8 +1166,8 @@ A: False
 id: instructions-cannot-require-approval
 section: build
 tags: guardrails, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/oss/python/langchain/guardrails
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [LangChain: guardrails](https://docs.langchain.com/oss/python/langchain/guardrails)
 
 Q: What does **human in the loop** mean for an agent?
 A: It pauses before a sensitive action until a person decides
@@ -1158,8 +1177,8 @@ W: It improves its answers with ratings from a person
 id: human-in-the-loop-definition
 section: build
 tags: guardrails, terminology
-source: https://docs.langchain.com/oss/python/langchain/human-in-the-loop
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
+source: [LangChain: human in the loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
 Q: Which argument of `define_deep_agent` makes the agent wait for approval before it calls `send_email`?
 A: `interrupt_on={"send_email": True}`
@@ -1169,8 +1188,8 @@ W: `middleware={"send_email": "approve"}`
 id: interrupt-on-requires-approval
 section: build
 tags: agent-definition, guardrails, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
 
 Q: An agent's tool call is waiting for a person. Which of these can the person choose?
 A: Approve
@@ -1182,8 +1201,8 @@ id: human-in-the-loop-decisions
 type: multiple_select
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
 
 Q: A person **approves** a paused tool call. What happens next?
 A: The harness runs the call exactly as the agent wrote it
@@ -1193,7 +1212,7 @@ W: The agent reads the approval, and decides whether to go on
 id: approve-runs-the-original-call
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
 
 Q: A person **edits** a paused tool call. Which arguments does the tool run with?
 A: The person's
@@ -1203,7 +1222,7 @@ W: New ones, which the agent writes after it reads the edit
 id: edit-runs-with-the-persons-arguments
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
 
 Q: A person **rejects** a paused tool call. What happens next?
 A: The call is skipped, and the agent is told
@@ -1213,7 +1232,7 @@ W: The call runs, but the agent doesn't see its result
 id: reject-skips-the-call-and-tells-the-agent
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
 
 Q: A deployed agent asks for approval on Friday, and the person answers on Monday. Why can the run still continue?
 A: The deployment saved the run's progress
@@ -1223,24 +1242,24 @@ W: The agent finished the run and only held back the answer
 id: paused-run-progress-is-saved
 section: deploy
 tags: deployment, guardrails
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/oss/python/langchain/human-in-the-loop
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [LangChain: human in the loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
 
 Q: While a tool call waits for a person's approval, the agent keeps planning its next steps.
 A: False
 id: agent-stops-while-awaiting-approval
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/oss/python/langchain/human-in-the-loop
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [LangChain: human in the loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
 
 Q: In LangSmith Studio, opened by `mda dev`, you can see a tool call that waits for approval, and you can answer it.
 A: True
 id: studio-shows-and-resumes-interrupts
 section: test
 tags: cli, guardrails
-source: https://docs.langchain.com/langsmith/python/managed-agents-tools
-source: https://docs.langchain.com/langsmith/python/managed-agents-local-development
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Managed Agents: local development](https://docs.langchain.com/langsmith/python/managed-agents-local-development)
 
 #### Middleware
 
@@ -1252,8 +1271,8 @@ W: The model decides for both, but middleware runs first
 id: who-decides-tools-and-middleware
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/middleware/overview
-source: https://docs.langchain.com/oss/python/langchain/tools
+source: [LangChain: middleware](https://docs.langchain.com/oss/python/langchain/middleware/overview)
+source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools)
 
 Q: Which of these are hooks that middleware can use?
 A: `before_agent`
@@ -1269,7 +1288,7 @@ id: middleware-hooks
 type: multiple_select
 section: build
 tags: harness
-source: https://docs.langchain.com/oss/python/langchain/middleware/custom
+source: [LangChain: custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom)
 
 Q: Your agent's `middleware` list has a `before_model` hook. When does the hook run?
 A: Before every model call
@@ -1279,8 +1298,8 @@ W: Before model calls that ask for it
 id: middleware-runs-unconditionally
 section: build
 tags: guardrails, harness
-source: https://docs.langchain.com/oss/python/langchain/middleware/custom
-source: https://docs.langchain.com/oss/python/langchain/middleware/overview
+source: [LangChain: custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom)
+source: [LangChain: middleware](https://docs.langchain.com/oss/python/langchain/middleware/overview)
 
 Q: You write your own middleware for a managed agent. In which folder does its file belong?
 A: `middleware/`
@@ -1290,7 +1309,7 @@ W: `.mda/middleware/`
 id: custom-middleware-folder
 section: build
 tags: project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: You write a middleware function that should run after each model call. How do you say so?
 A: With the decorator `@after_model`
@@ -1300,7 +1319,7 @@ W: With its place at the end of `middleware`
 id: middleware-decorator-sets-the-hook
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/oss/python/langchain/middleware/custom
+source: [LangChain: custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom)
 
 Q: You saved a new hook in `middleware/log_calls.py`, but it never runs. What did you most likely forget?
 A: To import it in `agent.py`, and pass it in `middleware`
@@ -1310,7 +1329,7 @@ W: To run `mda pull`, and restart the agent
 id: custom-middleware-import-and-pass
 section: build
 tags: agent-definition, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: What do you find in the module `langchain.agents.middleware`?
 A: Pre-built middleware
@@ -1320,8 +1339,8 @@ W: The hooks that LangSmith runs
 id: langchain-middleware-module
 section: build
 tags: harness
-source: https://docs.langchain.com/oss/python/langchain/middleware/built-in
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [LangChain: prebuilt middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: What does this middleware do?
 ```python
@@ -1334,7 +1353,7 @@ W: Stops a model call after 50 seconds
 id: model-call-limit-run-limit
 section: build
 tags: guardrails
-source: https://docs.langchain.com/oss/python/langchain/middleware/built-in
+source: [LangChain: prebuilt middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
 
 Q: What does this middleware do?
 ```python
@@ -1347,8 +1366,8 @@ W: It stops the agent from sending emails without approval
 id: pii-middleware-redacts-input
 section: build
 tags: guardrails
-source: https://docs.langchain.com/oss/python/langchain/middleware/built-in
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [LangChain: prebuilt middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: Which two kinds of middleware can you pass to an agent?
 A: Pre-built and custom
@@ -1358,7 +1377,7 @@ W: Input and output
 id: middleware-two-kinds
 section: build
 tags: terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: Which of these are already part of the Deep Agents harness, without adding them to `middleware`?
 A: `SummarizationMiddleware`
@@ -1370,7 +1389,7 @@ id: harness-included-middleware
 type: multiple_select
 section: build
 tags: defaults, harness
-source: https://docs.langchain.com/oss/python/deepagents/customization
+source: [Deep Agents: customization](https://docs.langchain.com/oss/python/deepagents/customization)
 
 Q: Which of these jobs should you give to **middleware**?
 A: Retrying a model call that failed
@@ -1382,8 +1401,8 @@ id: retries-belong-in-middleware
 type: multiple_select
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/langchain/middleware/built-in
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [LangChain: prebuilt middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: You have to record every tool call and its result, even those that the model never mentions. What is the most reliable way?
 A: Middleware around each tool call
@@ -1393,15 +1412,15 @@ W: A skill about logging in `skills/`
 id: record-tool-calls-with-middleware
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
-source: https://docs.langchain.com/oss/python/langchain/middleware/custom
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
+source: [LangChain: custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom)
 
 Q: Managed Agents runs your custom middleware hooks whether or not you write them as `async` functions.
 A: False
 id: custom-middleware-must-be-async
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-middleware
+source: [Managed Agents: middleware](https://docs.langchain.com/langsmith/python/managed-agents-middleware)
 
 Q: On which page of the docs does LangChain list its pre-built middleware?
 A: https://docs.langchain.com/oss/python/langchain/middleware/built-in
@@ -1411,7 +1430,7 @@ W: https://docs.langchain.com/oss/python/langchain/tools
 id: prebuilt-middleware-page
 section: build
 tags: harness
-source: https://docs.langchain.com/oss/python/langchain/middleware/built-in
+source: [LangChain: prebuilt middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
 
 #### Subagents
 
@@ -1423,8 +1442,8 @@ W: A tool that asks a person for a decision
 id: subagent-definition
 section: build
 tags: terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: Which of these can a subagent have of its own, separate from the main agent's?
 A: A system prompt
@@ -1437,8 +1456,8 @@ id: what-a-subagent-has-of-its-own
 type: multiple_select
 section: build
 tags: agent-definition, context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: What are benefits of subagents?
 A: The main agent gets a subagent's result without every step it took to get there
@@ -1451,8 +1470,8 @@ id: subagent-benefits
 type: multiple_select
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: The main agent needs a subagent's answer before it can go on. Which built-in tool does it call?
 A: `task`
@@ -1462,7 +1481,7 @@ W: `run_subagent`
 id: task-tool-calls-a-subagent
 section: build
 tags: harness, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: A main agent has five subagents. What does it use to choose one for a task?
 A: Their descriptions
@@ -1472,16 +1491,16 @@ W: Their order in `subagents`
 id: subagent-chosen-by-description
 section: build
 tags: agent-definition, context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: From the main agent's point of view, handing work to a subagent is a tool call like any other.
 A: True
 id: subagents-look-like-a-tool
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: By default, what does a subagent know about the main agent's conversation with the user?
 A: Only what the main agent writes in the task
@@ -1491,23 +1510,23 @@ W: A summary that the harness writes
 id: subagent-does-not-see-conversation
 section: build
 tags: context-engineering, defaults
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: While a subagent works on a `task`, it can ask the main agent a question and wait for the answer.
 A: False
 id: subagent-cannot-ask-during-a-task
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
-source: https://docs.langchain.com/oss/python/deepagents/overview
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
+source: [Deep Agents: overview](https://docs.langchain.com/oss/python/deepagents/overview)
 
 Q: A subagent can open a file that the main agent saved in its sandbox.
 A: True
 id: subagents-share-the-filesystem
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: The main agent has the custom tools `search_web` and `send_email`. A subagent sets `tools=[run_sql]`. Which of the three can the subagent call?
 A: Only `run_sql`
@@ -1517,15 +1536,15 @@ W: None, because the main agent doesn't have `run_sql`
 id: subagent-tools-replace-inherited-tools
 section: build
 tags: agent-definition, tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: A main agent using synchronous subagents is limited to running one subagent at a time.
 A: False
 id: main-agent-runs-subagents-in-parallel
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: How do you declare a subagent for a managed agent?
 A: As a dictionary in the `subagents` list in `agent.py`
@@ -1535,7 +1554,7 @@ W: As a server in the `servers` of `tools/mcp.py`
 id: declare-subagents-in-agent-py
 section: build
 tags: agent-definition, project-structure
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Which of these fields does the definition of a custom subagent always need?
 A: `name`
@@ -1547,7 +1566,7 @@ id: subagent-required-fields
 type: multiple_select
 section: build
 tags: agent-definition, defaults
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Which of these are good practice when you declare subagents?
 A: Tell it exactly what to return to the main agent
@@ -1560,8 +1579,8 @@ id: subagent-good-practices
 type: multiple_select
 section: build
 tags: agent-definition, context-engineering
-source: https://docs.langchain.com/oss/python/deepagents/subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: The main agent calls its `researcher` subagent twice with `task`. What does the second call know about the first?
 A: Nothing, unless the new task or a file tells it
@@ -1571,8 +1590,8 @@ W: A summary of the first, written by the harness
 id: each-subagent-task-starts-fresh
 section: build
 tags: context-engineering, defaults
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
-source: https://docs.langchain.com/oss/python/deepagents/overview
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
+source: [Deep Agents: overview](https://docs.langchain.com/oss/python/deepagents/overview)
 
 Q: How do a main agent and a subagent that it calls with `task` pass information to each other?
 A: Through the task description that the main agent writes
@@ -1584,8 +1603,8 @@ id: how-main-agent-and-subagent-communicate
 type: multiple_select
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: What happens when an agent calls `task` three times in one turn?
 A: Three subagents work in parallel
@@ -1595,7 +1614,7 @@ W: One subagent works, and the other calls fail
 id: several-task-calls-in-one-turn
 section: build
 tags: tool-calling
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: A subagent's answers are too long, and in the wrong format. Where do you tell it what to return?
 A: In its `system_prompt`
@@ -1605,7 +1624,7 @@ W: In the main agent's `response_format`
 id: subagent-output-set-in-system-prompt
 section: build
 tags: agent-definition, instructions
-source: https://docs.langchain.com/oss/python/deepagents/subagents
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
 Q: An agent wants to hand off a task, but none of its custom subagents fit the description. What can it use instead?
 A: The built-in `general-purpose` subagent
@@ -1615,15 +1634,15 @@ W: A second copy of itself with the same conversation
 id: general-purpose-subagent-fallback
 section: build
 tags: defaults, harness
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: When the main agent calls the built-in `general-purpose` subagent with `task`, it keeps working while the subagent runs in the background.
 A: False
 id: general-purpose-with-task-is-synchronous
 section: build
 tags: defaults, harness
-source: https://docs.langchain.com/oss/python/deepagents/subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: A custom subagent sets none of these itself. Which of them does it get from the main agent?
 A: `model`
@@ -1638,7 +1657,7 @@ id: subagent-inherited-settings
 type: multiple_select
 section: build
 tags: agent-definition, defaults
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: You want a custom subagent to have all of the main agent's skills. What do you add to its definition?
 A: `"skills": ["/skills/"]`
@@ -1648,7 +1667,7 @@ W: Nothing, because it inherits them
 id: give-a-subagent-all-skills
 section: build
 tags: agent-definition, defaults, skills
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: A custom subagent runs in the default mode. When does it see your `instructions.md`?
 A: Never
@@ -1658,7 +1677,7 @@ W: Only if it has no `system_prompt`
 id: subagent-does-not-see-instructions
 section: build
 tags: context-engineering, defaults, instructions
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Which of these are true of an **async** subagent, but not of a regular one?
 A: The main agent keeps working while it runs
@@ -1671,16 +1690,16 @@ id: async-compared-with-regular-subagent
 type: multiple_select
 section: build
 tags: context-engineering, deployment
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: While the main agent waits for a regular subagent, it can't answer new messages from the user.
 A: True
 id: no-chat-while-waiting-for-subagent
 section: build
 tags: context-engineering
-source: https://docs.langchain.com/langsmith/python/managed-agents-channels
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Managed Agents: channels](https://docs.langchain.com/langsmith/python/managed-agents-channels)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: What do you add to a subagent's definition to make it run in the background?
 A: `"async": True`
@@ -1690,7 +1709,7 @@ W: `"update_strategy": "async"`
 id: async-subagent-field
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Where does an async subagent run?
 A: On a thread of its own
@@ -1700,8 +1719,8 @@ W: Inside the main agent's graph
 id: async-subagent-has-own-thread
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: Managed Agents builds each async subagent in your project as a separate...
 A: graph
@@ -1711,7 +1730,7 @@ W: sandbox
 id: async-subagent-has-own-graph
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: When does Managed Agents find out which async subagents your project declares?
 A: At build time
@@ -1721,7 +1740,7 @@ W: On each new thread
 id: async-subagents-found-at-build-time
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Your `agent.py` creates its async subagents with this expression. What happens to them?
 ```python
@@ -1741,7 +1760,7 @@ W: They work, because the build runs the loop
 id: async-subagents-from-a-loop-get-no-graph
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Which of these tools does a deployed managed agent get for working with async subagents?
 A: `start_async_task`
@@ -1755,8 +1774,8 @@ id: async-task-tools
 type: multiple_select
 section: build
 tags: harness, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: Your agent declares async subagents. What does `mda evals` do with them?
 A: It runs them on a local Agent Server
@@ -1766,7 +1785,7 @@ W: It runs them as regular subagents
 id: mda-evals-runs-async-subagents
 section: test
 tags: cli
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: An async subagent finishes while the main agent is busy with a run. When does the main agent get the result?
 A: Before its next model call in that run
@@ -1776,7 +1795,7 @@ W: Only when it calls `check_async_task`
 id: async-result-while-main-agent-is-busy
 section: build
 tags: context-engineering, defaults
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: An async subagent finishes while the main agent is idle. What happens by default?
 A: The result wakes the main agent with a new run
@@ -1786,7 +1805,7 @@ W: The result is dropped, because no run is active
 id: async-result-while-main-agent-is-idle
 section: build
 tags: defaults, deployment
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: The main agent's run is paused for a person's approval when an async subagent finishes. When does the main agent get the result?
 A: After the person has answered
@@ -1796,15 +1815,15 @@ W: Not at all, because the run is paused
 id: async-result-during-approval
 section: build
 tags: guardrails
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: A subagent can pause and wait for a person to approve one of its tool calls.
 A: True
 id: subagents-can-ask-for-approval
 section: build
 tags: guardrails, tool-calling
-source: https://docs.langchain.com/oss/python/deepagents/human-in-the-loop
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: human in the loop](https://docs.langchain.com/oss/python/deepagents/human-in-the-loop)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: What changes when you set `"mode": "fork"` on an async subagent?
 A: It starts with a copy of the main agent's conversation
@@ -1814,7 +1833,7 @@ W: It starts twice, and the main agent picks the better answer
 id: async-subagent-fork-mode
 section: build
 tags: agent-definition, context-engineering
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: An async subagent has `"update_strategy": "enqueue"`. The main agent sends it new instructions while it is working. What happens to them?
 A: They wait until its current run ends
@@ -1824,7 +1843,7 @@ W: They are ignored until it is idle, then lost
 id: async-subagent-enqueue-updates
 section: build
 tags: agent-definition
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: An async subagent has `"notify_parent": False`, and finishes its work. Which of these can still happen?
 A: The main agent gets the result if it is busy with a run
@@ -1836,7 +1855,7 @@ id: async-subagent-notify-parent-false
 type: multiple_select
 section: build
 tags: agent-definition, deployment
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: What do you put in the `webhook` field of an async subagent?
 A: A URL that Agent Server calls when the subagent finishes a run
@@ -1846,7 +1865,7 @@ W: A URL that the user opens to follow the subagent's work
 id: async-subagent-webhook
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: You declare an async subagent in your own project. Which `graph_id` do you give it?
 A: None, because Managed Agents sets it
@@ -1856,7 +1875,7 @@ W: The ID of the main agent's thread
 id: async-subagent-graph-id-is-managed
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: When should a subagent's definition have a `url`?
 A: When it runs on another deployment
@@ -1866,8 +1885,8 @@ W: When it reports to a webhook
 id: subagent-url-means-another-deployment
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
-source: https://docs.langchain.com/oss/python/deepagents/async-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Deep Agents: async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents)
 
 Q: Managed Agents connects your **async** subagents by itself. Which fields should you therefore leave out of their definitions?
 A: `headers`
@@ -1882,7 +1901,7 @@ id: async-subagent-fields-to-leave-out
 type: multiple_select
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 Q: You compiled your own LangGraph graph. Can you turn it into an async subagent by passing it as `runnable`?
 A: No, because Managed Agents builds the graph of an async subagent
@@ -1892,7 +1911,7 @@ W: Yes, if you also set `"mode": "fork"`
 id: async-subagent-runnable-is-managed
 section: deploy
 tags: agent-definition, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-subagents
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
 ## Module 2
 
@@ -1909,8 +1928,8 @@ id: always-on-agent-traits
 type: multiple_select
 section: deploy
 tags: deployment, terminology
-source: https://academy.langchain.com/courses/managed-agents
-source: https://www.langchain.com/blog/building-persistent-agents
+source: [LangChain Academy: Building and Deploying Managed Agents](https://academy.langchain.com/courses/managed-agents)
+source: [LangChain blog: building persistent agents](https://www.langchain.com/blog/building-persistent-agents)
 
 Q: What kind of agents is LangSmith **Agent Server** built for?
 A: Always-on agents, which work remotely for many users
@@ -1920,8 +1939,8 @@ W: Embedded agents, which run inside your app's own code
 id: agent-server-is-for-always-on-agents
 section: deploy
 tags: deployment, terminology
-source: https://www.langchain.com/blog/building-persistent-agents
-source: https://docs.langchain.com/langsmith/agent-server
+source: [LangChain blog: building persistent agents](https://www.langchain.com/blog/building-persistent-agents)
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: Which layer of a managed agent does LangSmith **Agent Server** provide?
 A: The infrastructure that the agent runs on
@@ -1931,23 +1950,23 @@ W: The model that decides the agent's next step
 id: agent-server-is-the-infrastructure-layer
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: `mda dev` starts an Agent Server on your own machine.
 A: True
 id: mda-dev-starts-a-local-agent-server
 section: test
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-local-development
+source: [Managed Agents: local development](https://docs.langchain.com/langsmith/python/managed-agents-local-development)
 
 Q: With `mda dev`, runs on your own machine are as durable as runs on a deployment.
 A: False
 id: mda-dev-runs-are-less-durable
 section: test
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/local-dev-testing
-source: https://docs.langchain.com/langsmith/python/managed-agents-cli
+source: [Agent Server: local development](https://docs.langchain.com/langsmith/local-dev-testing)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: What is a **thread** in Agent Server?
 A: A conversation that keeps its state between messages
@@ -1957,7 +1976,7 @@ W: One of the tasks that a worker runs in parallel
 id: thread-definition
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/use-threads
+source: [Agent Server: threads](https://docs.langchain.com/langsmith/use-threads)
 
 Q: What is a **run** in Agent Server?
 A: One turn of the agent, such as answering a message
@@ -1967,16 +1986,16 @@ W: One deployed version of the agent's code
 id: run-definition
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/runs
-source: https://docs.langchain.com/langsmith/use-threads
+source: [Agent Server: runs](https://docs.langchain.com/langsmith/runs)
+source: [Agent Server: threads](https://docs.langchain.com/langsmith/use-threads)
 
 Q: One run can hold many threads.
 A: False
 id: a-thread-holds-many-runs
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/use-threads
-source: https://docs.langchain.com/langsmith/runs
+source: [Agent Server: threads](https://docs.langchain.com/langsmith/use-threads)
+source: [Agent Server: runs](https://docs.langchain.com/langsmith/runs)
 
 Q: Which of these have their own endpoints in Agent Server's API?
 A: Threads
@@ -1990,16 +2009,16 @@ id: agent-server-api-endpoints
 type: multiple_select
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/server-api-ref
-source: https://docs.langchain.com/langsmith/python/managed-agents-schedules
+source: [Agent Server: API reference](https://docs.langchain.com/langsmith/server-api-ref)
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
 Q: Before apps, MCP clients and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
 A: False
 id: agent-server-comes-with-its-endpoints
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/agent-server
-source: https://docs.langchain.com/langsmith/python/managed-agents-mcp-endpoint
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
+source: [Managed Agents: MCP endpoint](https://docs.langchain.com/langsmith/python/managed-agents-mcp-endpoint)
 
 Q: A user sends a message to a deployed managed agent. What receives it first?
 A: An API server
@@ -2009,7 +2028,7 @@ W: The agent's model
 id: message-reaches-an-api-server-first
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: A Slack message reaches your managed agent. What decides which thread it belongs to?
 A: The runtime, by the Slack conversation it came from
@@ -2019,8 +2038,8 @@ W: The user, by picking the thread from a list in Slack
 id: runtime-maps-messages-to-threads
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-channels
-source: https://docs.langchain.com/langsmith/python/managed-agents-channels-slack
+source: [Managed Agents: channels](https://docs.langchain.com/langsmith/python/managed-agents-channels)
+source: [Managed Agents: Slack](https://docs.langchain.com/langsmith/python/managed-agents-channels-slack)
 
 Q: What does a **worker** do in Agent Server?
 A: It picks up a run from the queue, and executes the agent
@@ -2030,15 +2049,15 @@ W: It checks each tool call before the tool runs
 id: agent-server-worker-definition
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: By default, a run on Agent Server stops when the user closes the browser tab.
 A: False
 id: closing-the-tab-does-not-stop-a-run
 section: deploy
 tags: defaults, deployment
-source: https://docs.langchain.com/langsmith/cancel-run
-source: https://www.langchain.com/blog/building-persistent-agents
+source: [Agent Server: cancel a run](https://docs.langchain.com/langsmith/cancel-run)
+source: [LangChain blog: building persistent agents](https://www.langchain.com/blog/building-persistent-agents)
 
 Q: What is a **checkpoint**?
 A: A snapshot of a run's state, saved after a step
@@ -2048,16 +2067,16 @@ W: A test that the agent must pass before a deploy
 id: checkpoint-definition
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/agent-server
-source: https://docs.langchain.com/oss/python/langgraph/checkpointers
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
+source: [LangGraph: checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
 
 Q: An app can show a managed agent's answer token by token, while the model is still writing it.
 A: True
 id: agent-server-streams-tokens
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/streaming
-source: https://docs.langchain.com/langsmith/python/managed-agents-overview
+source: [Agent Server: streaming](https://docs.langchain.com/langsmith/streaming)
+source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
 
 Q: How many workers can a **Dedicated** deployment run at once?
 A: As many as the load needs, up to a limit
@@ -2067,14 +2086,14 @@ W: One for each thread, as long as it exists
 id: dedicated-deployment-scales-its-workers
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/cloud-platform-features
+source: [Agent Server: cloud features](https://docs.langchain.com/langsmith/cloud-platform-features)
 
 Q: When the load on a Dedicated deployment drops, Agent Server removes workers that it no longer needs.
 A: True
 id: agent-server-removes-idle-workers
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/cloud-platform-features
+source: [Agent Server: cloud features](https://docs.langchain.com/langsmith/cloud-platform-features)
 
 Q: What does it mean that a run on Agent Server is **durable**?
 A: If its worker stops, another one continues from the last checkpoint
@@ -2084,8 +2103,8 @@ W: If its worker stops, the user gets the part that is done
 id: durable-run-definition
 section: deploy
 tags: deployment, terminology
-source: https://docs.langchain.com/langsmith/agent-server
-source: https://docs.langchain.com/oss/python/deepagents/going-to-production
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
+source: [Deep Agents: going to production](https://docs.langchain.com/oss/python/deepagents/going-to-production)
 
 Q: You run `mda deploy` while your agent is in the middle of a run. What happens to that run?
 A: It finishes, or goes on later from its last checkpoint
@@ -2095,7 +2114,7 @@ W: It goes on, and the new version waits until it ends
 id: deploy-during-an-active-run
 section: deploy
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/agent-server-revisions
+source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-server-revisions)
 
 Q: Your agent is working on one user's message when another user writes on the same thread. What does Agent Server do by default?
 A: It queues the new message, and runs it after the current run
@@ -2105,16 +2124,16 @@ W: It runs the new message at once, next to the current run
 id: agent-server-queues-messages-by-default
 section: deploy
 tags: defaults, deployment
-source: https://docs.langchain.com/langsmith/double-texting
-source: https://docs.langchain.com/langsmith/python/managed-agents-channels
+source: [Agent Server: double texting](https://docs.langchain.com/langsmith/double-texting)
+source: [Managed Agents: channels](https://docs.langchain.com/langsmith/python/managed-agents-channels)
 
 Q: A run that waits three days for a person's approval uses more compute than one that waits a minute.
 A: False
 id: waiting-for-approval-uses-no-compute
 section: deploy
 tags: deployment, guardrails
-source: https://www.langchain.com/blog/building-persistent-agents
-source: https://www.langchain.com/blog/runtime-behind-production-deep-agents
+source: [LangChain blog: building persistent agents](https://www.langchain.com/blog/building-persistent-agents)
+source: [LangChain blog: the runtime behind Deep Agents](https://www.langchain.com/blog/runtime-behind-production-deep-agents)
 
 Q: A run pauses for a person's approval. What happens to its worker?
 A: It becomes free, and can take another run
@@ -2124,23 +2143,23 @@ W: It goes on with the steps that need no approval
 id: approval-pause-frees-the-worker
 section: deploy
 tags: deployment, guardrails
-source: https://www.langchain.com/blog/runtime-behind-production-deep-agents
-source: https://docs.langchain.com/langsmith/agent-server
+source: [LangChain blog: the runtime behind Deep Agents](https://www.langchain.com/blog/runtime-behind-production-deep-agents)
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: All the managed agents that you deploy with `mda deploy` share one Agent Server.
 A: False
 id: each-deployment-has-its-own-agent-server
 section: deploy
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/python/managed-agents-deploy
-source: https://docs.langchain.com/langsmith/agent-server-revisions
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
+source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-server-revisions)
 
 Q: By default, Agent Server saves only one checkpoint for each run, when the run ends.
 A: False
 id: run-saves-a-checkpoint-after-each-step
 section: deploy
 tags: defaults, deployment
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: Which database holds Agent Server's threads, runs, checkpoints and task queue by default?
 A: PostgreSQL
@@ -2150,8 +2169,8 @@ W: SQLite
 id: agent-server-stores-data-in-postgres
 section: deploy
 tags: defaults, deployment
-source: https://docs.langchain.com/langsmith/agent-server
-source: https://docs.langchain.com/langsmith/deploy-standalone-server
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
+source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/deploy-standalone-server)
 
 Q: What does Agent Server use Redis for?
 A: Passing signals between its API servers and its workers
@@ -2161,23 +2180,23 @@ W: Holding the files that an agent writes while it works
 id: agent-server-signals-through-redis
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/agent-server
-source: https://docs.langchain.com/langsmith/data-plane
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
+source: [LangSmith: data plane](https://docs.langchain.com/langsmith/data-plane)
 
 Q: On a Dedicated deployment, Agent Server can add workers without adding API servers.
 A: True
 id: api-servers-and-workers-scale-separately
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/cloud-platform-features
-source: https://docs.langchain.com/langsmith/agent-server
+source: [Agent Server: cloud features](https://docs.langchain.com/langsmith/cloud-platform-features)
+source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
 Q: A deploy ends every run in progress, so you should wait for them before you run `mda deploy`.
 A: False
 id: deploy-without-waiting-for-runs
 section: deploy
 tags: cli, deployment
-source: https://docs.langchain.com/langsmith/agent-server-revisions
+source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-server-revisions)
 
 Q: Which of these are supported ways to host Agent Server?
 A: On LangSmith's cloud
@@ -2191,6 +2210,6 @@ id: ways-to-host-agent-server
 type: multiple_select
 section: deploy
 tags: deployment
-source: https://docs.langchain.com/langsmith/deploy-overview
-source: https://docs.langchain.com/langsmith/byoc
-source: https://docs.langchain.com/langsmith/deploy-standalone-server
+source: [LangSmith: deploy agents](https://docs.langchain.com/langsmith/deploy-overview)
+source: [LangSmith: bring your own cloud](https://docs.langchain.com/langsmith/byoc)
+source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/deploy-standalone-server)

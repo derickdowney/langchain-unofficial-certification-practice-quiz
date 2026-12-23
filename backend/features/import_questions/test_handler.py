@@ -27,8 +27,10 @@ from features.import_questions.handler import (
 from shared.result import Err, Ok
 
 TAGS = "arithmetic\ncolors\neasy\n"
+BOOK = "[A book](https://example.com/book)"
+SITE = "[A site](https://example.com/wiki/Site_(web)#top)"
 
-SUMS = """\
+SUMS = f"""\
 # Course
 
 ## Basics
@@ -43,17 +45,17 @@ W: 6
 E: Two and two more are *four*.
 id: two-plus-two
 section: build
-source: https://example.com/sums
+source: {SITE}
 
 Q: 1 + 1 is 2.
 A: True
 id: sums-are-fun
 section: test
 tags: easy, arithmetic
-source: a book
+source: {BOOK}
 """
 
-COLORS = """\
+COLORS = f"""\
 # Course
 
 ## Basics
@@ -68,8 +70,8 @@ W: Green
 id: warm-colors
 type: multiple_select
 section: deploy
-source: a book
-source: another book
+source: {BOOK}
+source: {SITE}
 """
 
 # A question without its wrong answers, and a fact to write a question about.
@@ -120,7 +122,7 @@ def question(
     prompt: str = "Q: What?", answers: str = answers(1, 3), heading: str = "# Topic", **details: str
 ) -> str:
     """A file with one finished question, on line 3. A detail that is "" is left out."""
-    details = {"id": "q", "section": "build", "source": "a book"} | details
+    details = {"id": "q", "section": "build", "source": BOOK} | details
     lines = [f"{name}: {value}" for name, value in details.items() if value]
     return "\n".join([heading, "", prompt, answers, *lines, ""])
 
@@ -154,14 +156,14 @@ def test_normalizes_finished_questions() -> None:
         Choice(3, "6", False),
     )
     assert single.explanation == "Two and two more are *four*."
-    assert (single.sources, single.tags) == (("https://example.com/sums",), ())
+    assert (single.sources, single.tags) == ((SITE,), ())
     assert (true_false.id, true_false.type) == ("sums-are-fun", "true_false")
     assert true_false.choices == (Choice(0, "True", True), Choice(1, "False", False))
     assert true_false.explanation is None
     assert true_false.tags == ("arithmetic", "easy")  # sorted
     assert (multiple.id, multiple.type) == ("warm-colors", "multiple_select")
     assert [choice.correct for choice in multiple.choices] == [True, True, False, False]
-    assert multiple.sources == ("a book", "another book")
+    assert multiple.sources == (BOOK, SITE)
 
 
 @pytest.mark.parametrize(("right", "wrong"), [(1, 3), (8, 1)])
@@ -200,7 +202,7 @@ def test_an_explanation_can_have_several_paragraphs_and_a_code_block() -> None:
     q = one(question(answers=answers(1, 3) + f"\nE:  {text}\n"))
     assert q.explanation == text
     assert len(q.choices) == 4
-    assert (q.id, q.sources) == ("q", ("a book",))
+    assert (q.id, q.sources) == ("q", (BOOK,))
 
 
 def test_a_longer_fence_can_hold_a_code_block() -> None:
@@ -245,7 +247,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
             "explanation": None,
             "prompt": "What?",
             "section": "build",
-            "sources": ["a book"],
+            "sources": [BOOK],
             "topic": ["Topic"],
             "type": "true_false",
         },
@@ -263,7 +265,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
         {"answers": answers(1, 3) + "\nE: Because."},
         {"type": "multiple_select"},
         {"section": "test"},
-        {"source": "another book"},
+        {"source": SITE},
         {"heading": "# Another topic"},
     ],
 )
@@ -295,6 +297,10 @@ def test_tags_and_empty_space_do_not_change_the_hash(change: dict[str, str]) -> 
         pytest.param({"section": "ship"}, "`section` must be build, test, deploy or", id="section"),
         pytest.param({"source": ""}, "at least one `source`", id="no source"),
         pytest.param({"source": " "}, "at least one `source`", id="empty source"),
+        pytest.param({"source": "https://a.com"}, "`source` must be a link with", id="no title"),
+        pytest.param({"source": "[](https://a.com)"}, "`source` must be a link", id="empty title"),
+        pytest.param({"source": "[A](http://a.com)"}, "`source` must be a link", id="http"),
+        pytest.param({"source": f"{BOOK}, {SITE}"}, "`source` must be a link", id="two in one"),
         pytest.param({"tags": "easy, esay"}, "the tag 'esay' is not in tags.txt", id="tag"),
         pytest.param({"answers": answers(1, 2)}, "exactly 4 answers in all, but has 3", id="3"),
         pytest.param({"answers": answers(1, 4)}, "exactly 4 answers in all, but has 5", id="5"),
@@ -350,8 +356,8 @@ def test_question_rules(change: dict[str, str], message: str) -> None:
     [
         ("section: build", "sction: build", 9, "this line is not one of id, type, section, tags"),
         ("section: build", "id: r", 9, "this question already has `id`"),
-        ("source: a book", "source: a book\nMore", 11, "this line is not one of id, type, section"),
-        ("source: a book", "source: a book\nE: So.", 11, "`E:` goes below the answers, above the"),
+        (BOOK, f"{BOOK}\nMore", 11, "this line is not one of id, type, section"),
+        (BOOK, f"{BOOK}\nE: So.", 11, "`E:` goes below the answers, above the"),
         ("id: q", "E: So.\nE: And so.\nid: q", 9, "this question already has an `E:`"),
     ],
 )

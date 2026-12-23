@@ -18,7 +18,7 @@ A: True
 id: one-plus-one
 section: test
 tags: easy
-source: a book
+source: [A book](https://example.com/book)
 """
 
 

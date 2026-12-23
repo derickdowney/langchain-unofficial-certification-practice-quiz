@@ -28,7 +28,7 @@ E: Count it.
 id: one-plus-one
 section: test
 tags: {tags}
-source: a book
+source: [A book](https://example.com/book)
 """
     result = validate_content("easy\nhard\n", {"questions/sums.md": file})
     assert isinstance(result, Ok)
@@ -68,7 +68,7 @@ def test_first_import_saves_everything(db_session: Session) -> None:
     assert (revision.number, revision.topic_id) == (1, topic.id)
     assert (revision.type, revision.section) == ("true_false", "test")
     assert (revision.prompt, revision.explanation) == ("1 + 1 is 2.", "Count it.")
-    assert revision.sources == ["a book"]
+    assert revision.sources == ["[A book](https://example.com/book)"]
     assert revision.choices == [
         {"id": 0, "text": "True", "correct": True},
         {"id": 1, "text": "False", "correct": False},
