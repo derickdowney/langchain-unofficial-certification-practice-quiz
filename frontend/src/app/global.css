@@ -42,6 +42,12 @@
   color-scheme: dark;
 }
 
+/* An iPhone held sideways would enlarge the text of every wide block, such as "Practice options", but not
+   "Practice Mode" above it. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 /* Whatever the page scrolls to, such as a heading or the control whose key was pressed, ends up clear of
    the disclaimer banner, even when its text wraps on a phone. The room below is for the box around a
    choice's checkbox. There is more of it where a row stays at the bottom of the window. The buttons in

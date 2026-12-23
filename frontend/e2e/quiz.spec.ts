@@ -586,6 +586,12 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
 
 // In the window of a small phone, where the last row could cover the options. The unit tests have no
 // layout, and no browser that refuses a number by itself.
+// Only an iPhone enlarges text, so this can't see it happen. It sees whether the page still forbids it.
+test("no text grows when an iPhone is turned sideways", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveCSS("text-size-adjust", "100%");
+});
+
 test("the practice options stay hidden until a visitor opens them", async ({
   page,
 }) => {
