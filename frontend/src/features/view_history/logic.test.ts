@@ -35,21 +35,25 @@ test("the score is rounded down, as on the results", () => {
   });
 });
 
-test("a practice quiz says which topics and tags it was about", () => {
+test("a practice quiz says which questions it was about", () => {
   const topics = [["Course", "Module 1", "MCP"], ["Course B"]];
   const older = { topics, order: "shuffled" as const, length: null };
   const chosen = [
     DEFAULT_SETTINGS,
     { ...DEFAULT_SETTINGS, topics, tags: ["cli", "models"] },
-    older, // From before there was a choice of tags.
+    { ...DEFAULT_SETTINGS, only: "missed" as const },
+    { ...DEFAULT_SETTINGS, only: "missed" as const, topics },
+    older, // From before the other choices.
   ].map((settings) => describeAttempt(attempt(settings)));
 
   expect(chosen.map(({ name }) => name)).toEqual(
-    Array(3).fill("Practice quiz"),
+    Array(5).fill("Practice quiz"),
   );
   expect(chosen.map((summary) => summary.chosen)).toEqual([
     "",
     "MCP, Course B, cli, models",
+    "The ones I got wrong",
+    "The ones I got wrong, MCP, Course B",
     "MCP, Course B",
   ]);
 });

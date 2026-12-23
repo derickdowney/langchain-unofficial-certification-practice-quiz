@@ -2,7 +2,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 const NAME = "langchain-quiz";
-const VERSION = 3;
+const VERSION = 3; // The next one is 5: the branch `flag-questions` has used 4 (task 5H).
 
 /**
  * Every value is `unknown`, because other code may have written it: an older or newer version of

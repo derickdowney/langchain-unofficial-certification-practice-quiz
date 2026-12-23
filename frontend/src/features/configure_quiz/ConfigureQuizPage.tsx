@@ -14,6 +14,7 @@ import {
   describeSettings,
   examQuestions,
   matchingQuestions,
+  missedQuestions,
   practiceQuestions,
   tagsInUse,
   toggleTag,
@@ -110,13 +111,19 @@ function QuizSetup({
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
   const attempts = useAttempts();
+  const missed = useMemo(
+    () => missedQuestions(bank.questions, attempts ?? []),
+    [bank, attempts],
+  );
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
   const exam = mode === "exam";
   const historyKey = String(firstKey + (exam ? 2 : 3)); // An exam has no options, whose key is free.
   const chosen = describeSettings(settings);
-  const matching = matchingQuestions(bank.questions, settings).length;
+  const onlyMissed = settings.only === "missed";
+  const source = onlyMissed ? { ...bank, questions: missed } : bank;
+  const matching = matchingQuestions(source.questions, settings).length;
   const count = exam
     ? bank.questions.length
     : Math.min(matching, settings.length ?? matching);
@@ -175,7 +182,7 @@ function QuizSetup({
             mode,
             bank,
             settings,
-            questions: practiceQuestions(bank, settings),
+            questions: practiceQuestions(source, settings),
           },
     );
   }
@@ -219,6 +226,24 @@ function QuizSetup({
               </>
             )}
           </summary>
+          {/* Not before there is something to practice again. While it's ticked, it can always be unticked. */}
+          {(missed.length > 0 || onlyMissed) && (
+            <fieldset tabIndex={-1} aria-label="Questions">
+              <label className="setup-option">
+                <input
+                  type="checkbox"
+                  checked={onlyMissed}
+                  onChange={() =>
+                    change({ only: onlyMissed ? null : "missed" })
+                  }
+                />
+                <span>
+                  Only the ones I got wrong{" "}
+                  <span className="question-count">({missed.length})</span>
+                </span>
+              </label>
+            </fieldset>
+          )}
           <fieldset tabIndex={-1}>
             <legend>Order</legend>
             {(

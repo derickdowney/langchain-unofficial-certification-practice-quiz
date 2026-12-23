@@ -18,7 +18,7 @@ A free, unofficial practice quiz for the LangChain Academy certification exam, w
 
 ## How to do a task
 
-1. **Pick one.** If the owner gave a key (e.g. `3B`), do that task. If any task it needs is not ticked, say so and stop. Otherwise, take the first unticked task in the index below whose needed tasks are all ticked. Skip phase 8: its tasks are only done when the owner asks for them by key. If no task is left, say so and stop.
+1. **Pick one.** If the owner gave a key (e.g. `3B`), do that task. If any task it needs is not ticked, say so and stop. Otherwise, take the first unticked task in the index below whose needed tasks are all ticked. Skip phase 8, and every task that says "on hold": those are only done when the owner asks for them by key. If no task is left, say so and stop.
 2. **Find its file:** `plan/tasks/<KEY>-*.md`. Task files are written just in time. If the file doesn't exist yet, write it by following [TEMPLATE.md](TEMPLATE.md), show it to the owner and stop. Don't stage or commit it: the session that does the task commits it along with the work, so each task stays one commit. Someone does the task itself in a later session.
 3. **Read** the task file, then everything its *Read first* section lists, which always includes the *Completion notes* of the tasks it needs. If the task touches code, read all of [CONVENTIONS.md](CONVENTIONS.md) too. The task file should have everything else you need. If it leaves a question open, read the spec files its *Implements* line names, and only those. Never read all of `spec/`.
    Then run `git status`. `content/questions/langchain-academy.md` is often modified: those are the owner's notes, so leave them alone. If step 2 wrote this task's file in an earlier session, that file is new and uncommitted, which is expected. So are edits to `plan/README.md` that only touch this task's index line or add lines for tasks split from it, because writing the file may correct its needs or split it (`git diff plan/README.md` shows them). If anything else is changed or new, it may be the owner's work or an unfinished earlier try at this task: ask the owner which before you touch it.
@@ -108,9 +108,9 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5AA** On a phone, keep "Submit" and "Next question" at the bottom of the window, next to the arrows, so that nobody has to scroll to them (needs 5Q, 5W, 5Z) (added after 5Z)
 - [x] **5AB** Nest the score per topic as in the course, so that no name is there twice, in a panel on the results that is closed until the visitor opens it (needs 5E, 5Y) (added after 5K)
 - [x] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
-- [ ] **5H** Flag questions during a quiz, in the results and in the history (needs 5G)
-- [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)
-- [ ] **5J** Playwright tests for both modes, the history, the topic and tag filters, flags and retry (needs 3H, 5I, 5K)
+- [ ] **5H** *On hold: the owner doesn't want flags for now.* Flag questions during a quiz, in the results and in the history. It's finished on the branch `flag-questions`, which isn't merged (needs 5G)
+- [x] **5I** Retry: a Practice Mode option for only the questions that the visitor got wrong (needs 5G, 5K)
+- [ ] **5J** Playwright tests for both modes: an exam from start to history, and the topic and tag filters (needs 3H, 5I, 5K)
 - [ ] **5L** [you] Email LangChain a link to the site and ask for their blessing, as described in `spec/disclaimer.md`. The agent drafts the email and the owner sends it, before sharing the site widely. Record the answer (needs 3I, 4D, 5E) (added after 2A)
 
 ### Phase 6: Accounts and saved history
@@ -121,8 +121,8 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **6E** Attempt tables and `submit_attempt`: the server grades and saves an attempt in the format from 5F (needs 6C, 3B, 2C, 5F)
 - [ ] **6F** `list_attempts` and `get_attempt` slices (needs 6E)
 - [ ] **6G** Signed-in users save attempts to the server, and their history and the "missed only" retry come from it (needs 6D, 6F, 5G, 5I)
-- [ ] **6H** Flags on the server: `flag_question` and `list_flagged_questions`, used when signed in (needs 6C, 5H)
-- [ ] **6I** After sign-in, offer to move browser history into the account (`import_local_history`) (needs 6G, 6H)
+- [ ] **6H** *On hold, like 5H.* Flags on the server: `flag_question` and `list_flagged_questions`, used when signed in (needs 6C, 5H)
+- [ ] **6I** After sign-in, offer to move browser history into the account (`import_local_history`) (needs 6G)
 - [ ] **6J** End-to-end tests for the signed-in flows, which settles how they sign in (an open question in `spec/scope.md`). The method must also work against production, because 7E's synthetic check signs in the same way, so a sign-in shortcut that exists only in development or tests won't do (needs 6I, 3H)
 
 ### Phase 7: Reliability

@@ -10,6 +10,11 @@ export interface PracticeSettings {
    * attempts saved before there was a choice of tags don't have it.
    */
   tags?: string[];
+  /**
+   * "missed": only questions that the visitor got wrong the last time they answered them. Older quizzes
+   * and attempts don't have it.
+   */
+  only?: "missed" | null;
   order: "shuffled" | "by_topic";
   /** The most questions to ask, or `null` for all that match. */
   length: number | null;
@@ -19,6 +24,7 @@ export interface PracticeSettings {
 export const DEFAULT_SETTINGS: Required<PracticeSettings> = {
   topics: [],
   tags: [],
+  only: null,
   order: "shuffled",
   length: null,
 };

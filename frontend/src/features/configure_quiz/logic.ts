@@ -1,3 +1,4 @@
+import type { Attempt } from "@/shared/attempts/attempt";
 import {
   EXAM_SECTIONS,
   type BankQuestion,
@@ -59,6 +60,24 @@ export function matchingQuestions(
 }
 
 /**
+ * The questions that the visitor got wrong the last time they answered them, in either mode. A right
+ * answer takes a question off the list. `attempts` has the newest first, as `useAttempts` gives them.
+ */
+export function missedQuestions(
+  questions: readonly BankQuestion[],
+  attempts: readonly Attempt[],
+): BankQuestion[] {
+  const missed = new Set<string>();
+  for (const { answers } of attempts.toReversed()) {
+    for (const { question_id, correct } of answers) {
+      if (correct) missed.delete(question_id);
+      else missed.add(question_id);
+    }
+  }
+  return questions.filter(({ id }) => missed.has(id));
+}
+
+/**
  * The questions a Practice Mode quiz asks, in order. A set length is a random pick from the
  * matching questions. Each question's choices are shuffled too, except true/false, where True
  * always comes first.
@@ -87,10 +106,12 @@ export function practiceQuestions(
 export function describeSettings({
   topics,
   tags = [],
+  only,
   order,
   length,
 }: PracticeSettings): string {
   return [
+    only === "missed" && "the ones I got wrong",
     topics.length > 1 ? `${topics.length} topics` : topics[0]?.at(-1),
     tags.length > 1 ? `${tags.length} tags` : tags[0],
     order === "by_topic" && "in course order",

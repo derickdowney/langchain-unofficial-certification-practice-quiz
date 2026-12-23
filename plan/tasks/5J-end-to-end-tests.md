@@ -5,7 +5,7 @@
 **Who:** agent
 
 ## Goal
-Real-browser tests cover what phase 5 added: an exam from start to history, the topic and tag filters, and practicing flagged and missed questions. From 4D on, every push to `main` deploys, so these tests are what keeps a broken quiz off the live site.
+Real-browser tests cover what phase 5 added: an exam from start to history, and the topic and tag filters. Practicing the missed questions already has its test (5I), and flags are on hold (5H). From 4D on, every push to `main` deploys, so these tests are what keeps a broken quiz off the live site.
 
 ## Read first
 - Completion notes of 3H and of all the other phase 5 tasks except 5L. This file was written before the phase 5 tasks were done. Where a name or a text here differs from their notes, use theirs.
@@ -36,16 +36,15 @@ A and B stand for "Placeholder Course A" and "Placeholder Course B", and the tag
    - No question says "Correct" or "Incorrect", and the sections come in the order Build, Test, Deploy, Monitor.
    - The results: 80%; Build 3 of 3 (100%), Test 1 of 2 (50%), Deploy 2 of 3 (66%), Monitor 2 of 2 (100%); 10 questions once "Review Questions" is open (5Y), and 2 with "Only show the ones I got wrong".
    - "Back to the start", then "Your history": one row with "Exam", "80%" and "8 of 10". Its details show the same score and 10 questions. For a short practice quiz, `quiz.spec.ts` already compares the history with the results (5G).
-3. `e2e/practice.spec.ts`, two tests. Both first open "Practice options", because that panel is closed when the page opens (5O):
-   - **Filters:** "Topic Two (4)" ticks its subtopics and gives 4 questions. With the tag `placeholder-numbers` it gives 1, "What does this print?". "Topic Four" with the tag `placeholder-code` gives "No question matches" and a disabled button.
-   - **Flags and retry:** on "Topic One", flag the question that gets the right answer, and answer the other one wrong. Then "Only the ones I flagged (1)" starts a quiz of the first, and "Only the ones I got wrong last time (1)" a quiz of the second.
+3. `e2e/practice.spec.ts`, one test. It first opens "Practice options", because that panel is closed when the page opens (5O):
+   - "Topic Two (4)" ticks its subtopics and gives 4 questions. With the tag `placeholder-numbers` it gives 1, "What does this print?". "Topic Four" with the tag `placeholder-code` gives "No question matches" and a disabled button.
 4. Find things by role and text, as a visitor would, and not by CSS class.
 
 **Two traps:**
 - `questionOnScreen` doesn't wait. First wait for the heading "Question 1 of 2", or it looks before the question is there.
 - Playwright answers every browser dialog with "Cancel" unless the test handles it. Starting a quiz while another one has answers opens one (5A), so the new quiz wouldn't start.
 
-A version of these tests ran against a scratch copy of the finished phase before this file was written. All 6 tests passed in about 9 seconds, several times in a row.
+A version of these tests ran against a scratch copy of the finished phase before this file was written, and passed several times in a row.
 
 ## Out of scope
 - Signing in (6J), and checks against production (7E)
@@ -53,7 +52,7 @@ A version of these tests ran against a scratch copy of the finished phase before
 
 ## Done when
 - `make check` passes, and `make e2e` passes three times in a row.
-- The exam test fails if an expected section score is changed, and the retry test fails if the flag is never clicked. Undo both changes.
+- The exam test fails if an expected section score is changed. Undo that change.
 - Ports 8001 and 4173 are free afterwards.
 - After a push, the owner sees the job `e2e` pass on GitHub.
 

@@ -32,8 +32,9 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
   - *correct, but not picked*: amber, with the words "Correct answer you missed"
   - *neither*: no mark
 - **Looking back:** ← at the bottom left opens the question before, with its answer, to read it again. → then leads forward, but no further than the current question. The arrows are there on every question and on the results. Looking back changes nothing: an answer still can't be changed.
-- **Retry:** start a quiz made only of flagged questions, or only of questions answered wrong before. Wrong answers in either mode count, so an Exam Mode run can be followed by a Practice Mode retry of just the misses.
-  - A question counts as **missed** if the most recent answer the user gave to it, in any attempt, was wrong. Answering it right takes it off the list.
+- **Retry:** "Only the ones I got wrong" asks only the questions that the user missed. Wrong answers in either mode count, so an Exam Mode run can be followed by a Practice Mode retry of just the misses. It's one more filter, so with a topic or a tag, a question must match that too.
+  - A question counts as **missed** if the most recent answer the user gave to it, in any finished quiz, was wrong. Answering it right takes it off the list.
+  - The option isn't there while nothing is missed.
 
 ## Both modes
 - Answer choices are shuffled every time (except true/false), so users can't memorize where the right answer sits.
@@ -53,4 +54,3 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz, Enter and Esc keep it, and only 2 deletes it.
 - **Enter doesn't leave the results.** Pressed once too often after the last question, it would skip them. 1 goes back to the start.
 - Space also starts the quiz, and goes on from an answered question. Nothing shows it, because one key for each control is enough.
-- **Flag questions** to come back to later.

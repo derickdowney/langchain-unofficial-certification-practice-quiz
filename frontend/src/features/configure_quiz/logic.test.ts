@@ -3,6 +3,7 @@ import {
   describeSettings,
   examQuestions,
   matchingQuestions,
+  missedQuestions,
   practiceQuestions,
   shuffle,
   tagsInUse,
@@ -11,6 +12,7 @@ import {
   toggleTopic,
   topicTree,
 } from "@/features/configure_quiz/logic";
+import type { Attempt } from "@/shared/attempts/attempt";
 import type {
   BankQuestion,
   QuestionBank,
@@ -212,6 +214,43 @@ describe("practiceQuestions", () => {
   });
 });
 
+describe("missedQuestions", () => {
+  /** A finished quiz: whether each question was answered right. */
+  const attempt = (answers: Record<string, boolean>) =>
+    ({
+      answers: Object.entries(answers).map(([question_id, correct]) => ({
+        question_id,
+        correct,
+      })),
+    }) as Attempt;
+  const missed = (...newestFirst: Attempt[]) =>
+    ids(missedQuestions(bank.questions, newestFirst));
+  const wrong = attempt({ q2: false });
+  const right = attempt({ q2: true });
+
+  test("the ones answered wrong, in the bank's order", () => {
+    expect(missed()).toEqual([]);
+    expect(missed(attempt({ q5: false, q2: false, q1: true }))).toEqual([
+      "q2",
+      "q5",
+    ]);
+  });
+
+  test("the newest answer to a question counts", () => {
+    expect(missed(right, wrong)).toEqual([]);
+    expect(missed(wrong, right)).toEqual(["q2"]);
+    expect(missed(wrong, right, wrong)).toEqual(["q2"]);
+  });
+
+  test("a quiz without a question changes nothing about it", () => {
+    expect(missed(attempt({ q1: true }), wrong)).toEqual(["q2"]);
+  });
+
+  test("a question that has left the bank isn't one of them", () => {
+    expect(missed(attempt({ retired: false, q4: false }))).toEqual(["q4"]);
+  });
+});
+
 describe("describeSettings", () => {
   const described = (changes: Partial<PracticeSettings>) =>
     describeSettings({ ...DEFAULT_SETTINGS, ...changes });
@@ -229,6 +268,13 @@ describe("describeSettings", () => {
     expect(described({ tags: ["mcp"] })).toBe("mcp");
     expect(described({ topics: [S1], tags: ["cli", "mcp"] })).toBe(
       "Sub 1, 2 tags",
+    );
+  });
+
+  test("only the missed ones, before everything else", () => {
+    expect(described({ only: "missed" })).toBe("the ones I got wrong");
+    expect(described({ only: "missed", topics: [S1], length: 5 })).toBe(
+      "the ones I got wrong, Sub 1, at most 5 questions",
     );
   });
 

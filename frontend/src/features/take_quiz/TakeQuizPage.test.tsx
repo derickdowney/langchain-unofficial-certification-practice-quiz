@@ -493,6 +493,7 @@ test("records each answer and the finish once", async () => {
     "quiz.order": "shuffled",
     "quiz.topics": "all",
     "quiz.tags": "all",
+    "quiz.only": "all",
     "quiz.question_count": 3,
     "bank.version": "a",
   };

@@ -135,6 +135,7 @@ export function quizAttributes(quiz: Quiz) {
         ? "all"
         : settings.topics.map((path) => path.join(" → ")).join("; "),
     "quiz.tags": settings?.tags?.length ? settings.tags.join("; ") : "all",
+    "quiz.only": settings?.only ?? "all",
     // Left out without a limit, because a column in Honeycomb holds one type.
     ...(limit === null ? {} : { "quiz.max_questions": limit }),
     "quiz.question_count": quiz.questions.length,

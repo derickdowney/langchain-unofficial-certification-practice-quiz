@@ -108,6 +108,15 @@ function stubBank(body: QuestionBank = bank) {
   );
 }
 
+/** A finished quiz of the whole bank, in which these questions were wrong. */
+const attemptMissing = (...missed: string[]) =>
+  ({
+    answers: bank.questions.map(({ id }) => ({
+      question_id: id,
+      correct: !missed.includes(id),
+    })),
+  }) as Attempt;
+
 /** Waits until the questions are loaded. */
 const settings = () => screen.findByRole("group", { name: "Mode" });
 const status = () => screen.getByRole("status");
@@ -526,7 +535,7 @@ test("Exam Mode hides the practice options, and asks every question", async () =
 test("the last number leads to the history, once there is a finished quiz", async () => {
   const user = userEvent.setup();
   stubBank();
-  vi.mocked(readAttempts).mockResolvedValue([{} as Attempt]);
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
   renderPage();
   await settings();
   const history = await screen.findByRole("link", { name: "Your history" });
@@ -536,6 +545,81 @@ test("the last number leads to the history, once there is a finished quiz", asyn
   expect(history).toHaveTextContent(/^4/);
   await user.keyboard("4");
   expect(screen.getByText("The history")).toBeInTheDocument();
+});
+
+test("the questions of the last quiz that were wrong can be practiced on their own", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing("q1", "q3")]);
+  const onStart = renderPage();
+  await settings();
+  await user.keyboard("4");
+  await user.tab(); // It's the first of the options.
+  const box = screen.getByRole("checkbox", {
+    name: "Only the ones I got wrong (2)",
+  });
+  expect(box).toHaveFocus();
+  expect(box).not.toBeChecked();
+  expect(status()).toHaveTextContent(/^4 questions$/);
+
+  await user.keyboard(" ");
+  expect(status()).toHaveTextContent(/^2 questions$/);
+  expect(optionsLine()).toHaveTextContent(/: the ones I got wrong$/);
+
+  // With a topic as well, a question must match both.
+  await user.click(topic(/^Course B/));
+  expect(status()).toHaveTextContent(/^No question matches$/);
+  await user.click(topic(/^Course B/));
+  await user.click(topic(/^Topic One/));
+  expect(status()).toHaveTextContent(/^1 question$/);
+  await user.click(topic(/^Topic One/));
+
+  await user.click(start());
+  const request = onStart.mock.lastCall?.[0];
+  expect(ids(request)).toEqual(["q1", "q3"]);
+  expect(request?.settings).toEqual({ ...DEFAULT_SETTINGS, only: "missed" });
+  expect(request?.bank).toEqual(bank); // All of it, for the outline.
+
+  await user.click(box);
+  expect(status()).toHaveTextContent(/^4 questions$/);
+  await user.click(start());
+  expect(onStart.mock.lastCall?.[0].settings).toEqual(DEFAULT_SETTINGS);
+});
+
+test("without a wrong answer, there is no such choice", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
+  renderPage();
+  await settings();
+  await screen.findByRole("link", { name: "Your history" });
+  await user.click(optionsLine());
+
+  expect(screen.queryByRole("group", { name: "Questions" })).toBeNull();
+  await user.tab();
+  expect(screen.getByRole("radio", { name: "Shuffled" })).toHaveFocus();
+});
+
+test("while it's ticked, the choice stays, even if a quiz in another tab leaves nothing", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing("q1")]);
+  renderPage();
+  await settings();
+  await user.click(optionsLine());
+  await user.click(topic(/^Only the ones/));
+
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
+  // As when the visitor comes back to this tab.
+  act(() => void window.dispatchEvent(new Event("visibilitychange")));
+  const box = await screen.findByRole("checkbox", {
+    name: "Only the ones I got wrong (0)",
+  });
+  expect(status()).toHaveTextContent(/^No question matches$/);
+
+  await user.click(box);
+  expect(box).not.toBeInTheDocument();
+  expect(status()).toHaveTextContent(/^4 questions$/);
 });
 
 test("before the first finished quiz, there is no link to the history", async () => {

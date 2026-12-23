@@ -34,7 +34,7 @@ The quiz runs in the browser without calling the API, so the frontend records th
 
 | Span | When | Attributes |
 |---|---|---|
-| all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version` |
+| all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.only`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version` |
 | `quiz.start` | "Start quiz" is clicked, or Enter starts it | |
 | `quiz.answer` | an answer is submitted | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
 | `quiz.finish` | "See results" | `app.quiz.correct_count`, `app.quiz.score_percent` |
@@ -43,6 +43,7 @@ The quiz runs in the browser without calling the API, so the frontend records th
 - `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `by_section` in an exam, whose `app.quiz.topics` and `app.quiz.tags` are always `all`.
 - `app.quiz.topics` is `all`, or the chosen topics' paths, e.g. `Course A → Module 1; Course B`.
 - `app.quiz.tags` is `all`, or the chosen tags from A to Z, e.g. `cli; mcp`.
+- `app.quiz.only` is `missed` if the quiz asks only questions that the visitor got wrong before, and `all` otherwise.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
 
 ### Requests that fail on purpose

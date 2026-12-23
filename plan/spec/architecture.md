@@ -5,7 +5,6 @@
   - the question bank: topics, questions and revisions
   - users, identified by their WorkOS user ID
   - attempts and the answers within them
-  - flags
 - Why PostgreSQL:
   - The data is relational: user → attempts → answers → question revisions.
   - JSONB columns suit question choices and the answers users select.
@@ -28,8 +27,6 @@ backend/
     list_attempts/            # a user's attempt history
     get_attempt/              # one attempt, with every question and answer
     import_local_history/     # move attempts stored in the browser into an account
-    flag_question/            # flag or unflag a question
-    list_flagged_questions/
     sign_in/                  # send the user to WorkOS AuthKit
     complete_sign_in/         # handle the WorkOS callback and start a session
     sign_out/
@@ -39,7 +36,7 @@ backend/
   bootstrap/                  # settings from the environment → dependencies → host
 frontend/src/
   features/                   # the same idea: one folder per user action
-    configure_quiz/           # pick Exam or Practice Mode; for Practice: topics, order, length, "flagged/missed only"
+    configure_quiz/           # pick Exam or Practice Mode; for Practice: topics, tags, "missed only", order, length
     take_quiz/
     review_results/
     view_history/

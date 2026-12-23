@@ -726,6 +726,60 @@ test("a finished quiz is in the history, with the same results, even with the AP
   await expect(page.getByRole("listitem")).toHaveCount(1);
 });
 
+test("after an exam, the questions that were wrong can be practiced until they're right", async ({
+  page,
+}) => {
+  const options = page.getByText("Practice options");
+  const missed = page.getByRole("checkbox", { name: /^Only the ones I got/ });
+  const next = page.getByRole("button", { name: /^(Next|See)/ });
+  const back = page.getByRole("link", { name: "Back to the start" });
+  const history = page.getByRole("link", { name: "Your history" });
+  const questionNumber = (number: number, total: number) =>
+    expect(
+      page.getByRole("heading", { name: `Question ${number} of ${total}` }),
+    ).toBeVisible();
+
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
+  await page.keyboard.press("Enter");
+  for (let number = 1; number <= QUESTIONS.length; number++) {
+    await questionNumber(number, QUESTIONS.length);
+    await answerWithKeys(page);
+    await pressKeyOf(next);
+  }
+  await pressKeyOf(back);
+
+  await expect(history).toBeVisible(); // The page has read the finished quizzes.
+  await pressKeyOf(options);
+  await expect(page.getByRole("group", { name: "Questions" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(missed).toBeFocused();
+  await expect(missed).toHaveAccessibleName("Only the ones I got wrong (2)");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("status")).toHaveText("2 questions");
+  await page.keyboard.press("Enter");
+  for (const number of [1, 2]) {
+    await questionNumber(number, 2);
+    const question = await questionOnScreen(page);
+    expect(question.wrong).toBe(true);
+    // One of them is right this time.
+    const pick = question.multiple ? ["2", "4"] : question.pick;
+    await answer(page, { ...question, pick });
+    await next.click();
+  }
+  await expect(page.getByText("Your score: 50%")).toBeVisible();
+
+  await pressKeyOf(back);
+  await pressKeyOf(options);
+  await expect(missed).toHaveAccessibleName("Only the ones I got wrong (1)");
+  await pressKeyOf(history);
+  await expect(page.getByRole("listitem")).toHaveText([
+    /The ones I got wrong.*50%/s,
+    /Exam.*80%/s,
+  ]);
+});
+
 test("a visitor deletes both unfinished quizzes, and the page moves up", async ({
   page,
 }) => {

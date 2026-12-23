@@ -1,5 +1,9 @@
 # 5H: Flag questions
 
+**On hold since 2026-12-23.** The owner tried the finished feature and doesn't want it for now: it adds complexity to a minimal site, without making it much better. They may come back to it. Don't do this task, or merge its branch, unless they ask for it.
+- **It's finished on the branch `flag-questions`** (one commit on top of 5G), with a newer version of this file. On `main`, the specs don't mention flags any more.
+- **The database's version 4 is taken.** That branch raised it to 4, so the owner's browser may already have version 4 at localhost. The next task on `main` that adds a store must use 5, or the store would be missing there. A comment in `database.ts` says so too.
+
 **Needs:** 5G
 **Implements:** plan/spec/quiz-modes.md ("Both modes": flag questions), plan/spec/history.md (flags are stored like history), plan/spec/observability.md
 **Who:** agent; the owner looks at the result
