@@ -68,4 +68,11 @@ Four styles for a missed choice were drawn with the app's CSS and compared in he
 - The owner has looked at it, on a wide window and a narrow one. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- `MARKS` (the words) and `markOf` (which mark a choice gets) are in both `QuestionCard.tsx` and `QuestionList.tsx`. The verdict is a `<span>` with `answer-right` or `answer-wrong`, so both screens get its color and sign from the same CSS.
+- The marks are bold, except "Your answer" during an exam. Compared pixel by pixel with `main`, at 760 and 320 px: a running exam and every question before its answer look exactly the same. After an answer the card is as tall as before, or 21 px shorter in multiple select at 320 px, where the two old labels didn't fit on one line.
+- Checked in Chromium, Firefox and WebKit. Browsers older than Safari 17.4 (March 2024) or Firefox 128 (July 2024) don't know the slash in `content`. They show the words and the colors, but no sign.
+- With simulated red-green color blindness, the red and green backgrounds look the same. The signs, the words and the dashes still tell the marks apart.
+- Ten mistakes made on purpose, each in its own copy of the app, all failed a test. One was putting the blue rule last, which only the end-to-end test can see.
+- The end-to-end tests are type-checked without the DOM's types, so `getComputedStyle` isn't known there. `toHaveCSS` with `{ pseudo: "before" }` reads a sign.
+- For 5G: `QuestionList` brings the marks to the history. For 5H: amber now means "missed", so the yellow background planned for "Remove flag" should look clearly different.
+- Still open: the owner's look at it, the last item under *Done when*. Tick 5N in plan/README.md after that.

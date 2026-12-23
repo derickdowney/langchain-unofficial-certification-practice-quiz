@@ -186,7 +186,7 @@ test("a right answer is marked, and can't be changed", async () => {
   await user.click(choice(/Blue/));
 
   expect(status()).toHaveTextContent(/^Correct$/);
-  expect(choice(/^Blue Correct answer ?Your answer$/)).toBeDisabled();
+  expect(choice(/^Blue Your answer: correct$/)).toBeDisabled();
   expect(choice(/^Red$/)).toBeDisabled();
   expect(button("Next question")).toHaveFocus();
 });
@@ -198,8 +198,8 @@ test("a wrong answer shows the correct one", async () => {
   await user.click(choice(/Red/));
 
   expect(status()).toHaveTextContent("Incorrect");
-  expect(choice(/^Red Your answer$/)).toBeInTheDocument();
-  expect(choice(/^Blue Correct answer$/)).toBeInTheDocument();
+  expect(choice(/^Red Your answer: incorrect$/)).toBeInTheDocument();
+  expect(choice(/^Blue Correct answer you missed$/)).toBeInTheDocument();
   expect(choice(/^Green$/)).toBeInTheDocument();
 });
 
@@ -234,8 +234,34 @@ test("a multiple select answer without every correct choice is wrong", async () 
 
   expect(status()).toHaveTextContent("Incorrect");
   expect(
-    screen.getByRole("checkbox", { name: /^Four Correct answer$/ }),
+    screen.getByRole("checkbox", { name: /^Four Correct answer you missed$/ }),
   ).not.toBeChecked();
+});
+
+// The classes matter too: global.css gives each its color, and its check mark or cross.
+test("each choice says whether it was picked right, picked wrong or missed", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await user.click(choice(/Blue/));
+  expect(choice(/Blue/)).toHaveClass("choice-right");
+  expect(screen.getByText("Correct")).toHaveClass("answer-right");
+  await user.click(button("Next question"));
+
+  await user.click(checkbox(/Two/));
+  await user.click(checkbox(/Three/));
+  await user.click(button("Submit"));
+
+  const choices = screen
+    .getAllByRole("checkbox")
+    .map((box) => box.closest("label")!)
+    .map((label) => [label.textContent, label.className]);
+  expect(choices).toEqual([
+    ["1ThreeYour answer: incorrect", "choice choice-wrong"],
+    ["2FourCorrect answer you missed", "choice choice-missed"],
+    ["3Five", "choice"],
+    ["4TwoYour answer: correct", "choice choice-right"],
+  ]);
+  expect(screen.getByText("Incorrect")).toHaveClass("answer-wrong");
 });
 
 test("the last question leads to the results, with every answer", async () => {
@@ -270,7 +296,7 @@ test("the arrow keys move between choices without submitting one", async () => {
 
   await user.keyboard("{Enter}");
   expect(status()).toHaveTextContent("Incorrect");
-  expect(choice(/^Red Your answer$/)).toBeInTheDocument();
+  expect(choice(/^Red Your answer: incorrect$/)).toBeInTheDocument();
   expect(button("Next question")).toHaveFocus();
 });
 
@@ -297,7 +323,7 @@ test("a choice's number answers, and then Enter or Space moves on", async () => 
   expect(heading("Question 1 of 3")).toBeInTheDocument();
   await user.keyboard("1");
   expect(status()).toHaveTextContent(/^Correct$/);
-  expect(choice(/^Blue Correct answer ?Your answer$/)).toBeDisabled();
+  expect(choice(/^Blue Your answer: correct$/)).toBeDisabled();
 
   // As after a click on an empty part of the page.
   button("Next question").blur();
@@ -482,9 +508,9 @@ test("a refresh keeps the question, the order of its choices and its answer", as
   await refresh("Question 2 of 3");
 
   expect(status()).toHaveTextContent("Incorrect");
-  expect(checkbox(/^Two Correct answer ?Your answer$/)).toBeChecked();
-  expect(checkbox(/^Three Your answer$/)).toBeChecked();
-  expect(checkbox(/^Four Correct answer$/)).not.toBeChecked();
+  expect(checkbox(/^Two Your answer: correct$/)).toBeChecked();
+  expect(checkbox(/^Three Your answer: incorrect$/)).toBeChecked();
+  expect(checkbox(/^Four Correct answer you missed$/)).not.toBeChecked();
   expect(checkbox(/^Five$/)).not.toBeChecked();
   await user.click(button("Next question"));
   expect(heading("Question 3 of 3")).toBeInTheDocument();
@@ -569,8 +595,12 @@ async function renderExam() {
 /** Nothing on the page says whether the answer was right. */
 function expectNoFeedback() {
   expect(status()).toBeEmptyDOMElement();
-  expect(document.body).not.toHaveTextContent(/Correct|Incorrect/);
-  expect(document.querySelector(".choice-correct, .answer-right")).toBeNull();
+  expect(document.body).not.toHaveTextContent(/correct|missed/i);
+  expect(
+    document.querySelector(
+      ".choice-right, .choice-wrong, .choice-missed, .answer-right, .answer-wrong",
+    ),
+  ).toBeNull();
 }
 
 test.each([

@@ -15,7 +15,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 - Questions are shuffled within each section.
 - There are no filters. The point is to test everything.
 - There is no way back to earlier questions.
-- Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work. They also show every question with its correct answer.
+- Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work. They also show every question with its correct answer, and mark each choice as Practice Mode does.
 
 ## Practice Mode
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
@@ -24,7 +24,11 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
   - *Shuffled*: all the matching questions are mixed together.
   - *By topic*: questions are grouped by topic, and topics appear in course order. Questions are shuffled within each topic.
 - **Choose the length:** all matching questions, or a set number of them. A set number is picked at random from the matching questions, then put in the chosen order.
-- After each answer, the user sees whether they were right and what the correct answer is.
+- After each answer, the user sees whether they were right and what the correct answer is. Each choice is marked by how the user did on it, so a correct choice that they missed is never green:
+  - *picked, and correct*: green, with a check mark
+  - *picked, but not correct*: red, with a cross
+  - *correct, but not picked*: amber, with the words "Correct answer you missed"
+  - *neither*: no mark
 - **Retry:** start a quiz made only of flagged questions, or only of questions answered wrong before. Wrong answers in either mode count, so an Exam Mode run can be followed by a Practice Mode retry of just the misses.
   - A question counts as **missed** if the most recent answer the user gave to it, in any attempt, was wrong. Answering it right takes it off the list.
 

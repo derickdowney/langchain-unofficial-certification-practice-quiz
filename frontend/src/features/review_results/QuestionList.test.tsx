@@ -45,12 +45,12 @@ const QUIZ = [
   ),
 ];
 
-/** Each choice's text with its marks, as screen readers would read it. */
-function choicesOf(question: HTMLElement): (string | null)[] {
+/** Each choice's text with its mark, and its classes, which give it its color and its sign. */
+function choicesOf(question: HTMLElement): [string | null, string][] {
   const list = question.querySelector(".review-choices") as HTMLElement;
   return within(list)
     .getAllByRole("listitem")
-    .map((item) => item.textContent);
+    .map((item) => [item.textContent, item.className]);
 }
 
 function questions(): HTMLElement[] {
@@ -72,16 +72,19 @@ test("shows every question in quiz order, with each answer marked", () => {
     "Question 3: Incorrect",
   ]);
   const [right, wrong, halfRight] = questions();
-  expect(choicesOf(right)).toEqual(["Red", "BlueCorrect answerYour answer"]);
-  expect(choicesOf(wrong)).toEqual(["TrueYour answer", "FalseCorrect answer"]);
-  expect(choicesOf(halfRight)).toEqual([
-    "1",
-    "2Correct answerYour answer",
-    "4Correct answer",
+  expect(choicesOf(right)).toEqual([
+    ["Red", "choice"],
+    ["BlueYour answer: correct", "choice choice-right"],
   ]);
-  expect(
-    halfRight.querySelector(".choice-chosen.choice-correct"),
-  ).toHaveTextContent("2");
+  expect(choicesOf(wrong)).toEqual([
+    ["TrueYour answer: incorrect", "choice choice-wrong"],
+    ["FalseCorrect answer you missed", "choice choice-missed"],
+  ]);
+  expect(choicesOf(halfRight)).toEqual([
+    ["1", "choice"],
+    ["2Your answer: correct", "choice choice-right"],
+    ["4Correct answer you missed", "choice choice-missed"],
+  ]);
 });
 
 test("a list in a prompt stays a list, apart from the choices", () => {

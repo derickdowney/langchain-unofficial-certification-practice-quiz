@@ -175,6 +175,62 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   ).toBeVisible();
 });
 
+// The unit tests don't load the CSS, so only this one sees the colors and the signs.
+test("each choice looks picked right, picked wrong, missed or left alone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+
+  // Answers the questions that come before the one with 2 and 4 as its correct choices.
+  for (let number = 1; number <= QUESTIONS.length; number++) {
+    await expect(
+      page.getByRole("heading", { name: `Question ${number} of 10` }),
+    ).toBeVisible();
+    const question = await questionOnScreen(page);
+    if (question.prompt === "Select all the even numbers.") {
+      await answer(page, { ...question, pick: ["2", "3"] });
+      break;
+    }
+    await answer(page, question);
+    await page.getByRole("button", { name: "Next question" }).click();
+  }
+
+  // These are the full names, so a screen reader doesn't read out the signs.
+  const names = [
+    /^2 Your answer: correct$/,
+    /^3 Your answer: incorrect$/,
+    /^4 Correct answer you missed$/,
+    /^7$/,
+  ];
+  const backgrounds = new Set<string>();
+  for (const name of names) {
+    const choice = page.getByRole("checkbox", { name }).locator("..");
+    await expect(choice).toBeVisible();
+    backgrounds.add(
+      await choice.evaluate((label) => {
+        const window = label.ownerDocument.defaultView!;
+        return window.getComputedStyle(label).backgroundColor;
+      }),
+    );
+  }
+  expect(backgrounds.size).toBe(names.length); // No two look the same.
+
+  for (const [words, sign] of [
+    ["Your answer: correct", /✓/],
+    ["Your answer: incorrect", /✗/],
+    ["Correct answer you missed", "none"],
+    ["Incorrect", /✗/], // The verdict on the whole question.
+  ] as const) {
+    await expect(page.getByText(words, { exact: true })).toHaveCSS(
+      "content",
+      sign,
+      { pseudo: "before" },
+    );
+  }
+});
+
 test("a second visit has no dialog, and doesn't download the questions again", async ({
   page,
 }) => {

@@ -1,7 +1,15 @@
 import { useId, useState } from "react";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { isCorrect } from "@/shared/grading";
+import type { BankChoice } from "@/shared/question_bank/bank";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
+
+/** The same marks as on the question card. The class `choice-<mark>` gives the color. */
+const MARKS = {
+  right: "Your answer: correct",
+  wrong: "Your answer: incorrect",
+  missed: "Correct answer you missed",
+};
 
 interface QuestionListProps {
   /** In quiz order, each with its choices in the order shown. */
@@ -43,23 +51,14 @@ export function QuestionList({ answered }: QuestionListProps) {
           <MarkdownText>{question.prompt}</MarkdownText>
           <ul className="review-choices">
             {question.choices.map((choice) => {
-              const chosen = selected.includes(choice.id);
-              const className = [
-                "choice",
-                chosen && "choice-chosen",
-                choice.correct && "choice-correct",
-              ]
-                .filter(Boolean)
-                .join(" ");
+              const mark = markOf(choice, selected);
               return (
-                <li key={choice.id} className={className}>
+                <li
+                  key={choice.id}
+                  className={mark ? `choice choice-${mark}` : "choice"}
+                >
                   <MarkdownText>{choice.text}</MarkdownText>
-                  {(chosen || choice.correct) && (
-                    <span className="choice-marks">
-                      {choice.correct && <strong>Correct answer</strong>}
-                      {chosen && <span>Your answer</span>}
-                    </span>
-                  )}
+                  {mark && <span className="choice-mark">{MARKS[mark]}</span>}
                 </li>
               );
             })}
@@ -68,4 +67,15 @@ export function QuestionList({ answered }: QuestionListProps) {
       ))}
     </section>
   );
+}
+
+/** A choice's mark, or null if it was neither picked nor correct. */
+function markOf(
+  choice: BankChoice,
+  selected: readonly number[],
+): keyof typeof MARKS | null {
+  if (selected.includes(choice.id)) {
+    return choice.correct ? "right" : "wrong";
+  }
+  return choice.correct ? "missed" : null;
 }

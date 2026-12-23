@@ -192,6 +192,7 @@ body {
   outline: 3px solid #0550ae;
 }
 
+/* Picked, but not graded: before "Submit", and during an exam. */
 .choice.choice-chosen,
 .choice:has(:checked) {
   background: #eef4fb;
@@ -202,9 +203,23 @@ fieldset:disabled .choice {
   cursor: default;
 }
 
-.choice.choice-correct {
+/* The marks of an answered question. The color says how the visitor did, not what is correct, so a
+   correct choice they missed is never green. These rules must come after the blue one above: a
+   ticked box still matches it, and the last rule wins. */
+.choice.choice-right {
   background: #e9f7ec;
   border-color: #116329;
+}
+
+.choice.choice-wrong {
+  background: #fdeeef;
+  border-color: #a0111f;
+}
+
+/* Dashed, so that it also looks different to someone who can't tell the colors apart. */
+.choice.choice-missed {
+  background: #fff8e5;
+  border: 1px dashed #7d4e00;
 }
 
 /* The choice's number, which is also its key. As tall as a line of text. */
@@ -236,33 +251,54 @@ fieldset:disabled .choice {
 }
 
 /* Lined up with the text, after the number. */
-.choice-marks {
-  display: flex;
+.choice-mark {
   flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
   padding-left: 2.25rem;
   font-size: 0.875rem;
-}
-
-/* On a narrow screen, the second mark goes below the first instead of both breaking in two. */
-.choice-marks > * {
-  white-space: nowrap;
+  font-weight: bold;
 }
 
 /* After the number and the checkbox. */
-.choice input ~ .choice-marks {
+.choice input ~ .choice-mark {
   padding-left: 4.25rem;
+}
+
+.choice-chosen .choice-mark {
+  font-weight: normal;
+}
+
+.choice-missed .choice-mark {
+  color: #7d4e00;
 }
 
 .answer-status {
   min-height: 1.5em;
   font-weight: bold;
+}
+
+/* What the visitor got right or wrong: a choice they picked, or the question as a whole. */
+.choice-right .choice-mark,
+.answer-right {
+  color: #116329;
+}
+
+.choice-wrong .choice-mark,
+.answer-wrong {
   color: #a0111f;
 }
 
-.answer-status.answer-right {
-  color: #116329;
+/* The words next to a sign say the same, so its text for screen readers, after the slash, is
+   empty. */
+.choice-right .choice-mark::before,
+.answer-right::before {
+  margin-right: 0.375em;
+  content: "✓" / "";
+}
+
+.choice-wrong .choice-mark::before,
+.answer-wrong::before {
+  margin-right: 0.375em;
+  content: "✗" / "";
 }
 
 .primary-button {
@@ -370,14 +406,6 @@ fieldset:disabled .choice {
   font-size: 1.125rem;
 }
 
-.reviewed-question .answer-right {
-  color: #116329;
-}
-
-.reviewed-question .answer-wrong {
-  color: #a0111f;
-}
-
 /* Its own class: a rule on .reviewed-question ul would also hit the lists inside prompts. */
 .review-choices {
   display: grid;
@@ -393,7 +421,7 @@ fieldset:disabled .choice {
 }
 
 /* No number before the text to line up with. */
-.review-choices .choice-marks {
+.review-choices .choice-mark {
   padding-left: 0;
 }
 

@@ -9,8 +9,20 @@ import {
 } from "react";
 import { actionForKey, type Focused } from "@/features/take_quiz/logic";
 import { isCorrect } from "@/shared/grading";
-import { EXAM_SECTIONS, type BankQuestion } from "@/shared/question_bank/bank";
+import {
+  EXAM_SECTIONS,
+  type BankChoice,
+  type BankQuestion,
+} from "@/shared/question_bank/bank";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
+
+/** What an answered question says about a choice. The class `choice-<mark>` gives the color. */
+const MARKS = {
+  chosen: "Your answer", // During an exam, which says no more until the results.
+  right: "Your answer: correct",
+  wrong: "Your answer: incorrect",
+  missed: "Correct answer you missed",
+};
 
 interface QuestionCardProps {
   question: BankQuestion;
@@ -139,24 +151,12 @@ export function QuestionCard({
           // Hidden from screen readers, which get aria-keyshortcuts instead and keep the
           // choice's name as it was.
           const number = <kbd aria-hidden="true">{key}</kbd>;
-          const chosen = answered && answer.includes(choice.id);
-          const correct = feedback && choice.correct;
-          const className = [
-            "choice",
-            chosen && "choice-chosen",
-            correct && "choice-correct",
-          ]
-            .filter(Boolean)
-            .join(" ");
+          const mark = answer && markOf(choice, answer, exam);
+          const className = mark ? `choice choice-${mark}` : "choice";
           const content = (
             <>
               <MarkdownText>{choice.text}</MarkdownText>
-              {(chosen || correct) && (
-                <span className="choice-marks">
-                  {correct && <strong>Correct answer</strong>}
-                  {chosen && <span>Your answer</span>}
-                </span>
-              )}
+              {mark && <span className="choice-mark">{MARKS[mark]}</span>}
             </>
           );
           return multiple ? (
@@ -186,11 +186,12 @@ export function QuestionCard({
         })}
       </fieldset>
       {/* Here from the start, so screen readers announce the text that appears in it. */}
-      <p
-        role="status"
-        className={right ? "answer-status answer-right" : "answer-status"}
-      >
-        {feedback && (right ? "Correct" : "Incorrect")}
+      <p role="status" className="answer-status">
+        {feedback && (
+          <span className={right ? "answer-right" : "answer-wrong"}>
+            {right ? "Correct" : "Incorrect"}
+          </span>
+        )}
       </p>
       <button
         ref={buttonRef}
@@ -206,6 +207,22 @@ export function QuestionCard({
       </button>
     </form>
   );
+}
+
+/** An answered choice's mark, or null for none. An exam only marks what was picked. */
+function markOf(
+  choice: BankChoice,
+  answer: readonly number[],
+  exam: boolean,
+): keyof typeof MARKS | null {
+  const chosen = answer.includes(choice.id);
+  if (exam) {
+    return chosen ? "chosen" : null;
+  }
+  if (chosen) {
+    return choice.correct ? "right" : "wrong";
+  }
+  return choice.correct ? "missed" : null;
 }
 
 /**
