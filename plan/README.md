@@ -116,6 +116,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5AF** Join "Score per Topic" and "Review Questions": the topics with their scores, nested as in the course, each with its questions inside, to open and close (needs 5AB, 5AD) (added after 5AE)
 - [x] **5J** Playwright tests for both modes: an exam from start to history, and the topic and tag filters (needs 3H, 5I, 5K)
 - [x] **5AG** The sections of "Practice options", and the topics with subtopics, open and close, with "Collapse all" as in "Review Results" (needs 5K, 5O, 5AF) (added after 5J)
+- [x] **5AH** Explain the right answer of a question and link to its sources, behind a line that opens: after each answer in Practice Mode, and in the results of both modes. The texts themselves are 8O, 8P and 8Q (needs 2F, 5W, 5AF) (added after 5AG)
 - [ ] **5L** [you] Email LangChain a link to the site and ask for their blessing, as described in `spec/disclaimer.md`. The agent drafts the email and the owner sends it, before sharing the site widely. Record the answer (needs 3I, 4D, 5E) (added after 2A)
 
 ### Phase 6: Accounts and saved history
@@ -147,4 +148,7 @@ Only the owner starts these, by key, when they're ready. The drafts for Module 1
 - [ ] **8C** A skill, `/write-questions`, that finishes the owner's drafts for one topic, with its writing rules, the list of tags, and the first real questions: MCP (needs 8A, 2F)
 - [ ] **8D** Finish the drafts of every other topic with `/write-questions`, one topic per commit, until `make check-content` counts no drafts (needs 8C)
 - [ ] **8K** Bank coverage report: questions per section and per topic, and the gaps (needs 2D)
+- [ ] **8O** The rules for explanations, the first 17 of them (Managed Agents Overview), and a title for every source (needs 5AH) (added during 5AH)
+- [ ] **8P** Explain the other 147 questions of Module 1 (needs 8O) (added during 5AH)
+- [ ] **8Q** Explain the 30 questions of Module 2. From then on, a finished question must have an explanation (needs 8P) (added during 5AH)
 - [ ] **8L** Once the owner says the site is done, put the normal disclaimer back (also in the root `README.md`), remove the "Under construction" label from the start page (`SITE_STATUS`) and `noindex`, and rename the `disclaimer-accepted` key so that everyone sees the new text (4A). The placeholder questions and tags are already gone from `content/` (December 2026) (needs 8K)

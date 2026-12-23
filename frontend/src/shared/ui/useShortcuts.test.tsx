@@ -80,6 +80,11 @@ test.each([
   ["the 1 of the keypad", { key: "1", code: "Numpad1" }, ["One"]],
   ["the 1 key of a French keyboard", { key: "&", code: "Digit1" }, ["One"]],
   ["the keypad's 1 without Num Lock", { key: "End", code: "Numpad1" }, []],
+  ["a letter", { key: "e", code: "KeyE" }, ["Explain"]],
+  ["Dvorak's E, with Caps Lock on", { key: "E", code: "KeyD" }, ["Explain"]],
+  ["the E key of a Russian keyboard", { key: "у", code: "KeyE" }, ["Explain"]],
+  ["a letter that no control has", { key: "x", code: "KeyX" }, []],
+  ["Shift and a letter", { key: "E", code: "KeyE", shiftKey: true }, []],
   ["Shift", { key: "Enter", shiftKey: true }, []],
   ["Ctrl", { key: "1", ctrlKey: true }, []],
   ["Alt", { key: "1", altKey: true }, []],
@@ -87,7 +92,15 @@ test.each([
   ["a key that is held down", { key: "1", repeat: true }, []],
   ["a key that types Japanese", { key: "Enter", isComposing: true }, []],
 ])("%s", (_name, press, expected) => {
-  const pressed = renderPage();
+  const pressed = renderPage(
+    <button
+      type="button"
+      aria-keyshortcuts="E"
+      onClick={() => pressed.push("Explain")}
+    >
+      Explain
+    </button>,
+  );
 
   // Prevented if the page acts, so that the browser doesn't act as well.
   expect(fireEvent.keyDown(document.body, press)).toBe(expected.length === 0);

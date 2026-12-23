@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { acceptDisclaimer, answer, questionOnScreen } from "./helpers.ts";
+import {
+  acceptDisclaimer,
+  answer,
+  expectApart,
+  questionOnScreen,
+} from "./helpers.ts";
 
 test("a visitor practices only the topics and tags they choose", async ({
   page,
@@ -69,4 +74,30 @@ test("a visitor practices only the topics and tags they choose", async ({
   await start.click();
   await question("Question 1 of 1");
   await expect(page.getByText("What does this print?")).toBeVisible();
+
+  // In this low window, the line of its explanation would be behind the arrow, and would open below the
+  // window. So the page moves each time, just far enough.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await answer(page, await questionOnScreen(page));
+  const back = page.getByRole("button", { name: /^Back/ });
+  const explanation = page.locator("summary", { hasText: "Explanation" });
+  const sources = page.getByText("Learn more:");
+  const visible = [
+    page.getByText("Your answer: correct"),
+    page.getByRole("button", { name: "See results" }),
+    explanation,
+  ];
+  for (const part of visible) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  await expectApart(explanation, back);
+  await explanation.click();
+  for (const part of [...visible, sources]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  await expectApart(sources, back);
+  await expect(page.getByRole("link", { name: /^Python: / })).toHaveText([
+    "Python: print",
+    "Python: numbers",
+  ]);
 });

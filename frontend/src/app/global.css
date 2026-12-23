@@ -501,6 +501,53 @@ fieldset:disabled .choice {
   background: var(--ink-off);
 }
 
+/* Why the right answer is right, and where to read more (Explanation). It's below an answered question, and
+   below the choices in the results. */
+.explanation {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere; /* A long name in code, or an address, isn't wider than a phone. */
+}
+
+/* In the line of the triangle. */
+.explanation h2,
+.explanation h4 {
+  display: inline;
+  font-size: inherit;
+}
+
+.explanation a {
+  color: inherit;
+}
+
+/* The links are next to each other, or below each other if they don't fit. */
+.sources,
+.sources > div {
+  display: flex;
+  gap: 0.25rem 1rem;
+}
+
+.sources > span {
+  flex: none;
+}
+
+.sources > div {
+  flex-wrap: wrap;
+}
+
+.markdown + .sources {
+  margin-top: 0.75rem;
+}
+
+.review-choices + .explanation {
+  margin: -0.75rem 0 0.5rem;
+  border: none;
+}
+
+.review-choices + .explanation[open] {
+  margin-bottom: 1.5rem;
+}
+
 /* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at
    least as tall, and a longer one scrolls away under them. */
 main:has(> .quiz-arrows) {
@@ -568,12 +615,20 @@ html:has(.quiz-arrows) {
     margin-top: 0;
   }
 
+  /* It comes right after the choices, although it's after the row below in the page's order. With less room
+     under it, the page would scroll on to the footer to show it. */
+  .question-card .explanation {
+    margin: -0.75rem 0 2.25rem;
+    border: none;
+  }
+
   .answer-row {
     position: sticky;
     bottom: 0;
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
+    order: 1;
     column-gap: 1rem;
     align-items: center;
     justify-content: flex-end;
@@ -782,7 +837,7 @@ summary .key {
 }
 
 /* A long one can move up to the banner when it opens, so that more of its choices are in view. */
-.reviewed-question details {
+.reviewed-question > details {
   scroll-margin-top: -2.5rem;
 }
 

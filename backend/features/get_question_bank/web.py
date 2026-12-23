@@ -34,6 +34,8 @@ class QuestionResponse(BaseModel):
     topic: list[str]
     prompt: str
     choices: list[ChoiceResponse]
+    explanation: str | None
+    sources: list[str]
     tags: list[str]
 
 

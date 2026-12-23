@@ -7,7 +7,7 @@ from shared.result import Err, Ok, Result
 
 # Raise this whenever a code change alters the JSON's shape. It is part of the tag, so browsers
 # then download the bank again instead of keeping a shape they can't read.
-BANK_FORMAT = 1
+BANK_FORMAT = 2
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,8 @@ class BankQuestion:
     topic: tuple[str, ...]
     prompt: str
     choices: tuple[BankChoice, ...]
+    explanation: str | None
+    sources: tuple[str, ...]
     tags: tuple[str, ...]
 
 

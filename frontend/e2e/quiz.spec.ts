@@ -8,6 +8,7 @@ import {
 import {
   acceptDisclaimer,
   answer,
+  expectApart,
   QUESTIONS,
   questionOnScreen,
   type Question,
@@ -32,21 +33,6 @@ async function pressKeyOf(control: Locator) {
   const keys = await control.getAttribute("aria-keyshortcuts");
   const name = (await cap.textContent()) || keys!.split(" ")[0];
   await control.page().keyboard.press(name);
-}
-
-/** None of these covers a part of another. */
-async function expectApart(...parts: Locator[]) {
-  const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
-  for (const [index, a] of boxes.entries()) {
-    for (const b of boxes.slice(index + 1)) {
-      const apart =
-        a!.x + a!.width <= b!.x ||
-        b!.x + b!.width <= a!.x ||
-        a!.y + a!.height <= b!.y ||
-        b!.y + b!.height <= a!.y;
-      expect(apart, JSON.stringify([a, b])).toBe(true);
-    }
-  }
 }
 
 async function answerWithKeys(page: Page): Promise<Question> {
@@ -79,6 +65,8 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
   await acceptDisclaimer(page);
   await start.click();
 
+  const explanation = page.getByRole("heading", { name: "Explanation" });
+  const sources = page.getByText("Learn more:");
   const seen = new Set<string>();
   for (let number = 1; number <= QUESTIONS.length; number++) {
     await expect(
@@ -86,12 +74,17 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     ).toBeVisible();
     const question = await questionOnScreen(page);
     seen.add(question.prompt);
+    await expect(explanation).toHaveCount(0);
 
     await answer(page, question);
 
     await expect(page.getByRole("status")).toHaveText(
       question.wrong ? "Incorrect" : "Correct",
     );
+    await expect(explanation).toBeVisible();
+    await expect(sources).toBeHidden(); // Closed again after each answer.
+    await explanation.click();
+    await expect(sources).toBeVisible();
     await page
       .getByRole("button", {
         name: number < QUESTIONS.length ? "Next question" : "See results",
@@ -158,6 +151,19 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
   await expect(
     page.getByRole("button", { name: "Back to question 10" }),
   ).toBeInViewport(WHOLE);
+
+  // Another line opens to say why, and where to read more. That opens in a new tab, and the results stay.
+  const why = last.getByText("The sun's surface has more than 5,000 °C.");
+  await expect(why).toBeHidden();
+  await explanation.click();
+  await expect(why).toBeInViewport({ ratio: 1 });
+  await page
+    .context()
+    .route("https://example.com/**", (route) => route.fulfill());
+  const newTab = page.waitForEvent("popup");
+  await last.getByRole("link", { name: "The sun" }).click();
+  await expect(await newTab).toHaveURL("https://example.com/sun");
+  await expect(why).toBeVisible();
 });
 
 test("a visitor takes the whole quiz with the keyboard alone", async ({
@@ -169,6 +175,7 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
 
   const button = (name: string) => page.getByRole("button", { name });
   const heading = (name: string) => page.getByRole("heading", { name });
+  const sources = page.getByText("Learn more:");
   await pressKeyOf(button("I understand"));
   await expect(page.getByRole("dialog")).toBeHidden();
   await pressKeyOf(button("Start quiz"));
@@ -179,6 +186,10 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
     await expect(page.getByRole("status")).toHaveText(
       question.wrong ? "Incorrect" : "Correct",
     );
+    // The focus stays on the button, so that the next Enter or Space still goes on.
+    await expect(sources).toBeHidden();
+    await pressKeyOf(page.locator("summary", { hasText: "Explanation" }));
+    await expect(sources).toBeInViewport({ ratio: 1 });
     if (number === QUESTIONS.length) {
       await pressKeyOf(button("See results"));
     } else if (number % 2 === 1) {
@@ -321,6 +332,9 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   const next = page.getByRole("button", { name: "Next question" });
   await expect(next).toBeFocused();
   await expect(next).toHaveCSS("outline-style", "none");
+  await page.getByText("Explanation").click();
+  await expect(page.getByText("Learn more:")).toBeVisible();
+  await expect(next).toBeFocused();
 });
 
 test("a phone shows no keys, apart from the numbers of the choices and the arrows", async ({
@@ -346,6 +360,8 @@ test("a phone shows no keys, apart from the numbers of the choices and the arrow
   await expect(
     page.getByRole("button", { name: "Next question" }).locator("kbd"),
   ).toBeHidden();
+  await expect(page.getByText("Explanation")).toBeVisible();
+  await expect(page.locator("summary kbd")).toBeHidden();
   await expect(
     page.getByRole("button", { name: /^Back/ }).locator("kbd"),
   ).toBeVisible();
@@ -366,23 +382,35 @@ test("a phone always shows the button that goes on, without scrolling", async ({
     page.getByRole("heading", { name: `Question ${number} of 10` });
   const verdict = page.getByRole("status");
   const missed = page.getByText("Correct answer you missed");
-  const next = page.getByRole("button", { name: "Next question" });
+  const next = page.getByRole("button", { name: /^(Next|See)/ });
   const back = page.getByRole("button", { name: /^Back/ });
   const forward = page.getByRole("button", { name: /^Forward/ });
+  const explanation = page.getByText("Explanation");
+  const links = page.getByText("Learn more:").locator("..");
 
-  // Even after a short question it's at the end of the window, so the page doesn't move for it.
+  // Even after a short question it's at the end of the window, so the page doesn't move for it. This
+  // window is high enough for every question with its explanation, which opens above the button.
+  await page.setViewportSize({ width: 412, height: 1200 });
   await expect(heading(1)).toBeVisible();
   const place = await heading(1).boundingBox();
   await answer(page, await questionOnScreen(page));
   await expect(next).toBeInViewport(WHOLE);
-  const { y, height } = (await next.boundingBox())!;
-  expect(y + height).toBeGreaterThan(page.viewportSize()!.height - 20);
+  const button = (await next.boundingBox())!;
+  expect(button.y + button.height).toBeGreaterThan(1200 - 20);
+  await explanation.tap();
+  const { y, height } = (await links.boundingBox())!;
+  expect(y + height).toBeLessThan(button.y);
+  expect(await next.boundingBox()).toEqual(button);
   expect(await heading(1).boundingBox()).toEqual(place);
-  await next.click();
 
   // From here on, every question is taller than the window, and the row at its end takes two lines.
   await page.setViewportSize({ width: 320, height: 320 });
-  for (let number = 2; number < QUESTIONS.length; number++) {
+  // Not even a long name in an explanation makes the page wider than that.
+  const expectNarrow = () =>
+    expect(page.locator("html")).toHaveJSProperty("scrollWidth", 320);
+  await expectNarrow();
+  for (let number = 2; number <= QUESTIONS.length; number++) {
+    await next.click();
     await expect(heading(number)).toBeInViewport({ ratio: 1 });
     const question = await questionOnScreen(page);
     if (question.multiple) {
@@ -398,7 +426,11 @@ test("a phone always shows the button that goes on, without scrolling", async ({
       await expect(missed).toBeInViewport({ ratio: 1 });
       await expectApart(missed, verdict, next);
     }
-    await next.click();
+    await explanation.tap();
+    await expect(links).toBeVisible();
+    await expect(next).toBeInViewport(WHOLE);
+    await expectApart(explanation, verdict, next);
+    await expectNarrow();
   }
 
   // An earlier question has both arrows.
@@ -795,6 +827,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await pressKeyOf(back);
   await pressKeyOf(options);
   await expect(missed).toHaveAccessibleName("Only the ones I got wrong (1)");
+  await expect(history).toHaveText(/^5/); // Until just now, its key was 4.
   await pressKeyOf(history);
   await expect(page.getByRole("listitem")).toHaveText([
     /The ones I got wrong.*50%/s,

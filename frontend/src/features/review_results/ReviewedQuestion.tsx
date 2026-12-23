@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { QuestionResult } from "@/features/review_results/logic";
-import { showOpened } from "@/features/review_results/showOpened";
 import type { BankChoice } from "@/shared/question_bank/bank";
+import { Explanation } from "@/shared/ui/Explanation";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
 /** The same marks as on the question card. The class `choice-<mark>` gives the color. */
@@ -12,7 +12,8 @@ const MARKS = {
 };
 
 /**
- * A question to skim. It opens to show its choices, with the visitor's answer and the correct one.
+ * A question to skim. It opens to show its choices, with the visitor's answer and the correct one. The
+ * explanation below them has its own line to open.
  * `memo`, because there can be hundreds, and none of them changes when a topic opens or closes.
  */
 export const ReviewedQuestion = memo(function ReviewedQuestion({
@@ -23,8 +24,12 @@ export const ReviewedQuestion = memo(function ReviewedQuestion({
   return (
     <article className="reviewed-question">
       <details
-        onToggle={({ currentTarget }) => {
-          if (currentTarget.open) showOpened(currentTarget);
+        onToggle={({ target, currentTarget }) => {
+          // Near the end of the window, it would open below it. React also reports here when the
+          // explanation opens or closes, and then the page must stay where it is.
+          if (target === currentTarget && currentTarget.open) {
+            currentTarget.scrollIntoView({ block: "nearest" });
+          }
         }}
       >
         <summary>
@@ -50,6 +55,7 @@ export const ReviewedQuestion = memo(function ReviewedQuestion({
             );
           })}
         </ul>
+        <Explanation question={question} heading="h4" />
       </details>
     </article>
   );

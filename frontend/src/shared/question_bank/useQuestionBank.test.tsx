@@ -24,6 +24,9 @@ function bankResponse(version: string, format = BANK_FORMAT): Response {
   });
 }
 
+/** The ETag that the server sends with a bank of that version. */
+const etag = (version: string) => `"${BANK_FORMAT}-${version}"`;
+
 function stubFetch(answer: () => Promise<Response>) {
   const fetchMock = vi.fn<typeof fetch>(answer);
   vi.stubGlobal("fetch", fetchMock);
@@ -59,11 +62,11 @@ test("a first visit downloads the bank and stores it with its ETag", async () =>
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/question-bank", {
     headers: {},
   });
-  expect(await readStoredBank()).toEqual({ bank: bank("a"), etag: '"1-a"' });
+  expect(await readStoredBank()).toEqual({ bank: bank("a"), etag: etag("a") });
 });
 
 test("the copy is ready during the check, then the new bank replaces it", async () => {
-  await saveBank({ bank: bank("a"), etag: 'W/"1-a"' });
+  await saveBank({ bank: bank("a"), etag: `W/${etag("a")}` });
   let answer: (response: Response) => void = () => {};
   const fetchMock = stubFetch(
     () => new Promise<Response>((resolve) => (answer = resolve)),
@@ -73,28 +76,28 @@ test("the copy is ready during the check, then the new bank replaces it", async 
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(result.current).toEqual({ status: "ready", bank: bank("a") });
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/question-bank", {
-    headers: { "If-None-Match": 'W/"1-a"' },
+    headers: { "If-None-Match": `W/${etag("a")}` },
   });
 
   answer(bankResponse("b"));
   await waitFor(() =>
     expect(result.current).toEqual({ status: "ready", bank: bank("b") }),
   );
-  expect(await readStoredBank()).toEqual({ bank: bank("b"), etag: '"1-b"' });
+  expect(await readStoredBank()).toEqual({ bank: bank("b"), etag: etag("b") });
 });
 
 test("a 304 keeps the copy", async () => {
-  await saveBank({ bank: bank("a"), etag: '"1-a"' });
+  await saveBank({ bank: bank("a"), etag: etag("a") });
   stubFetch(async () => new Response(null, { status: 304 }));
   const { result, checkToEnd } = renderBank();
 
   await checkToEnd();
   expect(result.current).toEqual({ status: "ready", bank: bank("a") });
-  expect(await readStoredBank()).toEqual({ bank: bank("a"), etag: '"1-a"' });
+  expect(await readStoredBank()).toEqual({ bank: bank("a"), etag: etag("a") });
 });
 
 test("a copy in another format is ignored, and its ETag isn't sent", async () => {
-  await saveBank({ bank: bank("a", 0), etag: '"0-a"' });
+  await saveBank({ bank: bank("a", 1), etag: '"1-a"' });
   const fetchMock = stubFetch(async () => bankResponse("a"));
   const { result } = renderBank();
 
@@ -107,7 +110,7 @@ test("a copy in another format is ignored, and its ETag isn't sent", async () =>
 });
 
 test("a download in another format is an error, and isn't stored", async () => {
-  stubFetch(async () => bankResponse("a", 2));
+  stubFetch(async () => bankResponse("a", BANK_FORMAT + 1));
   const { result } = renderBank();
 
   await waitFor(() => expect(result.current.status).toBe("error"));
@@ -115,7 +118,7 @@ test("a download in another format is an error, and isn't stored", async () => {
 });
 
 test("a failed check keeps the copy", async () => {
-  await saveBank({ bank: bank("a"), etag: '"1-a"' });
+  await saveBank({ bank: bank("a"), etag: etag("a") });
   stubFetch(async () => Response.json({}, { status: 503 }));
   const { result, checkToEnd } = renderBank();
 

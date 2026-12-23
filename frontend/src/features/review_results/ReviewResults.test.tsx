@@ -317,3 +317,25 @@ test("the page moves only to show what a visitor has opened", async () => {
   await user.click(line);
   expect(scroll).toHaveBeenCalledTimes(2);
 });
+
+test("an explanation has its own line below the choices, and the page moves only for it", async () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const [pickBlue] = QUIZ;
+  const question = { ...pickBlue.question, explanation: "It just is." };
+  const user = await renderOpened([{ ...pickBlue, question }]);
+  await user.click(screen.getByText("Pick blue."));
+  expect(screen.getByText("Blue")).toBeVisible();
+  expect(screen.getByText("It just is.")).not.toBeVisible();
+  scroll.mockClear();
+
+  // Without a key, because each question has such a line.
+  const line = screen.getByText("Explanation");
+  expect(line.closest("summary")).not.toHaveAttribute("aria-keyshortcuts");
+  await user.click(line);
+  expect(screen.getByText("It just is.")).toBeVisible();
+  expect(scroll.mock.contexts).toEqual([line.closest("details")]);
+
+  await user.click(line);
+  expect(screen.getByText("Blue")).toBeVisible();
+  expect(scroll).toHaveBeenCalledOnce();
+});

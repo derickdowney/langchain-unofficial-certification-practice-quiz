@@ -8,7 +8,6 @@ import {
 } from "@/features/review_results/logic";
 import { ResultsPanel } from "@/features/review_results/ResultsPanel";
 import { ReviewedQuestion } from "@/features/review_results/ReviewedQuestion";
-import { showOpened } from "@/features/review_results/showOpened";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ReviewResultsProps {
@@ -37,7 +36,10 @@ export function ReviewResults({ answered, topics }: ReviewResultsProps) {
     }
     if (details.open) {
       setClosed((ids) => ids.filter((other) => other !== id));
-      showOpened(details);
+      // Near the end of the window, what opens would be below it, as if nothing had happened. The page
+      // then moves just far enough to show the first line in the topic.
+      const [, firstLine] = details.querySelectorAll("summary");
+      firstLine.scrollIntoView({ block: "nearest" });
     } else {
       setClosed((ids) => [...ids, id]);
     }

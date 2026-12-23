@@ -4,7 +4,7 @@
  * The only format this code can read. It always changes together with `BANK_FORMAT` in
  * `backend/features/get_question_bank/handler.py`.
  */
-export const BANK_FORMAT = 1;
+export const BANK_FORMAT = 2;
 
 export type QuestionType = "single_choice" | "multiple_select" | "true_false";
 export type ExamSection = "build" | "test" | "deploy" | "monitor";
@@ -31,6 +31,10 @@ export interface BankQuestion {
   topic: string[];
   prompt: string;
   choices: BankChoice[];
+  /** Why the right answer is right, in Markdown. Quizzes saved before 2027 may lack this and `sources`. */
+  explanation?: string | null;
+  /** Where to read more. Each is a link in Markdown. */
+  sources?: string[];
   tags: string[];
 }
 

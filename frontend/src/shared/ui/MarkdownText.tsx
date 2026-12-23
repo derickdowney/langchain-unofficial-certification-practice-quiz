@@ -14,12 +14,23 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // such as `py`, work too. content/README.md lists them for authors.
 const lowlight = createLowlight({ bash, ini, json, markdown, python, yaml });
 
-/** Shows a prompt or a choice. Raw HTML in it shows as text, so `<tool>` is safe to write. */
+/** Shows a prompt, a choice or an explanation. Raw HTML shows as text, so `<tool>` is safe to write. */
 export function MarkdownText({ children }: { children: string }) {
   return (
     <div className="markdown">
-      <ReactMarkdown components={{ code: Code }}>{children}</ReactMarkdown>
+      <ReactMarkdown components={{ a: NewTabLink, code: Code }}>
+        {children}
+      </ReactMarkdown>
     </div>
+  );
+}
+
+/** Opens a new tab, so that the quiz stays where it is. */
+function NewTabLink({ href, children }: ComponentProps<"a">) {
+  return (
+    <a href={href} target="_blank">
+      {children}
+    </a>
   );
 }
 

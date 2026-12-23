@@ -24,6 +24,7 @@ def bank(prompt: str = "1 + 1 is 2.", tags: str = "easy") -> Bank:
 
 Q: {prompt}
 A: True
+E: Count it.
 id: one-plus-one
 section: test
 tags: {tags}
@@ -66,7 +67,8 @@ def test_first_import_saves_everything(db_session: Session) -> None:
     [revision] = revisions(db_session)
     assert (revision.number, revision.topic_id) == (1, topic.id)
     assert (revision.type, revision.section) == ("true_false", "test")
-    assert (revision.prompt, revision.sources) == ("1 + 1 is 2.", ["a book"])
+    assert (revision.prompt, revision.explanation) == ("1 + 1 is 2.", "Count it.")
+    assert revision.sources == ["a book"]
     assert revision.choices == [
         {"id": 0, "text": "True", "correct": True},
         {"id": 1, "text": "False", "correct": False},

@@ -13,10 +13,11 @@ import {
   topicTree,
 } from "@/features/configure_quiz/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
-import type {
-  BankQuestion,
-  QuestionBank,
-  QuestionType,
+import {
+  BANK_FORMAT,
+  type BankQuestion,
+  type QuestionBank,
+  type QuestionType,
 } from "@/shared/question_bank/bank";
 import {
   DEFAULT_SETTINGS,
@@ -52,7 +53,7 @@ const T3 = ["A", "Module 10", "Topic 3"];
 const T4 = ["B", "Module 1", "Topic 4"];
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [
     ["A"],

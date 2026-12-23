@@ -45,5 +45,7 @@ def _question(revision: QuestionRevision, topic: list[str], tags: list[str]) -> 
         topic=tuple(topic),
         prompt=revision.prompt,
         choices=tuple(BankChoice(c["id"], c["text"], c["correct"]) for c in revision.choices),
+        explanation=revision.explanation,
+        sources=tuple(revision.sources),
         tags=tuple(tags),
     )

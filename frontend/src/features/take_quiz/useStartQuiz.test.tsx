@@ -21,7 +21,7 @@ import {
   useUnfinishedQuizzes,
 } from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
-import type { QuestionBank } from "@/shared/question_bank/bank";
+import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
@@ -41,7 +41,7 @@ afterEach(async () => {
 });
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [["Course"]],
   questions: ["one", "two", "three"].map((id) => ({

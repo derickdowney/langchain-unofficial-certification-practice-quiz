@@ -15,6 +15,8 @@ import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { saveAttempt } from "@/shared/attempts/store";
 import { isCorrect } from "@/shared/grading";
+import { withLatestExplanations } from "@/shared/question_bank/explanations";
+import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import type { QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
@@ -25,7 +27,8 @@ interface TakeQuizPageProps {
 
 /**
  * The saved quiz, which "Start quiz" creates. It holds its own questions, so it doesn't change
- * when a newer bank arrives, and it goes on while the API is down.
+ * when a newer bank arrives, and it goes on while the API is down. Only the explanations are the bank's
+ * latest, once it's there.
  */
 export function TakeQuizPage({
   mode,
@@ -61,6 +64,12 @@ function QuizInProgress({
   // card, so that they're still ticked after a look at an earlier question.
   const [ticked, setTicked] = useState<number[]>([]);
   const shown = quiz.position - stepsBack;
+  const state = useQuestionBank();
+  // Only to show. The quiz itself, which is saved, keeps its questions as they are.
+  const questions = withLatestExplanations(
+    quiz.questions,
+    state.status === "ready" ? state.bank : null,
+  );
 
   // Recorded here and not in a setState updater, which StrictMode runs twice.
   function answer(selected: number[]) {
@@ -110,8 +119,8 @@ function QuizInProgress({
     setStepsBack(quiz.position - position);
   }
 
-  const total = quiz.questions.length;
-  const question = quiz.questions.at(shown);
+  const total = questions.length;
+  const question = questions.at(shown);
   return (
     <>
       {question ? (
@@ -128,7 +137,7 @@ function QuizInProgress({
           onNext={stepsBack > 0 ? () => show(shown + 1) : next}
         />
       ) : (
-        renderResults(quiz)
+        renderResults({ ...quiz, questions })
       )}
       {quiz.mode === "practice" && (
         <QuizArrows

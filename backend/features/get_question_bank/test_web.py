@@ -48,7 +48,8 @@ def revision(db_session: Session) -> QuestionRevision:
             {"id": 0, "text": "True", "correct": True},
             {"id": 1, "text": "False", "correct": False},
         ],
-        sources=["a book"],
+        explanation="Count it.",
+        sources=["a book", "another book"],
     )
     db_session.add(revision)
     db_session.flush()
@@ -59,10 +60,10 @@ def test_sends_the_whole_bank(client: TestClient, revision: QuestionRevision) ->
     response = client.get(URL)
 
     assert response.status_code == 200
-    assert response.headers["etag"] == '"1-abc"'
+    assert response.headers["etag"] == '"2-abc"'
     assert response.headers["cache-control"] == "no-cache"
     assert response.json() == {
-        "format": 1,
+        "format": 2,
         "version": "abc",
         "topics": [["Course"], ["Course", "Sums"]],
         "questions": [
@@ -77,6 +78,8 @@ def test_sends_the_whole_bank(client: TestClient, revision: QuestionRevision) ->
                     {"id": 0, "text": "True", "correct": True},
                     {"id": 1, "text": "False", "correct": False},
                 ],
+                "explanation": "Count it.",
+                "sources": ["a book", "another book"],
                 "tags": ["easy"],
             }
         ],
@@ -84,19 +87,19 @@ def test_sends_the_whole_bank(client: TestClient, revision: QuestionRevision) ->
 
 
 @pytest.mark.usefixtures("revision")
-@pytest.mark.parametrize("header", ['"1-abc"', 'W/"1-abc"', '"1-old", W/"1-abc"'])
+@pytest.mark.parametrize("header", ['"2-abc"', 'W/"2-abc"', '"2-old", W/"2-abc"'])
 def test_current_etag_gets_not_modified(client: TestClient, header: str) -> None:
     response = client.get(URL, headers={"If-None-Match": header})
 
     assert response.status_code == 304
     assert response.content == b""
-    assert response.headers["etag"] == '"1-abc"'
+    assert response.headers["etag"] == '"2-abc"'
     assert response.headers["cache-control"] == "no-cache"
 
 
 @pytest.mark.usefixtures("revision")
 def test_old_etag_gets_the_bank(client: TestClient) -> None:
-    response = client.get(URL, headers={"If-None-Match": '"1-old"'})
+    response = client.get(URL, headers={"If-None-Match": '"2-old"'})
 
     assert response.status_code == 200
     assert response.json()["version"] == "abc"

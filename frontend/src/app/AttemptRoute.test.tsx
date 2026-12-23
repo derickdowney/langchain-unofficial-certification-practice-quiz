@@ -12,7 +12,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routes } from "@/app/routes";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { saveAttempt } from "@/shared/attempts/store";
-import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
+import {
+  BANK_FORMAT,
+  type BankQuestion,
+  type QuestionBank,
+} from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
@@ -66,7 +70,7 @@ function attempt(mode: QuizMode): Attempt {
 
 /** The bank as it is now: the first question is gone, and so is its topic. */
 const BANK: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "b",
   topics: [["Course"], ["Course", "New name"], ["Course", "MCP"]],
   questions: [{ ...QUESTIONS[1], revision_id: 13, prompt: "A new wording" }],
@@ -126,6 +130,29 @@ test("a quiz from the history shows its results as they were, though the questio
 
   await user.keyboard("1");
   expect(screen.getByRole("heading", { name: "Your history" })).toBeVisible();
+});
+
+test("a quiz from before there were explanations shows those that its questions have now", async () => {
+  const [one, two] = QUESTIONS;
+  await saveAttempt(attempt("exam"), QUESTIONS);
+  const user = await open("/history/exam", async () =>
+    Response.json({
+      ...BANK,
+      questions: [
+        { ...one, explanation: "Why it's one.", sources: ["[Page 1](/1)"] },
+        // Its new explanation may not fit what the visitor saw.
+        { ...two, prompt: "A new wording", explanation: "Why it's new." },
+      ],
+    }),
+  );
+  await screen.findByRole("heading", { name: "Your results" });
+  await user.keyboard("2");
+
+  await user.click(screen.getByText("The question one"));
+  await user.click(await screen.findByText("Explanation"));
+  expect(screen.getByText("Why it's one.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Page 1" })).toBeVisible();
+  expect(screen.queryByText("Why it's new.")).not.toBeInTheDocument();
 });
 
 test("it opens offline and without the question bank as well, and only an exam has sections", async () => {

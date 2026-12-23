@@ -5,12 +5,13 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 ## The look
 - **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of a page, and the main button is a solid block in the color of the text.
 - **Few words.** Each choice on the start page is one short line, with only what a visitor needs to make it. The rest is in a panel, or shows later in the quiz. A list of topics is nested as in the course, so that no name is there twice.
-- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Review Results" on the results. In there, everything that opens and closes is open at first, except for the questions, so that the visitor skims them without their choices. One button, "Collapse all", leaves only the lines. They all work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
+- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, "Explanation" below an answered question, and "Review Results" on the results. In the two panels, everything that opens and closes is open at first, except for the questions and their explanations, so that the visitor skims the questions without their choices. One button there, "Collapse all", leaves only the lines. They all work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
 - **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone. Only with two unfinished quizzes does the footer come after its end. Held sideways, every text keeps its size.
 - **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
+- **An explanation never pushes the button away when it opens.** On a computer, its line is below the button, and on a phone it's between the choices and the row. It opens to plain text in the page's own size. Its links are in the color of the text, underlined.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys
@@ -19,7 +20,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
-- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the options and their sections in the "Practice options" panel, nor the topics and questions in "Review Results", because there can be hundreds. Tab reaches all of them, and Enter opens a line.
+- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the options and their sections in the "Practice options" panel and the topics, questions and explanations in "Review Results", because there can be hundreds. Tab reaches all of them, and Enter opens a line.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
 - **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
 
@@ -32,7 +33,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 ## The footer
 A thin line at the bottom of every page, or of the window if the page is short. It holds what is about the site itself: links to the site's code on GitHub and to LangChain Academy, and the theme button.
 - "LangChain Academy" is in words. The site never uses LangChain's logo (see [disclaimer.md](disclaimer.md)).
-- The links open a new tab, so that a quiz stays where it is.
+- The links open a new tab, so that a quiz stays where it is. So do those below an explanation.
 
 ## The history
 - **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.

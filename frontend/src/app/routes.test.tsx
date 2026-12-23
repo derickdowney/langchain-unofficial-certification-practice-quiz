@@ -27,6 +27,8 @@ function finished(mode: QuizMode): Quiz {
           { id: 0, text: "True", correct: true },
           { id: 1, text: "False", correct: false },
         ],
+        explanation: "It just is.",
+        sources: ["[The page](https://example.com/page)"],
         tags: [],
       },
     ],
@@ -46,6 +48,25 @@ test.each<[QuizMode, string[]]>([
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
   ).toEqual(parts);
 });
+
+test.each<QuizMode>(["exam", "practice"])(
+  "the results explain each answer in both modes (%s)",
+  async (mode) => {
+    const user = userEvent.setup();
+    render(<MemoryRouter>{results(finished(mode))}</MemoryRouter>);
+    await user.click(screen.getByText("Review Results"));
+    expect(screen.getByText("It just is.")).not.toBeVisible();
+
+    await user.click(screen.getByText("True?"));
+    expect(screen.getByText("It just is.")).not.toBeVisible();
+
+    await user.click(
+      screen.getByRole("heading", { name: "Explanation", level: 4 }),
+    );
+    expect(screen.getByText("It just is.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "The page" })).toBeVisible();
+  },
+);
 
 test.each<QuizMode>(["exam", "practice"])(
   "after both modes (%s), 1 goes back, 2 opens the results, 3 collapses them, and 4 is for the checkbox",

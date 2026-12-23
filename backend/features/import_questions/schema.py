@@ -9,9 +9,10 @@ from dataclasses import dataclass, field
 
 type TopicPath = tuple[str, ...]
 
-# What can start a line: a question, a fact to turn into one, a right answer or a wrong answer.
+# What can start a line: a question, a fact to turn into one, a right answer, a wrong answer, or the
+# explanation of the right one.
 FIELDS = {"q": "Q", "question": "Q", "f": "F", "fact": "F"}
-FIELDS |= {"a": "A", "answer": "A", "w": "W", "wrong": "W"}
+FIELDS |= {"a": "A", "answer": "A", "w": "W", "wrong": "W", "e": "E", "explanation": "E"}
 # The lines below a question's answers. Only `source` can be there more than once.
 DETAILS = ("id", "type", "section", "tags", "source")
 
@@ -20,7 +21,7 @@ _HEADING = re.compile(r" {0,3}(#{1,6})\s+(.*\S)\s*")
 # The start or end of a code block. It can start on the same line as a question or an answer.
 _FENCE = re.compile(rf"\s*((?:{'|'.join(FIELDS)})\s*:\s*)?(`{{3,}}|~{{3,}})([^`]*)", re.IGNORECASE)
 # Probably a question or an answer without its colon, such as "Q What is" or "A; It".
-_ALMOST_FIELD = re.compile(r"\s*([QFW]\s+\S|[QFAW]\s*[;.]\s*\S).*")
+_ALMOST_FIELD = re.compile(r"\s*([QFWE]\s+\S|[QFAWE]\s*[;.]\s*\S).*")
 
 
 @dataclass(frozen=True)
@@ -36,12 +37,18 @@ class ChoiceEntry:
 
 
 @dataclass
+class ExplanationEntry:
+    text: str
+
+
+@dataclass
 class QuestionEntry:
     line: int
     topic: TopicPath
     text: str = ""
     is_fact: bool = False
     choices: list[ChoiceEntry] = field(default_factory=list)
+    explanation: ExplanationEntry | None = None
     details: dict[str, str] = field(default_factory=dict)  # all but the sources
     sources: list[str] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
@@ -74,7 +81,7 @@ class _Reader:
         self.topic: TopicPath = ()
         self.question: QuestionEntry | None = None
         # What a line of plain text adds to: None after a heading and after a question's details.
-        self.target: QuestionEntry | ChoiceEntry | None = None
+        self.target: QuestionEntry | ChoiceEntry | ExplanationEntry | None = None
         self.fence = ""  # the mark that started the current code block
         self.fence_line = 0
         self.after_text = False  # whether the line above is part of a text
@@ -99,8 +106,9 @@ class _Reader:
             self._report_open_fence()
         for question in self.file.questions:
             question.text = question.text.strip()
-            for choice in question.choices:
-                choice.text = choice.text.strip()
+            for part in (*question.choices, question.explanation):
+                if part:
+                    part.text = part.text.strip()
         return self.file
 
     def _read_code(self, number: int, line: str) -> None:
@@ -135,6 +143,9 @@ class _Reader:
         question = self.question
         if name in FIELDS:
             kind = FIELDS[name]
+            if kind == "E":
+                self._add_explanation(question or self._start_question(number), number, value)
+                return True
             # After a question's details, an answer can only belong to a new question.
             if kind in "QF" or question is None or self.target is None:
                 question = self._start_question(number)
@@ -158,6 +169,14 @@ class _Reader:
         self.question = self.target = question = QuestionEntry(number, self.topic)
         self.file.questions.append(question)
         return question
+
+    def _add_explanation(self, question: QuestionEntry, number: int, value: str) -> None:
+        if question.explanation:
+            question.problems.append(Problem(number, "this question already has an `E:`"))
+        elif self.target is None:
+            question.problems.append(Problem(number, "`E:` goes below the answers, above the `id`"))
+        self.target = question.explanation = ExplanationEntry(value)
+        self.after_gap = False
 
     def _add_detail(self, question: QuestionEntry, number: int, name: str, value: str) -> None:
         if name == "source":

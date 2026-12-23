@@ -8,10 +8,11 @@ import {
   startQuiz,
   toAttempt,
 } from "@/features/take_quiz/logic";
-import type {
-  BankQuestion,
-  QuestionBank,
-  QuestionType,
+import {
+  BANK_FORMAT,
+  type BankQuestion,
+  type QuestionBank,
+  type QuestionType,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
@@ -36,7 +37,7 @@ function question(
 }
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [["Course"]],
   questions: [

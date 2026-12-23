@@ -35,12 +35,12 @@ test("a visitor takes an exam, sees the score of each section, and finds it in t
     const section = await page.getByText(/^Section: /).textContent();
     sections.push(section!.replace("Section: ", ""));
 
-    // It shows what the visitor picked, and not whether that was right.
+    // It shows what the visitor picked, and not whether that was right, or why.
     await answer(page, question);
     await expect(choices.getByText("Your answer", { exact: true })).toHaveCount(
       question.pick.length,
     );
-    await expect(page.getByText(/correct/i)).toHaveCount(0);
+    await expect(page.getByText(/correct|explanation|learn/i)).toHaveCount(0);
     await page.getByRole("button", { name: /^(Next|See)/ }).click();
   }
   expect(asked.size).toBe(QUESTIONS.length);
@@ -71,6 +71,9 @@ test("a visitor takes an exam, sees the score of each section, and finds it in t
   const before = await results();
   await page.getByRole("checkbox", { name: /^Only show the ones/ }).check();
   await expect(reviewed).toHaveCount(2);
+  await reviewed.last().getByText("The sun is cold.").click();
+  await reviewed.last().getByText("Explanation").click();
+  await expect(page.getByText("more than 5,000 °C")).toBeVisible();
 
   await page.getByRole("link", { name: "Back to the start" }).click();
   await page.getByRole("link", { name: "Your history" }).click();

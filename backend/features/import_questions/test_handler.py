@@ -40,6 +40,7 @@ W: 3
 A: 4
 W: 5
 W: 6
+E: Two and two more are *four*.
 id: two-plus-two
 section: build
 source: https://example.com/sums
@@ -152,9 +153,11 @@ def test_normalizes_finished_questions() -> None:
         Choice(2, "5", False),
         Choice(3, "6", False),
     )
+    assert single.explanation == "Two and two more are *four*."
     assert (single.sources, single.tags) == (("https://example.com/sums",), ())
     assert (true_false.id, true_false.type) == ("sums-are-fun", "true_false")
     assert true_false.choices == (Choice(0, "True", True), Choice(1, "False", False))
+    assert true_false.explanation is None
     assert true_false.tags == ("arithmetic", "easy")  # sorted
     assert (multiple.id, multiple.type) == ("warm-colors", "multiple_select")
     assert [choice.correct for choice in multiple.choices] == [True, True, False, False]
@@ -177,8 +180,10 @@ def test_true_false_always_lists_true_first(text: str) -> None:
 
 
 def test_names_can_be_in_any_case_or_written_out() -> None:
-    written_out = edit(edit(question(), "Q:", "question:"), "A:", "Answer :")
-    assert one(written_out.replace("W:", "Wrong:").replace("id:", "ID:")) == one(question())
+    short = question(answers=answers(1, 3) + "\nE: Because.")
+    written_out = edit(edit(short, "Q:", "question:"), "A:", "Answer :")
+    written_out = edit(written_out, "E:", "explanation:")
+    assert one(written_out.replace("W:", "Wrong:").replace("id:", "ID:")) == one(short)
 
 
 def test_text_can_have_several_lines() -> None:
@@ -188,6 +193,14 @@ def test_text_can_have_several_lines() -> None:
     assert q.prompt == prompt.removeprefix("Q: ").strip()
     assert q.choices[0].text == right.removeprefix("A: ").strip()
     assert len(q.choices) == 4
+
+
+def test_an_explanation_can_have_several_paragraphs_and_a_code_block() -> None:
+    text = "It adds them:\n\n```python\n# A: not an answer\nid: not an id\n```\n\n- So it's **4**."
+    q = one(question(answers=answers(1, 3) + f"\nE:  {text}\n"))
+    assert q.explanation == text
+    assert len(q.choices) == 4
+    assert (q.id, q.sources) == ("q", ("a book",))
 
 
 def test_a_longer_fence_can_hold_a_code_block() -> None:
@@ -229,6 +242,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
                 {"correct": True, "id": 0, "text": "True"},
                 {"correct": False, "id": 1, "text": "False"},
             ],
+            "explanation": None,
             "prompt": "What?",
             "section": "build",
             "sources": ["a book"],
@@ -246,6 +260,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
     [
         {"prompt": "Q: Why?"},
         {"answers": answers(0, 3) + "\nA: Right 0"},
+        {"answers": answers(1, 3) + "\nE: Because."},
         {"type": "multiple_select"},
         {"section": "test"},
         {"source": "another book"},
@@ -319,6 +334,9 @@ def test_tags_and_empty_space_do_not_change_the_hash(change: dict[str, str]) -> 
             "the same text: 'Wrong 1'",
             id="same text",
         ),
+        pytest.param(
+            {"answers": answers(1, 3) + "\nE:"}, "its explanation, `E:`, is empty", id="empty E"
+        ),
     ],
 )
 def test_question_rules(change: dict[str, str], message: str) -> None:
@@ -333,6 +351,8 @@ def test_question_rules(change: dict[str, str], message: str) -> None:
         ("section: build", "sction: build", 9, "this line is not one of id, type, section, tags"),
         ("section: build", "id: r", 9, "this question already has `id`"),
         ("source: a book", "source: a book\nMore", 11, "this line is not one of id, type, section"),
+        ("source: a book", "source: a book\nE: So.", 11, "`E:` goes below the answers, above the"),
+        ("id: q", "E: So.\nE: And so.\nid: q", 9, "this question already has an `E:`"),
     ],
 )
 def test_mistakes_in_the_details_are_found_on_their_own_line(
@@ -483,6 +503,8 @@ def test_drafts_are_counted_but_never_change_the_bank() -> None:
         ("A: Blue", "A:", 5, "one of its answers is empty"),
         ("A: Blue", "A: Blue\nW Red", 7, "is a colon missing here? W Red"),
         ("A: Blue", "A: Blue\n\nQ What is red?", 8, "is a colon missing here? Q What is red?"),
+        ("A: Blue", "A: Blue\nE It scatters.", 7, "is a colon missing here? E It scatters."),
+        ("A: Blue", "A: Blue\nE: So.\n\nA: Roses", 9, "is a `Q:` line missing above this"),
         ("A: Blue", "A: Blue\n\nWhat is red?\nA: Roses", 9, "is a `Q:` line missing above this"),
         ("Q: What is the sky's color?", "", 6, "there is no question here"),
         ("A: Blue", "A: Blue\nsource: me\ntgs: easy", 8, "this line is not one of id, type"),
@@ -508,6 +530,8 @@ def test_an_answer_below_a_finished_question_is_not_part_of_it() -> None:
     [
         "\nA: Blue",  # an empty line above the first answer
         "A: Blue\nA: Grey\nW: Green",
+        "A: Blue\nE: Because of the air.\n\nIt scatters blue light.",
+        "A: Blue\n\nE: Because of the air.\nW: Green",
         "A: ```python\nsky = 1\n\nQ = 2\n```\nA: Grey",
     ],
 )

@@ -33,7 +33,7 @@ def handler(database: FakeDatabase) -> GetQuestionBank:
 
 
 def test_bank_tag_has_the_format_and_the_version() -> None:
-    assert bank_tag("fc7313207e5e7c39") == "1-fc7313207e5e7c39"
+    assert bank_tag("fc7313207e5e7c39") == "2-fc7313207e5e7c39"
 
 
 def test_sends_the_bank_after_loading_the_version() -> None:
@@ -44,11 +44,11 @@ def test_sends_the_bank_after_loading_the_version() -> None:
 
 def test_current_tag_is_not_modified_and_the_bank_is_not_loaded() -> None:
     database = FakeDatabase("new")
-    assert handler(database)({"1-old", "1-new"}) == Ok(NotModified("new"))
+    assert handler(database)({"2-old", "2-new"}) == Ok(NotModified("new"))
     assert database.calls == ["load_version"]
 
 
-@pytest.mark.parametrize("known_tag", ["1-old", "0-new", "new"])
+@pytest.mark.parametrize("known_tag", ["2-old", "1-new", "new"])
 def test_old_version_or_other_format_gets_the_bank(known_tag: str) -> None:
     assert handler(FakeDatabase("new"))({known_tag}) == Ok(bank("new"))
 

@@ -16,7 +16,11 @@ import type { QuizRequest } from "@/features/configure_quiz/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { readAttempts } from "@/shared/attempts/store";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
-import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
+import {
+  BANK_FORMAT,
+  type BankQuestion,
+  type QuestionBank,
+} from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
@@ -51,7 +55,7 @@ function question(id: string, topic: string[]): BankQuestion {
 }
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [
     ["Course A"],

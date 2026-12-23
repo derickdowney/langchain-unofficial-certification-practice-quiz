@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export interface Question {
   /** Part of the prompt, enough to recognize it. */
@@ -65,5 +65,20 @@ export async function answer(page: Page, { pick, multiple }: Question) {
   }
   if (multiple) {
     await page.getByRole("button", { name: "Submit" }).click();
+  }
+}
+
+/** None of these covers a part of another. */
+export async function expectApart(...parts: Locator[]) {
+  const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+  for (const [index, a] of boxes.entries()) {
+    for (const b of boxes.slice(index + 1)) {
+      const apart =
+        a!.x + a!.width <= b!.x ||
+        b!.x + b!.width <= a!.x ||
+        a!.y + a!.height <= b!.y ||
+        b!.y + b!.height <= a!.y;
+      expect(apart, JSON.stringify([a, b])).toBe(true);
+    }
   }
 }

@@ -38,6 +38,14 @@ test.each([
   expect(container.querySelector("pre span")).toBeNull();
 });
 
+test("a link opens a new tab", () => {
+  renderMarkdown("See [`print`](https://example.com/print).");
+
+  const link = screen.getByRole("link", { name: "print" });
+  expect(link).toHaveAttribute("href", "https://example.com/print");
+  expect(link).toHaveAttribute("target", "_blank");
+});
+
 test("shows raw HTML as text", () => {
   const container = renderMarkdown("Use <tool> and <img src=x>");
 

@@ -104,5 +104,6 @@ def _revision(question: BankQuestion, number: int, topic_id: int) -> QuestionRev
         section=question.section,
         prompt=question.prompt,
         choices=[{"id": c.id, "text": c.text, "correct": c.correct} for c in question.choices],
+        explanation=question.explanation,
         sources=list(question.sources),
     )

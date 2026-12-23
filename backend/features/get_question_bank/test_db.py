@@ -86,6 +86,8 @@ def test_question_has_its_latest_revision_and_its_tags(db_session: Session) -> N
             topic=("Course", "Sums"),
             prompt="Prompt 10",
             choices=(BankChoice(0, "True", True), BankChoice(1, "False", False)),
+            explanation=None,  # as in every revision from before there were explanations
+            sources=("a book",),
             tags=("easy", "sums"),
         ),
     )

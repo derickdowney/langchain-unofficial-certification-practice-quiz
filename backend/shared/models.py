@@ -86,7 +86,8 @@ class QuestionRevision(Base):
     section: Mapped[str]
     prompt: Mapped[str]
     choices: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # each {id, text, correct}
-    sources: Mapped[list[str]] = mapped_column(JSONB)
+    explanation: Mapped[str | None]  # why the right answer is right, in Markdown
+    sources: Mapped[list[str]] = mapped_column(JSONB)  # each in Markdown, as a link
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

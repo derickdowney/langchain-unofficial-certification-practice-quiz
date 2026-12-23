@@ -69,6 +69,7 @@ class Question:
     topic: TopicPath
     prompt: str
     choices: tuple[Choice, ...]
+    explanation: str | None
     sources: tuple[str, ...]
     tags: tuple[str, ...]  # sorted, and not part of content_hash
     content_hash: str
@@ -323,6 +324,8 @@ def _question_errors(
     if question_type not in TYPES:
         yield f"`type` must be {_one_of(TYPES)}"
     yield from _choice_errors(question_type, entry.choices)
+    if entry.explanation and not entry.explanation.text:
+        yield "its explanation, `E:`, is empty"
 
     question_id, section = entry.details.get("id"), entry.details.get("section")
     if question_id is None or section is None:
@@ -416,6 +419,7 @@ def _normalize(entry: QuestionEntry) -> Question:
             Choice(position, choice.text, choice.correct)
             for position, choice in enumerate(entry.choices)
         )
+    explanation = entry.explanation.text if entry.explanation else None
     sources = [source for source in entry.sources if source]
     # Any change to these fields gives a new hash, which the import saves as a new revision.
     # Changing this format would give every question a new revision. Tags are left out on
@@ -426,6 +430,7 @@ def _normalize(entry: QuestionEntry) -> Question:
         "topic": entry.topic,
         "prompt": entry.text,
         "choices": [{"id": c.id, "text": c.text, "correct": c.correct} for c in choices],
+        "explanation": explanation,
         "sources": sources,
     }
     return Question(
@@ -435,6 +440,7 @@ def _normalize(entry: QuestionEntry) -> Question:
         topic=entry.topic,
         prompt=entry.text,
         choices=choices,
+        explanation=explanation,
         sources=tuple(sources),
         tags=tuple(_tags_of(entry)),
         content_hash=_sha256(hashed),

@@ -9,13 +9,13 @@ import { routes } from "@/app/routes";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { readAttempts, saveAttempt } from "@/shared/attempts/store";
-import type { QuestionBank } from "@/shared/question_bank/bank";
+import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 
 const TIME = "2026-12-16T21:43:42.000Z";
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [["Course"]],
   questions: ["one", "two"].map((id) => ({

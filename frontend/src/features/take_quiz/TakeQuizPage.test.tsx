@@ -16,10 +16,11 @@ import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { saveAttempt } from "@/shared/attempts/store";
 import { withDatabase } from "@/shared/database";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
-import type {
-  BankQuestion,
-  QuestionBank,
-  QuestionType,
+import {
+  BANK_FORMAT,
+  type BankQuestion,
+  type QuestionBank,
+  type QuestionType,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
@@ -37,6 +38,7 @@ vi.mock(import("@/shared/attempts/store"), async (original) => {
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
+  vi.stubGlobal("fetch", () => Promise.reject(Error("The API is down")));
   vi.mocked(recordAction).mockClear();
   vi.mocked(saveAttempt).mockClear();
 });
@@ -63,12 +65,14 @@ function question(
       text,
       correct,
     })),
+    explanation: `The reason for: ${prompt}`,
+    sources: ["[The page](https://example.com/page)"],
     tags: [],
   };
 }
 
 const bank: QuestionBank = {
-  format: 1,
+  format: BANK_FORMAT,
   version: "a",
   topics: [["Course"]],
   questions: [
@@ -110,7 +114,16 @@ const request: QuizRequest = {
 };
 
 const renderResults = (quiz: Quiz) => (
-  <p>Finished with {JSON.stringify(quiz.answers)}</p>
+  <>
+    <p>Finished with {JSON.stringify(quiz.answers)}</p>
+    <p>
+      Explained:{" "}
+      {quiz.questions
+        .filter(({ explanation }) => explanation)
+        .map(({ prompt }) => prompt)
+        .join(" ")}
+    </p>
+  </>
 );
 
 /**
@@ -174,6 +187,9 @@ const arrows = () =>
   screen
     .queryAllByRole("button", { name: /^(Back|Forward)/ })
     .map((arrow) => arrow.getAttribute("aria-label"));
+/** The text of the explanation, or null if there is none on the page. */
+const explanation = () =>
+  document.querySelector(".explanation .markdown")?.textContent ?? null;
 const recorded = () => vi.mocked(recordAction).mock.calls.map(([name]) => name);
 
 async function answerSky(user: ReturnType<typeof userEvent.setup>) {
@@ -272,7 +288,76 @@ test("each choice says whether it was picked right, picked wrong or missed", asy
   expect(screen.getByText("Incorrect")).toHaveClass("answer-wrong");
 });
 
-test("an answer scrolls to what it marked, and then to the button", async () => {
+test("an answer brings its explanation, closed, and so does a look back", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  const why = () => screen.getByText("The reason for: What color is the sky?");
+  await user.keyboard("e");
+  expect(explanation()).toBeNull();
+
+  await user.click(choice(/Red/));
+  expect(
+    screen.getByRole("heading", { name: "Explanation", level: 2 }),
+  ).toBeVisible();
+  expect(why()).not.toBeVisible();
+
+  await user.keyboard("e");
+  expect(why()).toBeVisible();
+  const link = screen.getByRole("link", { name: "The page" });
+  expect(link).toBeVisible();
+  expect(link).toHaveAttribute("href", "https://example.com/page");
+  await user.keyboard("e");
+  expect(why()).not.toBeVisible();
+
+  // The focus is still on "Next question", so Enter goes on.
+  await user.keyboard("e{Enter}");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Question 2 of 3",
+  );
+  expect(explanation()).toBeNull();
+  await user.click(checkbox(/Two/)); // Not submitted yet.
+  expect(explanation()).toBeNull();
+  await user.keyboard("{ArrowLeft}");
+  expect(why()).not.toBeVisible();
+  await user.keyboard("e");
+  expect(why()).toBeVisible();
+});
+
+test("a quiz from before there were explanations shows the bank's, and is saved as it was", async () => {
+  const user = userEvent.setup();
+  const saved = request.questions.map((question) => ({
+    ...question,
+    explanation: undefined,
+    sources: undefined,
+  }));
+  const older = { ...request, questions: saved };
+  await writeQuiz(startQuiz("quiz-1", STARTED_AT, older));
+  // The second question has another text by now, so its new explanation may not fit.
+  const questions = bank.questions.map((question) =>
+    question === even ? { ...even, prompt: "Which are odd?" } : question,
+  );
+  vi.stubGlobal("fetch", async () => Response.json({ ...bank, questions }));
+  renderPage();
+  await screen.findByRole("heading", { name: "Question 1 of 3" });
+
+  await user.click(choice(/Red/));
+  await vi.waitFor(() =>
+    expect(explanation()).toBe("The reason for: What color is the sky?"),
+  );
+  await user.click(button("Next question"));
+  await user.keyboard("4{Enter}");
+  expect(status()).toHaveTextContent("Incorrect");
+  expect(explanation()).toBeNull();
+  await user.keyboard("{Enter}2{Enter}");
+
+  // The results get the same explanations.
+  expect(screen.getByText(/^Explained:/)).toHaveTextContent(
+    "Explained: What color is the sky? The sun is cold.",
+  );
+  expect((await readQuiz("practice"))?.questions).toEqual(saved);
+});
+
+test("an answer scrolls to the line of its explanation, then to what it marked, and then to the button", async () => {
   const user = userEvent.setup();
   await renderQuiz();
   await answerSky(user);
@@ -281,8 +366,9 @@ test("an answer scrolls to what it marked, and then to the button", async () => 
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   await user.click(button("Submit"));
 
-  // The one that was missed comes after the picked ones, so that it's surely in view.
+  // If not all of it fits, the last ones are in view: most of all what was missed.
   expect(scroll.mock.contexts).toEqual([
+    document.querySelector(".explanation"),
     checkbox(/Three/).closest("label"),
     checkbox(/Two/).closest("label"),
     checkbox(/Four/).closest("label"),
@@ -726,9 +812,11 @@ async function renderExam() {
   await screen.findByRole("heading", { name: "Question 1 of 3" });
 }
 
-/** Nothing on the page says whether the answer was right. */
+/** Nothing on the page says whether the answer was right, or why. */
 function expectNoFeedback() {
   expect(status()).toBeEmptyDOMElement();
+  expect(document.querySelector(".explanation")).toBeNull();
+  expect(document.body).not.toHaveTextContent(/explanation|reason|learn more/i);
   expect(document.body).not.toHaveTextContent(/correct|missed/i);
   expect(
     document.querySelector(

@@ -65,12 +65,12 @@ function keyOf(event: KeyboardEvent): string | null {
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     return event.key;
   }
-  // 1 to 9, from the character the key types or else from the key's place in the top row. Without
-  // Shift, that row of a French keyboard types & é " ' ( - è _ ç. The keypad types digits only with
-  // Num Lock on: otherwise its keys are arrows.
+  // 1 to 9 and E, from the character the key types or else from the key's place. Without Shift, the top
+  // row of a French keyboard types & é " ' ( - è _ ç, and the E of a Russian one types у. The keypad
+  // types digits only with Num Lock on: otherwise its keys are arrows.
   return (
-    /^[1-9]$/.exec(event.key)?.[0] ??
-    /^Digit([1-9])$/.exec(event.code)?.[1] ??
+    /^[1-9e]$/i.exec(event.key)?.[0].toUpperCase() ??
+    /^(?:Digit|Key)([1-9E])$/.exec(event.code)?.[1] ??
     null
   );
 }

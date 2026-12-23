@@ -11,6 +11,7 @@ import {
   type BankChoice,
   type BankQuestion,
 } from "@/shared/question_bank/bank";
+import { Explanation } from "@/shared/ui/Explanation";
 import { KeyCap } from "@/shared/ui/KeyCap";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
@@ -49,8 +50,8 @@ export function QuestionCard({
   onAnswer,
   onNext,
 }: QuestionCardProps) {
+  const cardRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const choicesRef = useRef<HTMLFieldSetElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   const multiple = question.type === "multiple_select";
@@ -71,8 +72,7 @@ export function QuestionCard({
   useEffect(() => {
     if (answered && !wasAnswered.current) {
       buttonRef.current?.focus({ preventScroll: true });
-      showMarks(choicesRef.current);
-      buttonRef.current?.scrollIntoView({ block: "nearest" });
+      showFeedback(cardRef.current);
     }
     wasAnswered.current = answered;
   }, [answered]);
@@ -102,7 +102,7 @@ export function QuestionCard({
       : "See results";
 
   return (
-    <form className="question-card" onSubmit={submit}>
+    <form ref={cardRef} className="question-card" onSubmit={submit}>
       {exam && <p className="exam-section">Section: {section?.name}</p>}
       <h1 ref={headingRef} tabIndex={-1}>
         Question {number} of {total}
@@ -112,7 +112,6 @@ export function QuestionCard({
       </div>
       {multiple && <p>Select all that apply.</p>}
       <fieldset
-        ref={choicesRef}
         aria-labelledby={`${id}-prompt`}
         disabled={answered}
         onKeyDown={moveWithArrowKeys}
@@ -177,6 +176,11 @@ export function QuestionCard({
           {buttonText}
         </button>
       </div>
+      {/* After the button in the page's order, so that a screen reader comes to it from there. On a phone,
+          the CSS shows it above the button, which stays at the end of the window. */}
+      {feedback && (
+        <Explanation question={question} heading="h2" shortcut="E" />
+      )}
     </form>
   );
 }
@@ -198,16 +202,18 @@ function markOf(
 }
 
 /**
- * Scrolls to the choices that the answer has marked, if they are off the screen. The ones that were
- * missed come last, so that they are in view even if not all of them fit.
+ * Moves the page just far enough to show what the answer has brought. Whatever comes last here is in view
+ * even if not all of it fits, so the choices matter more than the explanation, and most of all the missed ones.
  */
-function showMarks(choices: HTMLFieldSetElement | null) {
-  for (const marks of [
+function showFeedback(card: HTMLFormElement | null) {
+  for (const part of [
+    ".explanation",
     ".choice-chosen, .choice-right, .choice-wrong",
     ".choice-missed",
+    ".primary-button",
   ]) {
-    for (const choice of choices?.querySelectorAll(marks) ?? []) {
-      choice.scrollIntoView({ block: "nearest" });
+    for (const element of card?.querySelectorAll(part) ?? []) {
+      element.scrollIntoView({ block: "nearest" });
     }
   }
 }
