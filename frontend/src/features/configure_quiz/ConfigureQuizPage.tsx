@@ -5,10 +5,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type InvalidEvent,
   type ReactNode,
   type SubmitEvent,
+  type ToggleEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import {
+  describeSettings,
   examQuestions,
   matchingQuestions,
   practiceQuestions,
@@ -78,8 +82,11 @@ function QuizSetup({
   const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_SETTINGS);
   // As typed, so that the field can hold "" or a number the browser won't accept.
   const [lengthText, setLengthText] = useState("");
+  // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const formRef = useRef<HTMLFormElement>(null);
+  const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
   const exam = mode === "exam";
@@ -100,6 +107,33 @@ function QuizSetup({
       length:
         text !== "" && Number.isInteger(length) && length >= 1 ? length : null,
     });
+  }
+
+  function toggleOptions(event: ToggleEvent<HTMLDetailsElement>) {
+    const panel = event.currentTarget;
+    const justOpened = panel.open && !optionsOpen; // Not when it's back from Exam Mode.
+    setOptionsOpen(panel.open);
+    // On a phone, the last row covers what has just opened, as if nothing had happened. Otherwise the
+    // page stays put: the browser opens the panel by itself to show a topic that Ctrl+F found.
+    const firstOptions = panel
+      .querySelector("fieldset")
+      ?.getBoundingClientRect();
+    const lastRow = lastRowRef.current?.getBoundingClientRect();
+    if (
+      justOpened &&
+      firstOptions &&
+      lastRow &&
+      firstOptions.bottom > lastRow.top
+    ) {
+      panel.scrollIntoView();
+    }
+  }
+
+  // In a closed panel, the browser can't show what is wrong with the number, and "Start quiz" would
+  // do nothing. It looks for the field right after this event, so the panel must be open by then.
+  function showRefusedNumber(event: InvalidEvent<HTMLInputElement>) {
+    flushSync(() => setOptionsOpen(true));
+    event.currentTarget.focus(); // Safari doesn't find the field without this.
   }
 
   function submit(event: SubmitEvent) {
@@ -173,7 +207,14 @@ function QuizSetup({
         ))}
       </fieldset>
       {!exam && (
-        <>
+        <details
+          className="practice-options"
+          open={optionsOpen}
+          onToggle={toggleOptions}
+        >
+          <summary>
+            <strong>Practice options</strong>: {describeSettings(settings)}
+          </summary>
           <fieldset>
             <legend>Order</legend>
             {(
@@ -201,6 +242,7 @@ function QuizSetup({
               placeholder="All"
               value={lengthText}
               onChange={(event) => changeLength(event.target.value)}
+              onInvalid={showRefusedNumber}
             />
           </label>
           <fieldset aria-describedby={`${id}-topics`}>
@@ -214,9 +256,9 @@ function QuizSetup({
               onChange={(topics) => change({ topics })}
             />
           </fieldset>
-        </>
+        </details>
       )}
-      <div className="setup-start">
+      <div ref={lastRowRef} className="setup-start">
         <p role="status">
           {count} {count === 1 ? "question" : "questions"}
         </p>

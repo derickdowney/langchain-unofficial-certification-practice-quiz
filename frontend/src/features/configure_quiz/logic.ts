@@ -83,6 +83,25 @@ export function practiceQuestions(
   return withShuffledChoices(ordered, random);
 }
 
+/** The settings in a few words, such as "MCP, shuffled, at most 20 questions". */
+export function describeSettings({
+  topics,
+  order,
+  length,
+}: PracticeSettings): string {
+  return [
+    topics.length === 0
+      ? "every topic"
+      : topics.length === 1
+        ? topics[0].at(-1)
+        : `${topics.length} topics`,
+    order === "shuffled" ? "shuffled" : "in course order",
+    length === null
+      ? "all questions"
+      : `at most ${length} ${length === 1 ? "question" : "questions"}`,
+  ].join(", ");
+}
+
 /** Every question, section by section in the exam's order, and shuffled within each section. */
 export function examQuestions(
   bank: QuestionBank,

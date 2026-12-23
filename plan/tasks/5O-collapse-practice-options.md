@@ -74,4 +74,11 @@ A prototype showed three traps, in Chromium, Firefox and WebKit (Safari's engine
 - The owner has looked at it, on a wide window and a narrow one. Stop the servers you started.
 
 ## Completion notes
-_Not started._
+- Names: `describeSettings` in `configure_quiz/logic.ts`, and `toggleOptions` and `showRefusedNumber` in `QuizSetup`.
+- With the real questions at 1280 × 800 px, the page fits in the window and has 5 controls instead of 18. At 375 × 667 px it is 802 px tall instead of 1436, and opening the panel shows 393 px of options. Without the scrolling it was 41.
+- Checked in Chromium, Firefox and WebKit, also with the production build: both ways to start with a refused number, the keys on the panel's line, and a jump to the last topic, which opens the panel like Ctrl+F does. At 320 × 568 and at 375 × 667 px, none of 88 Tab stops was covered.
+- `toggleOptions` doesn't scroll when Practice Mode comes back after Exam Mode with its panel open. Without that check, the page jumped by 350 to 450 px on phones, away from the modes.
+- Ten mistakes made on purpose, each in its own copy of the app, all failed a test. The one that no test can see is leaving out `focus()`, because only WebKit needs it and the end-to-end tests run in Chromium.
+- A trap for checks like these: a copy of the app with a link to this `node_modules` shares Vite's cache with it. `flushSync` then did nothing on the dev server, most likely because it had loaded `react-dom` twice. Give each copy its own `cacheDir`.
+- For 5K, 5I and 5J: their files now say how to use the panel.
+- The owner approved it.

@@ -231,6 +231,46 @@ test("each choice looks picked right, picked wrong, missed or left alone", async
   }
 });
 
+// In the window of a small phone, where the last row could cover the options. The unit tests have no
+// layout, and no browser that refuses a number by itself.
+test("the practice options stay hidden until a visitor opens them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  const line = page.getByText("Practice options");
+  const byTopic = page.getByRole("radio", { name: /^By topic/ });
+  const most = page.getByRole("spinbutton");
+  await expect(page.getByRole("status")).toHaveText("10 questions");
+  await expect(line).toBeVisible();
+  await expect(byTopic).toBeHidden();
+  await expect(most).toBeHidden();
+
+  await line.click();
+  const start = page.getByRole("button", { name: "Start quiz" });
+  await expect(async () => {
+    const [option, button] = [
+      await byTopic.boundingBox({ timeout: 1000 }),
+      await start.boundingBox({ timeout: 1000 }),
+    ];
+    expect(option!.y + option!.height).toBeLessThan(button!.y);
+  }).toPass({ timeout: 5000 });
+
+  await most.fill("0");
+  await line.click();
+  await expect(most).toBeHidden();
+  await page.getByRole("heading").click(); // So that nothing has the focus.
+  await page.keyboard.press("Enter");
+  await expect(most).toBeFocused(); // Which opens the options, and is where the browser says why.
+
+  await most.fill("3");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 3" }),
+  ).toBeVisible();
+});
+
 test("a second visit has no dialog, and doesn't download the questions again", async ({
   page,
 }) => {

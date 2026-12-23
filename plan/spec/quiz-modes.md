@@ -18,6 +18,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 - Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work. They also show every question with its correct answer, and mark each choice as Practice Mode does.
 
 ## Practice Mode
+- **The options stay out of the way.** The start page has them in one panel, "Practice options", which is closed until the visitor opens it. The panel's line always says what is chosen, e.g. "MCP, shuffled, at most 20 questions".
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
 - **Filter by tag:** pick one or more tags to get the questions that have at least one of them. With both filters set, a question must match both: one of the chosen topics and one of the chosen tags. Only tags that a published question uses are offered.
 - **Choose the order:**

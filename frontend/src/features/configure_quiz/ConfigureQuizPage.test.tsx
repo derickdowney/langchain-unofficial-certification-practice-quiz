@@ -2,12 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { ConfigureQuizPage } from "@/features/configure_quiz/ConfigureQuizPage";
 import type { QuizRequest } from "@/features/configure_quiz/logic";
 import { SITE_NAME } from "@/shared/disclaimer";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const ONE = ["Course A", "Module 1", "Topic One"];
 const TWO = ["Course A", "Module 1", "Topic Two"];
@@ -84,6 +88,11 @@ function stubBank(body: QuestionBank = bank) {
 const status = () => screen.getByRole("status");
 const topic = (name: RegExp) => screen.getByRole("checkbox", { name });
 const start = () => screen.getByRole("button", { name: "Start quiz" });
+const most = () =>
+  screen.getByRole("spinbutton", { name: "How many questions at most?" });
+/** The line that opens and closes the practice options. */
+const optionsLine = () =>
+  screen.getByText("Practice options").closest("summary")!;
 const ids = (request: QuizRequest | undefined) =>
   request?.questions.map(({ id }) => id).toSorted();
 
@@ -98,9 +107,7 @@ test("by default, a quiz asks every question, shuffled", async () => {
   expect(await screen.findByText(HINT)).toBeInTheDocument();
   expect(status()).toHaveTextContent(/^4 questions$/);
   expect(screen.getByRole("radio", { name: "Shuffled" })).toBeChecked();
-  expect(
-    screen.getByRole("spinbutton", { name: "How many questions at most?" }),
-  ).toHaveValue(null);
+  expect(most()).toHaveValue(null);
   expect(screen.queryAllByRole("checkbox", { checked: true })).toEqual([]);
 
   await user.click(start());
@@ -117,6 +124,7 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
   stubBank();
   const onStart = renderPage();
   await screen.findByText(HINT);
+  await user.click(optionsLine());
 
   await user.click(topic(/^Topic One \(2\)$/));
 
@@ -146,21 +154,19 @@ test("the order and the most questions reach onStart", async () => {
   stubBank();
   const onStart = renderPage();
   await screen.findByText(HINT);
+  await user.click(optionsLine());
 
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
-  const most = screen.getByRole("spinbutton", {
-    name: "How many questions at most?",
-  });
-  await user.type(most, "3");
+  await user.type(most(), "3");
   expect(status()).toHaveTextContent(/^3 questions$/);
-  await user.clear(most);
-  await user.type(most, "1");
+  await user.clear(most());
+  await user.type(most(), "1");
   expect(status()).toHaveTextContent(/^1 question$/);
-  await user.type(most, "0"); // 10 is more than there are.
+  await user.type(most(), "0"); // 10 is more than there are.
   expect(status()).toHaveTextContent(/^4 questions$/);
-  await user.clear(most);
+  await user.clear(most());
   expect(status()).toHaveTextContent(/^4 questions$/);
-  await user.type(most, "2");
+  await user.type(most(), "2");
 
   await user.click(start());
   const [request] = onStart.mock.lastCall ?? [];
@@ -170,6 +176,85 @@ test("the order and the most questions reach onStart", async () => {
     length: 2,
   });
   expect(request?.questions).toHaveLength(2);
+});
+
+// jsdom also finds what is in a closed panel, so only toBeVisible can tell whether it is open.
+test("the practice options are closed at first, and their line says what is chosen", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  renderPage();
+  await screen.findByText(HINT);
+  const options = [
+    screen.getByRole("group", { name: "Order" }),
+    most(),
+    screen.getByRole("group", { name: "Topics" }),
+  ];
+
+  expect(optionsLine()).toHaveTextContent(
+    /^Practice options: every topic, shuffled, all questions$/,
+  );
+  for (const option of options) {
+    expect(option).not.toBeVisible();
+  }
+  expect(start()).toBeVisible();
+
+  await user.click(optionsLine());
+  for (const option of options) {
+    expect(option).toBeVisible();
+  }
+  await user.click(topic(/^Topic One/));
+  await user.click(screen.getByRole("radio", { name: /^By topic/ }));
+  await user.type(most(), "2");
+  await user.click(optionsLine());
+
+  expect(most()).not.toBeVisible();
+  expect(optionsLine()).toHaveTextContent(
+    /^Practice options: Topic One, in course order, at most 2 questions$/,
+  );
+});
+
+test("a number the browser refuses opens the options again, and starts nothing", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await screen.findByText(HINT);
+  await user.click(optionsLine());
+  await user.type(most(), "0");
+  await user.click(optionsLine());
+  expect(most()).not.toBeVisible();
+
+  await user.click(start());
+
+  expect(most()).toBeVisible();
+  expect(most()).toHaveFocus();
+  expect(onStart).not.toHaveBeenCalled();
+});
+
+test("the page scrolls to the options only when they open behind the last row", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  renderPage();
+  await screen.findByText(HINT);
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+
+  // jsdom has no layout: everything is at 0, so nothing covers anything.
+  await user.click(optionsLine());
+  await user.click(optionsLine());
+  expect(scroll).not.toHaveBeenCalled();
+
+  // As on a phone: the first options end below the top of the last row.
+  vi.spyOn(
+    HTMLFieldSetElement.prototype,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 0, 100, 100));
+  await user.click(optionsLine());
+  expect(scroll).toHaveBeenCalledOnce();
+
+  // Back from Exam Mode they are still open, but the visitor is looking at the modes.
+  await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
+  await user.click(screen.getByRole("radio", { name: /^Practice Mode:/ }));
+  expect(most()).toBeVisible();
+  expect(scroll).toHaveBeenCalledOnce();
 });
 
 test("offers to try again when the questions can't be loaded", async () => {
@@ -240,6 +325,7 @@ test("a focused topic keeps its own Space", async () => {
   stubBank();
   const onStart = renderPage();
   await screen.findByText(HINT);
+  await user.click(optionsLine());
 
   topic(/^Topic Four/).focus();
   await user.keyboard(" ");
@@ -256,10 +342,12 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
   expect(practice).toBeChecked();
 
+  await user.click(optionsLine());
   await user.click(topic(/^Topic One/));
   expect(status()).toHaveTextContent(/^2 questions$/);
   await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
 
+  expect(screen.queryByText("Practice options")).toBeNull();
   expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
   expect(screen.queryByRole("spinbutton")).toBeNull();
   expect(screen.queryByRole("group", { name: "Topics" })).toBeNull();
@@ -271,8 +359,9 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   expect(request?.settings).toBeNull();
   expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
 
-  // Practice Mode still has its choices.
+  // Practice Mode still has its choices, and its options are still open.
   await user.click(practice);
   expect(topic(/^Topic One/)).toBeChecked();
+  expect(topic(/^Topic One/)).toBeVisible();
   expect(status()).toHaveTextContent(/^2 questions$/);
 });

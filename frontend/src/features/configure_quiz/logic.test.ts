@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  describeSettings,
   examQuestions,
   matchingQuestions,
   practiceQuestions,
@@ -13,7 +14,10 @@ import type {
   QuestionBank,
   QuestionType,
 } from "@/shared/question_bank/bank";
-import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+import {
+  DEFAULT_SETTINGS,
+  type PracticeSettings,
+} from "@/shared/quiz_settings";
 
 // A shuffle then moves the first item to the end.
 const zero = () => 0;
@@ -159,6 +163,31 @@ describe("practiceQuestions", () => {
     expect(choices("q1")).toEqual(["b", "c", "d", "a"]);
     expect(choices("q2")).toEqual(["True", "False"]);
     expect(bank).toEqual(before);
+  });
+});
+
+describe("describeSettings", () => {
+  const described = (changes: Partial<PracticeSettings>) =>
+    describeSettings({ ...DEFAULT_SETTINGS, ...changes });
+
+  test("what a visitor starts with", () => {
+    expect(described({})).toBe("every topic, shuffled, all questions");
+  });
+
+  test("one topic by its own name, several by how many", () => {
+    expect(described({ topics: [S1] })).toBe("Sub 1, shuffled, all questions");
+    expect(described({ topics: [S1, T3, ["B"]] })).toBe(
+      "3 topics, shuffled, all questions",
+    );
+  });
+
+  test("the order and the most questions", () => {
+    expect(described({ order: "by_topic", length: 20 })).toBe(
+      "every topic, in course order, at most 20 questions",
+    );
+    expect(described({ length: 1 })).toBe(
+      "every topic, shuffled, at most 1 question",
+    );
   });
 });
 
