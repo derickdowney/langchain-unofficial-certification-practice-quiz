@@ -44,7 +44,10 @@ export interface Quiz {
   questions: BankQuestion[];
   /** `answers[i]` has the ids of the choices selected for `questions[i]`. */
   answers: number[][];
-  /** The question on screen. The quiz is finished when this equals `questions.length`. */
+  /**
+   * The current question. In Practice Mode, an earlier one can be on screen. The quiz is finished when
+   * this equals `questions.length`.
+   */
   position: number;
 }
 
@@ -71,12 +74,12 @@ export function isFinished(quiz: Quiz): boolean {
   return quiz.position >= quiz.questions.length;
 }
 
-/** Whether the question on screen has an answer. */
+/** Whether the current question has an answer. */
 export function isAnswered(quiz: Quiz): boolean {
   return quiz.answers.length > quiz.position;
 }
 
-/** Record the answer to the question on screen. Its first answer counts. */
+/** Record the answer to the current question. Its first answer counts. */
 export function answerQuestion(quiz: Quiz, selected: readonly number[]): Quiz {
   if (isFinished(quiz) || isAnswered(quiz)) {
     return quiz;
@@ -84,7 +87,7 @@ export function answerQuestion(quiz: Quiz, selected: readonly number[]): Quiz {
   return { ...quiz, answers: [...quiz.answers, [...selected]] };
 }
 
-/** Move on, but only once the question on screen is answered. */
+/** Move on, but only once the current question is answered. */
 export function nextQuestion(quiz: Quiz): Quiz {
   return isAnswered(quiz) ? { ...quiz, position: quiz.position + 1 } : quiz;
 }

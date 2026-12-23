@@ -2,7 +2,6 @@ import {
   useEffect,
   useId,
   useRef,
-  useState,
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
@@ -29,8 +28,11 @@ interface QuestionCardProps {
   total: number;
   /** The ids of the selected choices once the question is answered, otherwise null. */
   answer: readonly number[] | null;
+  /** The ids of the choices ticked so far, in a multiple select question without an answer. */
+  ticked: readonly number[];
   /** In Exam Mode: show the question's section, and nothing about right or wrong. */
   exam?: boolean;
+  onTick: (ticked: number[]) => void;
   onAnswer: (selected: number[]) => void;
   onNext: () => void;
 }
@@ -41,17 +43,18 @@ export function QuestionCard({
   number,
   total,
   answer,
+  ticked,
   exam = false,
+  onTick,
   onAnswer,
   onNext,
 }: QuestionCardProps) {
-  // Only for multiple select: the choices ticked so far.
-  const [selected, setSelected] = useState<number[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   const multiple = question.type === "multiple_select";
   const answered = answer !== null;
+  const wasAnswered = useRef(answered);
 
   // Otherwise the focus stays at the bottom, and screen readers don't notice the new question.
   // Scrolling is separate, because Safari often skips the scroll of focus() when the page gets
@@ -62,17 +65,19 @@ export function QuestionCard({
   }, []);
 
   // Answering disables the choices, which would lose the focus. Scrolling is separate, because
-  // focus() doesn't scroll to a "Submit" button that has the focus already.
+  // focus() doesn't scroll to a "Submit" button that has the focus already. A question that opens
+  // with its answer, to be read again, stays at its heading.
   useEffect(() => {
-    if (answered) {
+    if (answered && !wasAnswered.current) {
       buttonRef.current?.focus({ preventScroll: true });
       buttonRef.current?.scrollIntoView({ block: "nearest" });
     }
+    wasAnswered.current = answered;
   }, [answered]);
 
   function tick(choiceId: number, checked: boolean) {
-    const others = selected.filter((other) => other !== choiceId);
-    setSelected(checked ? [...others, choiceId] : others);
+    const others = ticked.filter((other) => other !== choiceId);
+    onTick(checked ? [...others, choiceId] : others);
   }
 
   function submit(event: SubmitEvent) {
@@ -80,7 +85,7 @@ export function QuestionCard({
     if (answered) {
       onNext();
     } else {
-      onAnswer(selected);
+      onAnswer([...ticked]);
     }
   }
 
@@ -125,8 +130,8 @@ export function QuestionCard({
               <input
                 type="checkbox"
                 aria-keyshortcuts={key}
-                // From the answer once there is one: after a refresh, `selected` starts empty.
-                checked={(answer ?? selected).includes(choice.id)}
+                // From the answer once there is one: after a refresh, `ticked` starts empty.
+                checked={(answer ?? ticked).includes(choice.id)}
                 onChange={(event) => tick(choice.id, event.target.checked)}
               />
               {content}
@@ -160,7 +165,7 @@ export function QuestionCard({
         // Picking a choice submits it, so there is no Submit button. It still takes up its space,
         // or the page would jump when "Next question" appears.
         style={{ visibility: multiple || answered ? "visible" : "hidden" }}
-        disabled={!answered && selected.length === 0}
+        disabled={!answered && ticked.length === 0}
         aria-keyshortcuts={answered ? "Enter Space" : "Enter"}
       >
         <KeyCap name="Enter" />
@@ -195,5 +200,8 @@ function moveWithArrowKeys(event: KeyboardEvent<HTMLFieldSetElement>) {
     return;
   }
   event.preventDefault(); // Otherwise the page scrolls as well.
-  choices.at((current + step) % choices.length)?.focus();
+  // Scrolling is separate, because Firefox and Safari can leave the choice under the quiz's arrows.
+  const next = choices.at((current + step) % choices.length);
+  next?.focus({ preventScroll: true });
+  next?.scrollIntoView({ block: "nearest" });
 }

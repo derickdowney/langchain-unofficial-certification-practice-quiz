@@ -169,6 +169,11 @@ const choice = (name: RegExp) => screen.getByRole("button", { name });
 const checkbox = (name: RegExp) => screen.getByRole("checkbox", { name });
 const heading = (name: string) => screen.getByRole("heading", { name });
 const status = () => screen.getByRole("status");
+/** What the arrows at the bottom say, from left to right. */
+const arrows = () =>
+  screen
+    .queryAllByRole("button", { name: /^(Back|Forward)/ })
+    .map((arrow) => arrow.getAttribute("aria-label"));
 const recorded = () => vi.mocked(recordAction).mock.calls.map(([name]) => name);
 
 async function answerSky(user: ReturnType<typeof userEvent.setup>) {
@@ -285,12 +290,14 @@ test("the last question leads to the results, with every answer", async () => {
 
 test("the arrow keys move between choices without submitting one", async () => {
   const user = userEvent.setup();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   await renderQuiz();
 
   await user.tab();
   expect(choice(/Blue/)).toHaveFocus();
   await user.keyboard("{ArrowDown}{ArrowDown}");
   expect(choice(/Pink/)).toHaveFocus();
+  expect(scroll.mock.contexts.at(-1)).toBe(choice(/Pink/));
   await user.keyboard("{ArrowDown}{ArrowDown}");
   expect(choice(/Blue/)).toHaveFocus();
   await user.keyboard("{ArrowUp}");
@@ -494,6 +501,110 @@ test("records each answer and the finish once", async () => {
   });
 });
 
+test("the arrows lead back through the quiz, and forward again as far as it has got", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  expect(arrows()).toEqual(["Back"]);
+  expect(button("Back")).toBeDisabled();
+  await answerSky(user);
+  await user.keyboard("42{Enter}{Enter}"); // Two and Four
+  expect(arrows()).toEqual(["Back to question 2"]);
+
+  await user.click(button("Back to question 2"));
+  expect(heading("Question 2 of 3")).toHaveFocus(); // Not "Next question", which is further down.
+  expect(arrows()).toEqual(["Back to question 1", "Forward to question 3"]);
+  expect(status()).toHaveTextContent(/^Correct$/);
+  expect(checkbox(/^Two Your answer: correct$/)).toBeChecked();
+
+  await user.keyboard("{ArrowLeft}{ArrowLeft}"); // Nothing comes before question 1.
+  expect(heading("Question 1 of 3")).toHaveFocus();
+  expect(arrows()).toEqual(["Back", "Forward to question 2"]);
+  expect(choice(/^Blue Your answer: correct$/)).toBeDisabled();
+
+  await user.keyboard("{ArrowRight}");
+  expect(heading("Question 2 of 3")).toHaveFocus();
+  await user.click(button("Forward to question 3"));
+  expect(heading("Question 3 of 3")).toHaveFocus();
+  expect(status()).toBeEmptyDOMElement();
+  await user.keyboard("{ArrowRight}");
+  expect(heading("Question 3 of 3")).toBeInTheDocument();
+  expect(arrows()).toEqual(["Back to question 2"]);
+});
+
+test("looking back changes nothing, and Next question leads forward too", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await user.keyboard("42{Enter}{Enter}");
+  const before = await readQuiz("practice");
+
+  await user.keyboard("{ArrowLeft}{ArrowLeft}");
+  await user.keyboard("2"); // Too late for another answer.
+  expect(choice(/^Green$/)).toBeDisabled();
+  await user.click(button("Next question"));
+  expect(heading("Question 2 of 3")).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(heading("Question 3 of 3")).toHaveFocus();
+  expect(await readQuiz("practice")).toEqual(before);
+  expect(recorded()).toEqual(["quiz.answer", "quiz.answer"]);
+
+  await user.keyboard("2{Enter}"); // The quiz goes on as usual.
+  expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
+});
+
+test("the ticks of the current question survive a look back, but not the next question", async () => {
+  const user = userEvent.setup();
+  const again = { ...even, id: "again", prompt: "Which are even again?" };
+  const questions = [sky, even, again];
+  await writeQuiz(startQuiz("quiz-1", STARTED_AT, { ...request, questions }));
+  renderPage();
+  await screen.findByRole("heading", { name: "Question 1 of 3" });
+  await answerSky(user);
+
+  await user.click(checkbox(/Two/));
+  await user.keyboard("{ArrowLeft}{ArrowRight}");
+  expect(checkbox(/Two/)).toBeChecked();
+  await user.click(checkbox(/Four/));
+  await user.click(button("Submit"));
+  expect(status()).toHaveTextContent(/^Correct$/);
+
+  await user.click(button("Next question"));
+  expect(checkbox(/Two/)).not.toBeChecked();
+  expect(button("Submit")).toBeDisabled();
+});
+
+test("the arrows also lead from the results to the questions and back", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await user.keyboard("42{Enter}{Enter}2{Enter}");
+  const results = "Finished with [[1],[0,2],[1]]";
+  expect(screen.getByText(results)).toBeInTheDocument();
+  expect(arrows()).toEqual(["Back to question 3"]);
+
+  await user.keyboard("{ArrowLeft}");
+  expect(heading("Question 3 of 3")).toHaveFocus();
+  expect(arrows()).toEqual(["Back to question 2", "Forward to the results"]);
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByText(results)).toBeInTheDocument();
+  await user.keyboard("{ArrowLeft}");
+  await user.click(button("See results"));
+
+  expect(screen.getByText(results)).toBeInTheDocument();
+  expect(recorded().filter((name) => name === "quiz.finish")).toHaveLength(1);
+  expect(saveAttempt).toHaveBeenCalledOnce();
+});
+
+test("a refresh during a look back opens the current question", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  await answerSky(user);
+  await user.keyboard("{ArrowLeft}");
+  expect(heading("Question 1 of 3")).toBeInTheDocument();
+
+  await refresh("Question 2 of 3");
+});
+
 test("a refresh keeps the question, the order of its choices and its answer", async () => {
   const user = userEvent.setup();
   await renderQuiz();
@@ -640,6 +751,16 @@ test("an exam keeps an answer, still locked, through a refresh before Next", asy
   expectNoFeedback();
   await user.click(button("Next question"));
   expect(screen.getByText("Section: Test")).toBeInTheDocument();
+});
+
+test("an exam has no way back", async () => {
+  const user = userEvent.setup();
+  await renderExam();
+  await user.keyboard("1{Enter}");
+
+  expect(arrows()).toEqual([]);
+  await user.keyboard("{ArrowLeft}");
+  expect(heading("Question 2 of 3")).toBeInTheDocument();
 });
 
 test("a practice quiz shows no section", async () => {

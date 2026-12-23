@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate } from "react-router";
 import {
   answeredQuestions,
@@ -11,6 +11,7 @@ import {
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
+import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { saveAttempt } from "@/shared/attempts/store";
 import { isCorrect } from "@/shared/grading";
@@ -53,6 +54,14 @@ function QuizInProgress({
   save,
   renderResults,
 }: TakeQuizPageProps & { quiz: Quiz; save: (quiz: Quiz) => void }) {
+  // How many questions back the visitor is looking, in Practice Mode. It isn't saved, so a refresh
+  // shows the current question again.
+  const [stepsBack, setStepsBack] = useState(0);
+  // Only for multiple select: the choices ticked so far in the current question. Here and not in its
+  // card, so that they're still ticked after a look at an earlier question.
+  const [ticked, setTicked] = useState<number[]>([]);
+  const shown = quiz.position - stepsBack;
+
   // Recorded here and not in a setState updater, which StrictMode runs twice.
   function answer(selected: number[]) {
     if (isAnswered(quiz)) {
@@ -76,6 +85,7 @@ function QuizInProgress({
       return;
     }
     save(moved);
+    setTicked([]);
     if (isFinished(moved)) {
       // Here, on "See results", and not in an effect, which would run again after a refresh.
       void saveAttempt(
@@ -96,21 +106,38 @@ function QuizInProgress({
     }
   }
 
-  if (isFinished(quiz)) {
-    return renderResults(quiz);
+  function show(position: number) {
+    setStepsBack(quiz.position - position);
   }
 
-  const question = quiz.questions[quiz.position];
+  const total = quiz.questions.length;
+  const question = quiz.questions.at(shown);
   return (
-    <QuestionCard
-      key={question.id}
-      question={question}
-      number={quiz.position + 1}
-      total={quiz.questions.length}
-      answer={isAnswered(quiz) ? quiz.answers[quiz.position] : null}
-      exam={quiz.mode === "exam"}
-      onAnswer={answer}
-      onNext={next}
-    />
+    <>
+      {question ? (
+        <QuestionCard
+          key={question.id}
+          question={question}
+          number={shown + 1}
+          total={total}
+          answer={quiz.answers.at(shown) ?? null}
+          ticked={ticked}
+          exam={quiz.mode === "exam"}
+          onTick={setTicked}
+          onAnswer={answer}
+          onNext={stepsBack > 0 ? () => show(shown + 1) : next}
+        />
+      ) : (
+        renderResults(quiz)
+      )}
+      {quiz.mode === "practice" && (
+        <QuizArrows
+          shown={shown}
+          position={quiz.position}
+          total={total}
+          onMove={show}
+        />
+      )}
+    </>
   );
 }

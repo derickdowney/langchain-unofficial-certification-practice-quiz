@@ -82,8 +82,10 @@ async function pressKeyOf(control: Locator) {
   const isInput = await control.evaluate(({ tagName }) => tagName === "INPUT");
   const cap = (isInput ? control.locator("..") : control).locator("kbd");
   await expect(cap).toBeVisible();
-  // Enter shows a sign, which has no text.
-  await control.page().keyboard.press((await cap.textContent()) || "Enter");
+  // Enter and the arrows show a sign, which has no text.
+  const keys = await control.getAttribute("aria-keyshortcuts");
+  const name = (await cap.textContent()) || keys!.split(" ")[0];
+  await control.page().keyboard.press(name);
 }
 
 async function answerWithKeys(page: Page): Promise<Question> {
@@ -263,7 +265,7 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await expect(next).toHaveCSS("outline-style", "none");
 });
 
-test("a phone shows no keys, apart from the numbers of the choices", async ({
+test("a phone shows no keys, apart from the numbers of the choices and the arrows", async ({
   browser,
   baseURL,
 }) => {
@@ -286,7 +288,55 @@ test("a phone shows no keys, apart from the numbers of the choices", async ({
   await expect(
     page.getByRole("button", { name: "Next question" }).locator("kbd"),
   ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /^Back/ }).locator("kbd"),
+  ).toBeVisible();
   await context.close();
+});
+
+// The unit tests have no layout, so only this one sees where the arrows are.
+test("a practice quiz has a way back at the bottom left, wherever the page is scrolled to", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 }); // Every question is taller.
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  const heading = (number: number) =>
+    page.getByRole("heading", { name: `Question ${number} of 10` });
+  const back = page.getByRole("button", { name: /^Back/ });
+  const forward = page.getByRole("button", { name: /^Forward/ });
+
+  for (const number of [1, 2, 3]) {
+    await expect(heading(number)).toBeInViewport({ ratio: 1 });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    expect((await back.boundingBox())!.x).toBeLessThan(20);
+    await answer(page, await questionOnScreen(page));
+
+    // The page scrolls to this button, which the arrows must leave free.
+    const next = page.getByRole("button", { name: "Next question" });
+    await expect(async () => {
+      const button = (await next.boundingBox({ timeout: 1000 }))!;
+      const arrow = (await back.boundingBox({ timeout: 1000 }))!;
+      expect(button.y + button.height).toBeLessThanOrEqual(arrow.y);
+    }).toPass({ timeout: 5000 });
+
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await next.click();
+  }
+
+  await expect(heading(4)).toBeInViewport({ ratio: 1 });
+  await expect(forward).toHaveCount(0);
+  await pressKeyOf(back);
+  await expect(heading(3)).toBeInViewport({ ratio: 1 });
+  await back.click();
+  await expect(heading(2)).toBeInViewport({ ratio: 1 });
+  await pressKeyOf(forward);
+  await expect(heading(3)).toBeInViewport({ ratio: 1 });
+  await forward.click();
+  await expect(heading(4)).toBeInViewport({ ratio: 1 });
+  await expect(forward).toHaveCount(0); // No further than the current question.
 });
 
 // The unit tests don't load the CSS, so only this one sees the colors and the signs.
@@ -513,14 +563,69 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
     question.wrong ? "Incorrect" : "Correct",
   );
 
-  // Its key comes before those of the modes, as on the screen.
+  // Its keys come before those of the modes, as on the screen.
   await page.goto("/");
   const modes = page.getByRole("group", { name: "Mode" });
-  await expect(modes.locator("kbd")).toHaveText(["2", "3"]);
+  await expect(modes.locator("kbd")).toHaveText(["3", "4"]);
   await pressKeyOf(
     page.getByRole("link", {
       name: "Continue the practice quiz at question 3 of 10",
     }),
   );
   await expect(third).toBeVisible();
+});
+
+test("a visitor deletes both unfinished quizzes, and the page moves up", async ({
+  page,
+}) => {
+  const start = page.getByRole("button", { name: "Start quiz" });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await start.click();
+  await expect(
+    page.getByRole("heading", { name: /^Question 1/ }),
+  ).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await start.click();
+  await expect(page.getByText("Section: Build")).toBeVisible();
+  await page.goto("/");
+
+  const links = page.getByRole("link", { name: /^Continue/ });
+  const modes = page.getByRole("group", { name: "Mode" });
+  const top = async () => (await modes.boundingBox())!.y;
+  await expect(links).toHaveText([/the exam/, /the practice quiz/]);
+  await expect(modes.locator("kbd")).toHaveText(["5", "6"]);
+  const withBoth = await top();
+
+  // With the mouse. Neither Enter nor Escape deletes anything, and the button doesn't keep the focus,
+  // or the next Enter would press it again.
+  const dialog = page.getByRole("dialog");
+  const deleteExam = page.getByRole("button", { name: "Delete the exam" });
+  for (const key of ["Enter", "Escape"]) {
+    await deleteExam.click();
+    await expect(dialog).toContainText("The exam is at question 1 of 10.");
+    await page.keyboard.press(key);
+    await expect(dialog).toBeHidden();
+    await expect(deleteExam).not.toBeFocused();
+  }
+  await expect(links).toHaveCount(2);
+  await deleteExam.click();
+  await dialog.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(links).toHaveText([/the practice quiz/]);
+  await expect(modes.locator("kbd")).toHaveText(["3", "4"]);
+  const withOne = await top();
+  expect(withOne).toBeLessThan(withBoth);
+
+  // With the keys that the screen shows.
+  await pressKeyOf(
+    page.getByRole("button", { name: "Delete the practice quiz" }),
+  );
+  await pressKeyOf(dialog.getByRole("button", { name: "Yes, delete it" }));
+  await expect(links).toHaveCount(0);
+  expect(await top()).toBeLessThan(withOne);
+
+  await page.reload();
+  await expect(modes.locator("kbd")).toHaveText(["1", "2"]);
+  await expect(links).toHaveCount(0);
 });

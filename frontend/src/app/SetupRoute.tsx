@@ -10,11 +10,11 @@ export function SetupRoute() {
   return (
     <ConfigureQuizPage
       onStart={startQuiz}
-      // The number keys go from the top of the page to the bottom.
+      // The number keys go from the top of the page to the bottom. Each unfinished quiz has two.
       continueQuiz={unfinished?.map((quiz, index) => (
-        <ContinueQuiz key={quiz.mode} quiz={quiz} shortcut={index + 1} />
+        <ContinueQuiz key={quiz.mode} quiz={quiz} firstKey={2 * index + 1} />
       ))}
-      firstKey={unfinished && unfinished.length + 1}
+      firstKey={unfinished && 2 * unfinished.length + 1}
     />
   );
 }

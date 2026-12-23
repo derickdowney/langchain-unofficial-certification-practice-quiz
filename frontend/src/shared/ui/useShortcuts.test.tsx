@@ -133,6 +133,26 @@ test("a focused control keeps the keys that it uses itself", async () => {
   expect(pressed).toHaveLength(4);
 });
 
+test("the arrow keys work, except on a code block, which scrolls sideways", async () => {
+  const user = userEvent.setup();
+  const back = vi.fn();
+  renderPage(
+    <>
+      <button type="button" aria-keyshortcuts="ArrowLeft" onClick={back}>
+        Back
+      </button>
+      <pre tabIndex={0}>A long line of code</pre>
+    </>,
+  );
+
+  await user.keyboard("{ArrowLeft}{ArrowRight}");
+  expect(back).toHaveBeenCalledOnce();
+
+  screen.getByText("A long line of code").focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(back).toHaveBeenCalledOnce();
+});
+
 test("the keys rest while a control elsewhere on the page has the focus", async () => {
   const user = userEvent.setup();
   const pressed = renderPage(null, <a href="#elsewhere">Elsewhere</a>);

@@ -20,6 +20,17 @@ function isReadable(stored: unknown): stored is StoredQuiz {
 // Each write waits for the one before, so an older quiz can never land last.
 let lastWrite = Promise.resolve();
 
+function write(action: Parameters<typeof withDatabase>[0]): Promise<void> {
+  lastWrite = lastWrite.then(async () => {
+    try {
+      await withDatabase(action);
+    } catch {
+      // The page goes on from memory. Only a refresh would show the older state.
+    }
+  });
+  return lastWrite;
+}
+
 /**
  * The saved quiz of a mode. Each mode is saved under its own name, e.g. "practice". Gives `null`
  * when there is none this code can read, or when IndexedDB doesn't work.
@@ -36,12 +47,10 @@ export async function readQuiz(mode: QuizMode): Promise<Quiz | null> {
 
 export function writeQuiz(quiz: Quiz): Promise<void> {
   const stored: StoredQuiz = { format: QUIZ_FORMAT, quiz };
-  lastWrite = lastWrite.then(async () => {
-    try {
-      await withDatabase((db) => db.put("quizzes", stored, quiz.mode));
-    } catch {
-      // The quiz goes on in memory. Only a refresh would lose it.
-    }
-  });
-  return lastWrite;
+  return write((db) => db.put("quizzes", stored, quiz.mode));
+}
+
+/** Deletes the saved quiz of a mode. Finished quizzes are also in the attempts, which stay. */
+export function deleteQuiz(mode: QuizMode): Promise<void> {
+  return write((db) => db.delete("quizzes", mode));
 }

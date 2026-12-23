@@ -54,6 +54,9 @@ function keyOf(event: KeyboardEvent): string | null {
   if (event.key === " ") {
     return "Space";
   }
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    return event.key;
+  }
   // 1 to 9, from the character the key types or else from the key's place in the top row. Without
   // Shift, that row of a French keyboard types & é " ' ( - è _ ç. The keypad types digits only with
   // Num Lock on: otherwise its keys are arrows.
@@ -84,14 +87,18 @@ function isFree(key: string, here: Element): boolean {
   if (focused.matches("[type=checkbox], [type=radio]")) {
     return key !== "Space";
   }
+  if (focused.matches("pre")) {
+    return !key.startsWith("Arrow"); // A long line of code scrolls sideways.
+  }
   return !focused.matches("input, select, textarea"); // The others are for typing.
 }
 
 /**
- * What holds on to the focus after a click. The other controls pass it on, as from an answer to
- * "Next question".
+ * What holds on to the focus after a click, or gets it back when the dialog that it opened closes. The
+ * other controls pass it on, as from an answer to "Next question".
  */
-const HOLDS_FOCUS = "summary, :is(a, button):not([aria-keyshortcuts])";
+const HOLDS_FOCUS =
+  "summary, [aria-haspopup], :is(a, button):not([aria-keyshortcuts])";
 
 /**
  * A click with the mouse doesn't give these the focus, as in Safari. Otherwise the next Enter would

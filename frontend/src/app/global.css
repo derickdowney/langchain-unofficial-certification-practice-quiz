@@ -260,17 +260,21 @@ a .key {
 }
 
 /* A finger is the main pointer, so there is most likely no keyboard. The choices of a question keep
-   their numbers. */
+   their numbers, and the arrows of a practice quiz stay, because they are its buttons. */
 @media (pointer: coarse) {
   .keyboard-hint,
   .key {
     display: none;
   }
 
-  .choice .key {
+  .choice .key,
+  .quiz-arrows .key {
     display: inline-flex;
     background: none;
     border-bottom-width: 1px;
+  }
+
+  .choice .key {
     opacity: 1;
   }
 }
@@ -509,6 +513,43 @@ fieldset:disabled .choice {
   background: var(--ink-off);
 }
 
+/* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at
+   least as tall, and a longer one scrolls away under them. */
+main:has(> .quiz-arrows) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.quiz-arrows {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  margin: auto -0.625rem 0;
+  background: linear-gradient(transparent, var(--paper) 0.625rem);
+}
+
+/* Easy to tap, with the arrows themselves in line with the text. */
+.quiz-arrows button {
+  padding: 0.625rem;
+  scroll-margin: 0; /* Always in view, so their keys don't scroll the page. */
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.quiz-arrows button:disabled {
+  cursor: default;
+}
+
+/* Otherwise the arrows would cover a control whose key was pressed. */
+:where(main:has(> .quiz-arrows)) [aria-keyshortcuts] {
+  scroll-margin-bottom: 4rem;
+}
+
 /* The results of a quiz (ResultsSummary). */
 
 .results h2 {
@@ -619,7 +660,60 @@ fieldset:disabled .choice {
 
 /* The setup screen (ConfigureQuizPage). */
 
-/* Below the links to unfinished quizzes (ContinueQuiz). */
+/* A link to an unfinished quiz, and the button that deletes it (ContinueQuiz). */
+.continue-quiz {
+  display: flex;
+  gap: 0.25rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+}
+
+/* Easy to tap, without making the row taller. */
+.continue-quiz > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0.5rem 0.625rem;
+  margin: -0.5rem 0;
+  color: var(--faint);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.continue-quiz > button > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.delete-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.delete-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.delete-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.delete-dialog .choice {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
 .continue-quiz + .quiz-setup {
   margin-top: 2rem;
 }

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFinished, type Quiz } from "@/features/take_quiz/logic";
-import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { deleteQuiz, readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 export interface SavedQuiz {
@@ -8,6 +8,8 @@ export interface SavedQuiz {
   quiz: Quiz | null | undefined;
   /** Shows the quiz at once, and writes it to the database in the background. */
   save: (quiz: Quiz) => void;
+  /** Deletes the quiz, in the same way. */
+  remove: () => void;
 }
 
 /**
@@ -33,6 +35,10 @@ export function useSavedQuiz(mode: QuizMode): SavedQuiz {
     save: (quiz) => {
       client.setQueryData(queryKey, quiz);
       void writeQuiz(quiz);
+    },
+    remove: () => {
+      client.setQueryData(queryKey, null);
+      void deleteQuiz(mode);
     },
   };
 }

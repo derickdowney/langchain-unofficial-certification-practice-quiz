@@ -13,10 +13,12 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 ## The keys
 The owner wants the quiz to be "extremely, obviously, keyboard input driven". So every control of the quiz shows the key that presses it, and a line under the site's name says how they work. Which key does what is in [quiz-modes.md](quiz-modes.md).
 - **A key looks the same everywhere:** a small box with a thicker lower edge, like a real key, always before the control's name. Enter is the sign ↵.
+- **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
 - **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the single options in the "Practice options" panel, which Tab and the arrow keys reach.
-- **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers.
+- **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
+- **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz is deleted. The harmless choice comes first.
 
 ## Light and dark
 - **At first the page follows the device's setting.** One button in the footer changes that, and the browser remembers the choice.

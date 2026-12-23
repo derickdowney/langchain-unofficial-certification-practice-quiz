@@ -31,7 +31,7 @@ import { KeyCap } from "@/shared/ui/KeyCap";
 interface ConfigureQuizPageProps {
   /** Starts the quiz and opens it. Quizzes are another slice, so the host passes it in. */
   onStart: (request: QuizRequest) => void;
-  /** Shown above the settings: a way back to each unfinished quiz. */
+  /** Shown above the settings: each unfinished quiz, to continue or delete. */
   continueQuiz: ReactNode;
   /**
    * The settings' first number key. `continueQuiz` has the ones before it. The settings wait while

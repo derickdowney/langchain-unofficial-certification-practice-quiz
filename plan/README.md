@@ -14,7 +14,7 @@ This folder holds the product spec, and the build plan that breaks it into small
 
 A free, unofficial practice quiz for the LangChain Academy certification exam, written to be harder than the real thing. It has no affiliation with LangChain, and says so on every page. The browser downloads the whole question bank once and runs quizzes locally. **Exam Mode** presents every question in the exam's four sections: Build, Test, Deploy and Monitor. **Practice Mode** lets the user filter questions by topic and tag. Signing in with WorkOS is optional and saves history to a FastAPI + PostgreSQL backend. Every user action is traced in Honeycomb, and production alerts page the owner through PagerDuty. Questions live in text files under `content/` and are imported into the database. The site runs on AWS Lambda, with a Neon Postgres database.
 
-**The questions aren't finished.** The owner is still working through the LangChain Academy course. The question bank has the real questions for Module 1, and the live site says that it's under construction (task 4A). New notes from the course are drafts in `content/questions/langchain-academy.md`, which the app leaves out (task 2F) until they're finished in phase 8. Don't write real questions in any other task. The app was first built with 10 placeholder questions that aren't about LangChain (task 2E). The end-to-end tests still use them (task 3H).
+**The questions aren't finished.** The owner is still working through the LangChain Academy course. The question bank has the real questions for Module 1 and for the first topic of Module 2, LangSmith Agent Server, and the live site says that it's under construction (task 4A). New notes from the course are drafts in `content/questions/langchain-academy.md`, which the app leaves out (task 2F) until they're finished in phase 8. Don't write real questions in any other task. The app was first built with 10 placeholder questions that aren't about LangChain (task 2E). The end-to-end tests still use them (task 3H).
 
 ## How to do a task
 
@@ -101,6 +101,8 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5T** Add a dark theme, and a footer on every page with a button for it (system, dark or light) and links to GitHub and LangChain Academy (needs 5R) (added after 5S)
 - [x] **5U** Give every control of the quiz a key, and show it next to the control: numbers to choose, and ↵ to go on (needs 5M, 5O, 5T) (added after 5T)
 - [x] **5V** Remove the logo, which looked like Unreal Engine's, and make the Enter key the browser tab's icon (needs 5S, 5U) (added after 5U)
+- [x] **5W** Look back at the earlier questions of a practice quiz: ← is always at the bottom left, and → leads forward again as far as the current question (needs 5M, 5N, 5U) (added after 5V)
+- [x] **5X** Delete an unfinished quiz from the start page, with an ✕ next to its link that asks first (needs 5A, 5D, 5U) (added after 5W)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the exam results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)
@@ -131,7 +133,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **7G** [you] Game day: a bad deploy, fixed by rolling back (needs 7D)
 
 ### Phase 8: Real questions (once the owner has finished the course)
-Only the owner starts these, by key, when they're ready. The drafts for Module 1 were finished before any of these tasks, at the owner's request (December 2026). The missing letters are tasks that 2F made unnecessary.
+Only the owner starts these, by key, when they're ready. The drafts for Module 1, and for the first topic of Module 2, were finished before any of these tasks, at the owner's request (December 2026). The missing letters are tasks that 2F made unnecessary.
 - [ ] **8A** Describe what belongs in each exam section: Build, Test, Deploy, Monitor
 - [ ] **8C** A skill, `/write-questions`, that finishes the owner's drafts for one topic, with its writing rules, the list of tags, and the first real questions: MCP (needs 8A, 2F)
 - [ ] **8D** Finish the drafts of every other topic with `/write-questions`, one topic per commit, until `make check-content` counts no drafts (needs 8C)

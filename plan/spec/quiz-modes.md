@@ -30,18 +30,21 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
   - *picked, but not correct*: red, with a cross
   - *correct, but not picked*: amber, with the words "Correct answer you missed"
   - *neither*: no mark
+- **Looking back:** ← at the bottom left opens the question before, with its answer, to read it again. → then leads forward, but no further than the current question. The arrows are there on every question and on the results. Looking back changes nothing: an answer still can't be changed.
 - **Retry:** start a quiz made only of flagged questions, or only of questions answered wrong before. Wrong answers in either mode count, so an Exam Mode run can be followed by a Practice Mode retry of just the misses.
   - A question counts as **missed** if the most recent answer the user gave to it, in any attempt, was wrong. Answering it right takes it off the list.
 
 ## Both modes
 - Answer choices are shuffled every time (except true/false), so users can't memorize where the right answer sits.
-- **Answering:** in single choice and true/false questions, picking a choice submits it right away, in both modes. Multiple select has a "Submit" button. An answer can't be changed. On the keyboard, the arrow keys only move between the choices, and Enter or Space picks one.
+- **Answering:** in single choice and true/false questions, picking a choice submits it right away, in both modes. Multiple select has a "Submit" button. An answer can't be changed. On the keyboard, ↑ and ↓ only move between the choices, and Enter or Space picks one.
 - A quiz in progress survives a page refresh or a closed tab. This matters most in Exam Mode, which runs to hundreds of questions.
-- Each mode keeps its own unfinished quiz, so a short practice quiz doesn't throw away an exam of hundreds of questions. The start page offers to continue each one. Starting a new quiz replaces only the unfinished quiz of its own mode, and asks first if that one has answers.
+- Each mode keeps its own unfinished quiz, so a short practice quiz doesn't throw away an exam of hundreds of questions. The start page offers to continue each one, and has an ✕ next to it that deletes it, after asking "Are you sure you want to delete your progress?". Starting a new quiz replaces only the unfinished quiz of its own mode, and asks first if that one has answers.
 - **Every question opens at its heading,** just below the banner, however far down the page the last one was left. So do the results.
-- **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only two kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes, the modes and "Practice options", and in a question its choices. In multiple select they tick or untick.
+- **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only three kinds:
+  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes and "Practice options", and in a question its choices. In multiple select they tick or untick.
   - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question.
+  - *← and → look back* in Practice Mode, and forward again.
+- **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz, Enter and Esc keep it, and only 2 deletes it.
 - **Enter doesn't leave the results.** Pressed once too often after the last question, it would skip them. 1 goes back to the start.
 - Space also starts the quiz, and goes on from an answered question. Nothing shows it, because one key for each control is enough.
 - **Flag questions** to come back to later.
