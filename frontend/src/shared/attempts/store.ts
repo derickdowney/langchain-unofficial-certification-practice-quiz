@@ -87,3 +87,19 @@ export async function saveAttempt(
     // The attempt is lost. There's nothing the visitor could do about it.
   }
 }
+
+/** Deletes every attempt, and the questions they asked. Never throws: if it doesn't work, all of them stay. */
+export async function clearAttempts(): Promise<void> {
+  try {
+    await withDatabase(async (db) => {
+      const tx = db.transaction(["attempts", "revisions"], "readwrite");
+      await Promise.all([
+        tx.objectStore("attempts").clear(),
+        tx.objectStore("revisions").clear(),
+        tx.done,
+      ]);
+    });
+  } catch {
+    // The history then shows them again, so the visitor sees it.
+  }
+}

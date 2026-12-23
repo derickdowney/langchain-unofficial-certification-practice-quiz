@@ -778,6 +778,30 @@ summary .key {
 /* The history (HistoryPage). Each row is one link, so that it's easy to tap: the quiz and its score, and
    below them when it was and how many answers were right. */
 
+/* The way back, and "Clear history" at the right. On a tiny window, the button comes below. */
+.history-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Easy to tap, without moving the list down. */
+.clear-history {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4375rem 0.75rem;
+  margin: -0.5rem 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
 .attempt-list {
   padding: 0;
   margin: 1.5rem 0 0;

@@ -110,6 +110,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** *On hold: the owner doesn't want flags for now.* Flag questions during a quiz, in the results and in the history. It's finished on the branch `flag-questions`, which isn't merged (needs 5G)
 - [x] **5I** Retry: a Practice Mode option for only the questions that the visitor got wrong (needs 5G, 5K)
+- [x] **5AC** A button on the history page that deletes every finished quiz, after asking (needs 5G, 5I, 5X) (added after 5I)
 - [ ] **5J** Playwright tests for both modes: an exam from start to history, and the topic and tag filters (needs 3H, 5I, 5K)
 - [ ] **5L** [you] Email LangChain a link to the site and ask for their blessing, as described in `spec/disclaimer.md`. The agent drafts the email and the owner sends it, before sharing the site widely. Record the answer (needs 3I, 4D, 5E) (added after 2A)
 
@@ -119,8 +120,8 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [ ] **6C** `sign_out` and `get_current_user` slices, and the shared session check (needs 6B)
 - [ ] **6D** Frontend sign-in and sign-out, and the "signed in" telemetry attribute (needs 6C, 1H)
 - [ ] **6E** Attempt tables and `submit_attempt`: the server grades and saves an attempt in the format from 5F (needs 6C, 3B, 2C, 5F)
-- [ ] **6F** `list_attempts` and `get_attempt` slices (needs 6E)
-- [ ] **6G** Signed-in users save attempts to the server, and their history and the "missed only" retry come from it (needs 6D, 6F, 5G, 5I)
+- [ ] **6F** `list_attempts`, `get_attempt` and `clear_attempts` slices (needs 6E)
+- [ ] **6G** Signed-in users save attempts to the server, and their history and the "missed only" retry come from it. "Clear history" (5AC) clears it there too (needs 6D, 6F, 5G, 5I, 5AC)
 - [ ] **6H** *On hold, like 5H.* Flags on the server: `flag_question` and `list_flagged_questions`, used when signed in (needs 6C, 5H)
 - [ ] **6I** After sign-in, offer to move browser history into the account (`import_local_history`) (needs 6G)
 - [ ] **6J** End-to-end tests for the signed-in flows, which settles how they sign in (an open question in `spec/scope.md`). The method must also work against production, because 7E's synthetic check signs in the same way, so a sign-in shortcut that exists only in development or tests won't do (needs 6I, 3H)

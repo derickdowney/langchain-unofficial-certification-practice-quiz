@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
+  clearAttempts,
   readAttempt,
   readAttempts,
   saveAttempt,
@@ -113,6 +114,21 @@ test("an attempt comes back with its questions, their choices in the order the q
   expect(await readAttempt("unknown")).toBeNull();
 });
 
+test("clearing leaves no attempt and none of their questions, but everything else", async () => {
+  await saveAttempt(attempt("a"), QUESTIONS);
+  await saveAttempt(attempt("b"), QUESTIONS);
+  await withDatabase((db) => db.put("quizzes", "In progress", "exam"));
+  await withDatabase((db) => db.put("bank", "The bank", "bank"));
+
+  await clearAttempts();
+  expect(await stored()).toEqual({ attempts: [], revisions: [] });
+  expect(await withDatabase((db) => db.getAll("quizzes"))).toHaveLength(1);
+  expect(await withDatabase((db) => db.getAll("bank"))).toHaveLength(1);
+
+  await saveAttempt(attempt("c"), QUESTIONS);
+  expect((await readAttempt("c"))?.questions).toHaveLength(2);
+});
+
 test("a blocked IndexedDB throws nothing", async () => {
   vi.stubGlobal("indexedDB", {
     open: () => {
@@ -121,6 +137,7 @@ test("a blocked IndexedDB throws nothing", async () => {
   });
 
   await expect(saveAttempt(attempt("a"), QUESTIONS)).resolves.toBeUndefined();
+  await expect(clearAttempts()).resolves.toBeUndefined();
   expect(await readAttempts()).toEqual([]);
   expect(await readAttempt("a")).toBeNull();
 });

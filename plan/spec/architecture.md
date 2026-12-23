@@ -26,6 +26,7 @@ backend/
     submit_attempt/           # grade and save a signed-in user's attempt
     list_attempts/            # a user's attempt history
     get_attempt/              # one attempt, with every question and answer
+    clear_attempts/           # delete a user's whole attempt history
     import_local_history/     # move attempts stored in the browser into an account
     sign_in/                  # send the user to WorkOS AuthKit
     complete_sign_in/         # handle the WorkOS callback and start a session

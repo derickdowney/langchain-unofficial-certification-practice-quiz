@@ -1,15 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen } from "@testing-library/react";
+import { render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { HistoryPage } from "@/features/view_history/HistoryPage";
 import type { Attempt } from "@/shared/attempts/attempt";
-import { readAttempts } from "@/shared/attempts/store";
+import { clearAttempts, readAttempts } from "@/shared/attempts/store";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
-vi.mock(import("@/shared/attempts/store"), () => ({ readAttempts: vi.fn() }));
+vi.mock(import("@/shared/attempts/store"), () => ({
+  readAttempts: vi.fn(),
+  clearAttempts: vi.fn(),
+}));
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -30,19 +33,25 @@ function attempt(id: string, changes: Partial<Attempt> = {}): Attempt {
   };
 }
 
+/** Gives the `onClear` it was given. */
 function renderPage() {
+  const onClear = vi.fn();
   renderHook(useShortcuts); // As App does.
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/history"]}>
         <Routes>
-          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/history" element={<HistoryPage onClear={onClear} />} />
           <Route path="*" element={<main>Another page</main>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return onClear;
 }
+
+const clearButton = () =>
+  screen.queryByRole("button", { name: "Clear history" });
 
 test("lists each quiz with what it was about, its score and its time, and leads to it", async () => {
   const topics = [["Course", "Module 1", "MCP"]];
@@ -86,7 +95,7 @@ test("lists each quiz with what it was about, its score and its time, and leads 
   expect(screen.getByText(/^Kept in this browser only/)).toBeInTheDocument();
 });
 
-test("1 goes back to the start, 2 to 9 open the newest eight, and the others have no key", async () => {
+test("1 goes back to the start, 2 to 8 open the newest seven, and 9 is always to clear them", async () => {
   const user = userEvent.setup();
   const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
   vi.mocked(readAttempts).mockResolvedValue(ids.map((id) => attempt(id)));
@@ -106,12 +115,78 @@ test("1 goes back to the start, 2 to 9 open the newest eight, and the others hav
     "6",
     "7",
     "8",
-    "9",
+    undefined,
     undefined,
     undefined,
   ]);
-  await user.keyboard("9");
+  expect(clearButton()).toHaveTextContent(/^9/);
+  await user.keyboard("8");
   expect(screen.getByText("Another page")).toBeInTheDocument();
+});
+
+test("clearing the history asks first, and then says that it's empty", async () => {
+  const user = userEvent.setup();
+  vi.mocked(readAttempts).mockResolvedValue([attempt("a"), attempt("b")]);
+  vi.mocked(clearAttempts).mockImplementation(async () => {
+    vi.mocked(readAttempts).mockResolvedValue([]);
+  });
+  const onClear = renderPage();
+  await screen.findByRole("list");
+  await user.keyboard("9");
+  const dialog = screen.getByRole("dialog", {
+    name: "Are you sure you want to clear your history?",
+  });
+  expect(dialog).toHaveAccessibleDescription(
+    "It has 2 quizzes, and the questions you got wrong.",
+  );
+  const [keep, clear] = within(dialog).getAllByRole("button");
+  expect(keep).toHaveTextContent("1No, keep it");
+  expect(clear).toHaveTextContent("2Yes, clear it");
+
+  await user.click(keep);
+  expect(dialog).not.toBeVisible();
+  expect(onClear).not.toHaveBeenCalled();
+  expect(clearAttempts).not.toHaveBeenCalled();
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+
+  await user.keyboard("9");
+  await user.click(clear);
+  expect(await screen.findByText("Your history is empty.")).toBeVisible();
+  expect(onClear).toHaveBeenCalledOnce();
+  expect(clearAttempts).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  expect(clearButton()).not.toBeInTheDocument();
+  await vi.waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Your history" })).toHaveFocus(),
+  );
+});
+
+test("the numbers of the question do nothing before it's asked, nor after it's closed", async () => {
+  const user = userEvent.setup();
+  vi.mocked(readAttempts).mockResolvedValue([attempt("a")]);
+  const onClear = renderPage();
+  await screen.findByRole("list");
+  await user.keyboard("9");
+  await user.click(screen.getByRole("button", { name: "No, keep it" }));
+  await user.keyboard("2"); // Which is also "Yes, clear it".
+
+  expect(screen.getByText("Another page")).toBeInTheDocument();
+  expect(onClear).not.toHaveBeenCalled();
+  expect(clearAttempts).not.toHaveBeenCalled();
+});
+
+test("a quiz that the browser didn't delete is still there", async () => {
+  const user = userEvent.setup();
+  vi.mocked(readAttempts).mockResolvedValue([attempt("a")]);
+  renderPage();
+  await screen.findByRole("list");
+  await user.click(clearButton()!);
+  expect(screen.getByRole("dialog")).toHaveTextContent("It has 1 quiz, and");
+  await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
+
+  await vi.waitFor(() => expect(readAttempts).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole("list")).toBeVisible();
+  expect(screen.getByRole("dialog", { hidden: true })).not.toBeVisible();
 });
 
 test("Tab shows the whole row, but a click doesn't move it away from the pointer", async () => {
@@ -139,11 +214,10 @@ test("says when there is no finished quiz yet, but not while it's still looking"
   );
   renderPage();
   expect(screen.getByRole("link")).toHaveTextContent("Back to the start");
-  expect(screen.queryByText(/finished a quiz/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/is empty/)).not.toBeInTheDocument();
 
   answer([]);
-  expect(
-    await screen.findByText("You haven't finished a quiz yet."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Your history is empty.")).toBeInTheDocument();
+  expect(clearButton()).not.toBeInTheDocument();
   expect(screen.queryByText(/^Kept in/)).not.toBeInTheDocument();
 });

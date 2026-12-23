@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
+  clearAttempts,
   readAttempt,
   readAttempts,
   type AttemptDetails,
@@ -27,4 +28,14 @@ export function useAttempt(id: string): AttemptDetails | null | undefined {
     queryFn: () => readAttempt(id),
     networkMode: "always",
   }).data;
+}
+
+/** Deletes every finished quiz. When that's done, `useAttempts` gives what is really left. */
+export function useClearAttempts(): () => Promise<void> {
+  const client = useQueryClient();
+  return async () => {
+    await clearAttempts();
+    // Also the quizzes that were opened, or the browser's Back button would show them for a moment.
+    await client.resetQueries({ queryKey: ["attempts"] });
+  };
 }

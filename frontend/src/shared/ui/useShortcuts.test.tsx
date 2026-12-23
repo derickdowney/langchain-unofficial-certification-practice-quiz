@@ -181,6 +181,33 @@ test("while a dialog is open, only its own keys work", async () => {
   expect(accept).toHaveBeenCalledOnce();
 });
 
+test("a key never presses what a closed dialog hides", async () => {
+  const user = userEvent.setup();
+  const pressed = renderPage(
+    <>
+      <dialog>
+        <button
+          type="button"
+          aria-keyshortcuts="2 3"
+          onClick={() => pressed.push("Hidden")}
+        >
+          Hidden
+        </button>
+      </dialog>
+      <button
+        type="button"
+        aria-keyshortcuts="2"
+        onClick={() => pressed.push("Two")}
+      >
+        Two
+      </button>
+    </>,
+  );
+
+  await user.keyboard("23");
+  expect(pressed).toEqual(["Two"]);
+});
+
 test("Enter doesn't repeat a click on something without a key", async () => {
   const user = userEvent.setup();
   const details = vi.fn();

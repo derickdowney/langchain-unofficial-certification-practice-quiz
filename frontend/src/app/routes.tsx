@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { AttemptRoute } from "@/app/AttemptRoute";
+import { HistoryRoute } from "@/app/HistoryRoute";
 import { SetupRoute } from "@/app/SetupRoute";
 import { QuestionList } from "@/features/review_results/QuestionList";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
@@ -10,7 +11,6 @@ import {
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
-import { HistoryPage } from "@/features/view_history/HistoryPage";
 
 // The score, and two closed panels: the scores of the topics, and every question with its correct answer.
 export const results = (quiz: Quiz) => {
@@ -39,6 +39,6 @@ export const routes: RouteObject[] = [
     path: QUIZ_PATHS.exam,
     element: <TakeQuizPage mode="exam" renderResults={results} />,
   },
-  { path: "/history", element: <HistoryPage /> },
+  { path: "/history", element: <HistoryRoute /> },
   { path: "/history/:id", element: <AttemptRoute /> },
 ];

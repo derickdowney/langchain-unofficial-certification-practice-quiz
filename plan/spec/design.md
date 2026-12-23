@@ -21,7 +21,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
 - **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the single options in the "Practice options" panel, which Tab and the arrow keys reach.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
-- **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz is deleted. The harmless choice comes first.
+- **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
 
 ## Light and dark
 - **At first the page follows the device's setting.** One button in the footer changes that, and the browser remembers the choice.
@@ -37,6 +37,7 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 ## The history
 - **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.
 - **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself.
+- **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
 
 **Proposed, not built:** sign-in (6D) and later the study coach get a line at the top of the page, in plain words. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.

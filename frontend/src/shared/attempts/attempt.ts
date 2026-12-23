@@ -1,7 +1,7 @@
 /**
  * A finished quiz, as the browser keeps it and as phase 6 sends it to the server. The names are in
- * snake_case because this is that JSON. Attempts are never thrown away: add only optional fields,
- * and if an old field must change, convert the stored attempts in `upgrade` in `database.ts`.
+ * snake_case because this is that JSON. Only the visitor ever deletes attempts: add only optional
+ * fields, and if an old field must change, convert the stored attempts in `upgrade` in `database.ts`.
  */
 import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
 

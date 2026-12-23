@@ -780,6 +780,66 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   ]);
 });
 
+test("a visitor clears the history, and only the unfinished quiz stays", async ({
+  page,
+}) => {
+  const start = page.getByRole("button", { name: "Start quiz" });
+  const history = page.getByRole("link", { name: "Your history" });
+  const clear = page.getByRole("button", { name: "Clear history" });
+  const dialog = page.getByRole("dialog");
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await start.click();
+  await expect(page.getByText("Section: Build")).toBeVisible();
+  await page.goto("/");
+  await page.getByText("Practice options").click();
+  await page.getByRole("spinbutton").fill("1");
+  await start.click();
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 1" }),
+  ).toBeVisible();
+  await answer(page, await questionOnScreen(page));
+  await page.getByRole("button", { name: "See results" }).click();
+  await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
+  await pressKeyOf(history);
+
+  // Neither Enter nor Escape clears anything.
+  for (const key of ["Enter", "Escape"]) {
+    await pressKeyOf(clear);
+    await expect(dialog).toContainText("It has 1 quiz,");
+    await page.keyboard.press(key);
+    await expect(dialog).toBeHidden();
+  }
+  // Nor does 2, which means "Yes, clear it" while the page asks, and otherwise opens the newest quiz.
+  await pressKeyOf(page.getByRole("link", { name: /^Practice quiz/ }));
+  await pressKeyOf(page.getByRole("link", { name: "Back to your history" }));
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await pressKeyOf(clear);
+  await pressKeyOf(dialog.getByRole("button", { name: "Yes, clear it" }));
+  await expect(page.getByText("Your history is empty.")).toBeVisible();
+  await expect(clear).toBeHidden();
+
+  // Back through the pages before: the quiz in the history, the start page, and the quiz itself. All of
+  // its results are gone.
+  for (const text of ["This quiz isn't in your history.", "Your history is"]) {
+    await page.goBack();
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await page.goBack();
+  await expect(start).toBeVisible();
+  await page.goBack();
+  await expect(start).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await expect(history).toBeHidden();
+  await expect(page.getByRole("link", { name: /^Continue/ })).toHaveText([
+    /exam/,
+  ]);
+
+  await page.goto("/history");
+  await expect(page.getByText("Your history is empty.")).toBeVisible();
+});
+
 test("a visitor deletes both unfinished quizzes, and the page moves up", async ({
   page,
 }) => {

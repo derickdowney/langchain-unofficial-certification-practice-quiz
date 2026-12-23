@@ -1,39 +1,57 @@
 import { type FocusEvent, useEffect, useRef } from "react";
 import { Link } from "react-router";
+import { ClearHistory } from "@/features/view_history/ClearHistory";
 import { FinishedAt } from "@/features/view_history/FinishedAt";
 import { describeAttempt } from "@/features/view_history/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
-import { useAttempts } from "@/shared/attempts/useAttempts";
+import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
+interface HistoryPageProps {
+  /** Called when the visitor clears the history, for what other slices keep of finished quizzes. */
+  onClear: () => void;
+}
+
 /** Every quiz that was finished in this browser, the newest first. */
-export function HistoryPage() {
+export function HistoryPage({ onClear }: HistoryPageProps) {
   const attempts = useAttempts();
+  const clearAttempts = useClearAttempts();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // So that screen readers notice the new page. It doesn't scroll, or the browser's Back button would
   // lose the place in a long list.
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
 
+  async function clear() {
+    onClear();
+    await clearAttempts();
+    headingRef.current?.focus(); // The button that had it is gone.
+  }
+
   return (
     <main className="history">
       <h1 ref={headingRef} tabIndex={-1}>
         Your history
       </h1>
-      <Link to="/" aria-keyshortcuts="1">
-        <KeyCap name="1" />
-        Back to the start
-      </Link>
-      {attempts?.length === 0 && <p>You haven't finished a quiz yet.</p>}
+      <div className="history-top">
+        <Link to="/" aria-keyshortcuts="1">
+          <KeyCap name="1" />
+          Back to the start
+        </Link>
+        {attempts !== undefined && attempts.length > 0 && (
+          <ClearHistory count={attempts.length} onClear={() => void clear()} />
+        )}
+      </div>
+      {attempts?.length === 0 && <p>Your history is empty.</p>}
       {attempts !== undefined && attempts.length > 0 && (
         <>
           <ul className="attempt-list">
             {attempts.map((attempt, index) => (
               <li key={attempt.id}>
-                {/* The keys go from 1 to 9, so they lead to the newest eight. */}
+                {/* 2 to 8 lead to the newest seven. 9 clears the history. */}
                 <AttemptLink
                   attempt={attempt}
-                  shortcut={index < 8 ? String(index + 2) : undefined}
+                  shortcut={index < 7 ? String(index + 2) : undefined}
                 />
               </li>
             ))}

@@ -11,7 +11,7 @@ const VERSION = 3; // The next one is 5: the branch `flag-questions` has used 4 
 export interface QuizDatabase extends DBSchema {
   bank: { key: string; value: unknown };
   quizzes: { key: string; value: unknown };
-  /** Finished quizzes, by their ID. Never thrown away. */
+  /** Finished quizzes, by their ID. Only the visitor ever deletes them. */
   attempts: { key: string; value: unknown };
   /** The questions that attempts asked, by revision ID, as they are in the bank. */
   revisions: { key: number; value: unknown };

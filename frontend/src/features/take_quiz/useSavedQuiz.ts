@@ -44,6 +44,19 @@ export function useSavedQuiz(mode: QuizMode): SavedQuiz {
 }
 
 /**
+ * Deletes the last quiz of each mode, if it's finished. Its page still has the results, so the browser's
+ * Back button would lead to them after the visitor has cleared the history.
+ */
+export function useDeleteFinishedQuizzes(): () => void {
+  const quizzes = [useSavedQuiz("exam"), useSavedQuiz("practice")];
+  return () => {
+    for (const { quiz, remove } of quizzes) {
+      if (quiz && isFinished(quiz)) remove();
+    }
+  };
+}
+
+/**
  * The unfinished quiz of each mode that has one, for the start page to offer. Undefined while the
  * browser's database is read.
  */

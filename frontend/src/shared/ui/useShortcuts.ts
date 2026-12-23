@@ -27,8 +27,10 @@ function pressControl(event: KeyboardEvent): void {
   if (key === null || !here || !isFree(key, here)) {
     return;
   }
+  // A closed dialog is part of the page too. Its controls don't count, or the key of something on screen
+  // could press "Yes, delete it" without a question.
   const control = here.querySelector<HTMLElement>(
-    `[aria-keyshortcuts~="${key}"]:not(:disabled)`,
+    `[aria-keyshortcuts~="${key}"]:not(:disabled, dialog:not([open]) *)`,
   );
   if (control) {
     // Otherwise the browser acts on the key as well. After the Enter that submits an answer, it
