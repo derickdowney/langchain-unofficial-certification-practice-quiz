@@ -208,6 +208,25 @@ test("a key never presses what a closed dialog hides", async () => {
   expect(pressed).toEqual(["Two"]);
 });
 
+test("a line that opens something keeps its text selectable, unless it has a key", () => {
+  renderPage(
+    <>
+      <details>
+        <summary aria-keyshortcuts="2">Options</summary>
+      </details>
+      <details>
+        <summary>
+          <p>What is 1 + 1?</p>
+        </summary>
+      </details>
+    </>,
+  );
+
+  // False means that the browser does nothing: it neither moves the focus nor selects text.
+  expect(fireEvent.mouseDown(screen.getByText("Options"))).toBe(false);
+  expect(fireEvent.mouseDown(screen.getByText("What is 1 + 1?"))).toBe(true);
+});
+
 test("Enter doesn't repeat a click on something without a key", async () => {
   const user = userEvent.setup();
   const details = vi.fn();

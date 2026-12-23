@@ -688,12 +688,12 @@ summary .key {
 }
 
 /* As large as the heading of the exam's sections, together with the triangle. */
-.results-panel summary {
+.results-panel > summary {
   font-size: 1.25rem;
 }
 
 /* In the middle of that larger line. */
-.results-panel summary .key {
+.results-panel > summary .key {
   margin-top: 0.1875rem;
 }
 
@@ -746,14 +746,22 @@ summary .key {
 
 .reviewed-question {
   min-width: 0;
-  padding-top: 1rem;
-  margin-top: 1.5rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
+.only-wrong + .reviewed-question {
+  margin-top: 1rem;
+}
+
+/* A long one can move up to the banner when it opens, so that more of its choices are in view. */
+.reviewed-question details {
+  scroll-margin-top: -2.5rem;
+}
+
+/* In the line of the triangle. */
 .reviewed-question h3 {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
+  display: inline;
+  font-size: inherit;
 }
 
 /* Its own class: a rule on .reviewed-question ul would also hit the lists inside prompts. */
@@ -761,7 +769,7 @@ summary .key {
   display: grid;
   gap: 0.5rem;
   padding: 0;
-  margin: 1rem 0;
+  margin: 0.25rem 0 1.25rem;
   list-style: none;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ToggleEvent } from "react";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { ResultsPanel } from "@/features/review_results/ResultsPanel";
 import { isCorrect } from "@/shared/grading";
@@ -18,7 +18,10 @@ interface QuestionListProps {
   answered: readonly AnsweredQuestion[];
 }
 
-/** Every question with the visitor's answer and the correct one. */
+/**
+ * Every question of the quiz, to skim. Each opens by itself, to show the visitor's answer and the correct
+ * one.
+ */
 export function QuestionList({ answered }: QuestionListProps) {
   const [onlyWrong, setOnlyWrong] = useState(false);
   // Numbered before filtering, so that each question keeps its number from the quiz.
@@ -47,31 +50,42 @@ export function QuestionList({ answered }: QuestionListProps) {
       )}
       {questions.map(({ question, selected, number, right }) => (
         <article key={number} className="reviewed-question">
-          <h3>
-            Question {number}:{" "}
-            <span className={right ? "answer-right" : "answer-wrong"}>
-              {right ? "Correct" : "Incorrect"}
-            </span>
-          </h3>
-          <MarkdownText>{question.prompt}</MarkdownText>
-          <ul className="review-choices">
-            {question.choices.map((choice) => {
-              const mark = markOf(choice, selected);
-              return (
-                <li
-                  key={choice.id}
-                  className={mark ? `choice choice-${mark}` : "choice"}
-                >
-                  <MarkdownText>{choice.text}</MarkdownText>
-                  {mark && <span className="choice-mark">{MARKS[mark]}</span>}
-                </li>
-              );
-            })}
-          </ul>
+          <details onToggle={showChoices}>
+            <summary>
+              <h3>
+                Question {number}:{" "}
+                <span className={right ? "answer-right" : "answer-wrong"}>
+                  {right ? "Correct" : "Incorrect"}
+                </span>
+              </h3>
+              <MarkdownText>{question.prompt}</MarkdownText>
+            </summary>
+            <ul className="review-choices">
+              {question.choices.map((choice) => {
+                const mark = markOf(choice, selected);
+                return (
+                  <li
+                    key={choice.id}
+                    className={mark ? `choice choice-${mark}` : "choice"}
+                  >
+                    <MarkdownText>{choice.text}</MarkdownText>
+                    {mark && <span className="choice-mark">{MARKS[mark]}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
         </article>
       ))}
     </ResultsPanel>
   );
+}
+
+/** The choices of a question near the end of the window would open below it. */
+function showChoices({
+  currentTarget: question,
+}: ToggleEvent<HTMLDetailsElement>) {
+  if (question.open) question.scrollIntoView({ block: "nearest" });
 }
 
 /** A choice's mark, or null if it was neither picked nor correct. */

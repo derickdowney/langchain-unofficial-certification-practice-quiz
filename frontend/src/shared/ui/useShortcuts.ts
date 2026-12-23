@@ -97,10 +97,11 @@ function isFree(key: string, here: Element): boolean {
 
 /**
  * What holds on to the focus after a click, or gets it back when the dialog that it opened closes. The
- * other controls pass it on, as from an answer to "Next question".
+ * other controls pass it on, as from an answer to "Next question". The questions to review aren't here:
+ * without the browser's own action, nobody could select their text.
  */
 const HOLDS_FOCUS =
-  "summary, [aria-haspopup], :is(a, button):not([aria-keyshortcuts])";
+  "summary[aria-keyshortcuts], [aria-haspopup], :is(a, button):not([aria-keyshortcuts])";
 
 /**
  * A click with the mouse doesn't give these the focus, as in Safari. Otherwise the next Enter would

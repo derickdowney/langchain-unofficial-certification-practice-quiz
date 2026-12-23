@@ -187,7 +187,7 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     "Topic Four 1 of 2",
   ]);
 
-  // And every question, to read it again, or only the wrong ones.
+  // And every question to skim, or only the wrong ones. Each opens by itself, to show its choices.
   const review = page.getByText("Review Questions");
   const reviewed = page.getByRole("article");
   await expect(review).toBeVisible();
@@ -198,8 +198,12 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     .getByRole("checkbox", { name: "Only show the ones I got wrong" })
     .click();
   await expect(reviewed).toHaveCount(2);
-  await expect(reviewed.getByText("Correct answer you missed")).toHaveCount(2);
-  await reviewed.last().scrollIntoViewIfNeeded();
+  const [first, last] = await reviewed.all();
+  await expect(first).toContainText(/^Question \d+: Incorrect/);
+  await expect(first.getByText("Correct answer you missed")).toBeHidden();
+  await last.getByRole("heading").click();
+  await expect(last.getByText("Correct answer you missed")).toBeVisible();
+  await expect(first.getByText("Correct answer you missed")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Back to question 10" }),
   ).toBeInViewport(WHOLE);
@@ -268,6 +272,15 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   await pressKeyOf(onlyWrong);
   await expect(onlyWrong).toBeChecked();
   await expect(onlyWrong).toBeInViewport();
+
+  // Tab goes from question to question, and Enter opens one. The page moves to show its choices.
+  const lastChoice = page.getByRole("article").last().locator("li").last();
+  await onlyWrong.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(lastChoice).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(lastChoice).toBeInViewport({ ratio: 1 });
 });
 
 // Only a real browser moves the focus on Tab, and picks with the arrow keys.
@@ -706,7 +719,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
   const results = async () => {
     const score = await page.getByText(/^Out of 3 total/).innerText();
     await page.getByText("Review Questions").click();
-    return [score, ...(await page.getByRole("article").allInnerTexts())];
+    return [score, ...(await page.getByRole("article").allTextContents())];
   };
   const before = await results();
   expect(before).toHaveLength(4);

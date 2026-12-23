@@ -1,9 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { QuestionList } from "@/features/review_results/QuestionList";
 import type { QuestionType } from "@/shared/question_bank/bank";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function answered(
   prompt: string,
@@ -68,6 +72,9 @@ function questions(): HTMLElement[] {
   return screen.getAllByRole("article");
 }
 
+/** What opens and closes one question. */
+const lineOf = (question: HTMLElement) => question.querySelector("summary")!;
+
 test("the questions stay away until a visitor opens the panel, and leave when it closes", async () => {
   const user = userEvent.setup();
   render(<QuestionList answered={QUIZ} />);
@@ -114,6 +121,35 @@ test("shows every question in quiz order, with each answer marked", async () => 
   ]);
 });
 
+test("a question shows its number, its result and its text, and its choices only once it's opened", async () => {
+  const user = await renderOpened();
+  const [right, wrong] = questions();
+  const blue = within(right).getByText("Blue");
+  expect(lineOf(right)).toHaveTextContent("Question 1: CorrectPick blue.");
+  expect(within(right).getByText("Pick blue.")).toBeVisible();
+  expect(blue).not.toBeVisible();
+
+  await user.click(within(right).getByText("Pick blue."));
+  expect(blue).toBeVisible();
+  expect(within(wrong).getByText("False")).not.toBeVisible();
+
+  await user.click(lineOf(right));
+  expect(blue).not.toBeVisible();
+});
+
+test("the page moves to show the choices that open, and stays put when they close", async () => {
+  const user = await renderOpened();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const line = lineOf(questions()[1]);
+
+  await user.click(line);
+  expect(scroll.mock.contexts).toEqual([line.closest("details")]);
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+
+  await user.click(line);
+  expect(scroll).toHaveBeenCalledOnce();
+});
+
 test("a list in a prompt stays a list, apart from the choices", async () => {
   await renderOpened();
 
@@ -122,8 +158,9 @@ test("a list in a prompt stays a list, apart from the choices", async () => {
   expect(prompt).not.toHaveClass("review-choices");
 });
 
-test("the checkbox shows only the wrong answers, which keep their numbers", async () => {
+test("the checkbox shows only the wrong answers, which keep their numbers and stay open", async () => {
   const user = await renderOpened();
+  await user.click(lineOf(questions()[1]));
   const checkbox = screen.getByRole("checkbox", {
     name: "Only show the ones I got wrong",
   });
@@ -132,6 +169,11 @@ test("the checkbox shows only the wrong answers, which keep their numbers", asyn
   expect(
     screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
   ).toEqual(["Question 2: Incorrect", "Question 3: Incorrect"]);
+  const [opened, closed] = questions();
+  expect(within(opened).getByText("False")).toBeVisible();
+  expect(
+    within(closed).getByText("Correct answer you missed"),
+  ).not.toBeVisible();
 
   await user.click(checkbox);
   expect(questions()).toHaveLength(3);

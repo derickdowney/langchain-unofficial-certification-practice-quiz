@@ -5,7 +5,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 ## The look
 - **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of a page, and the main button is a solid block in the color of the text.
 - **Few words.** Each choice on the start page is one short line, with only what a visitor needs to make it. The rest is in a panel, or shows later in the quiz. A list of topics is nested as in the course, so that no name is there twice.
-- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Score per Topic" and "Review Questions" on the results. They all work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
+- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Score per Topic" and "Review Questions" on the results. In the review, each question is closed by itself too, so that the visitor skims the questions without their choices. They all work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
@@ -19,7 +19,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
-- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the single options in the "Practice options" panel, which Tab and the arrow keys reach.
+- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the single options in the "Practice options" panel, which Tab and the arrow keys reach, nor the questions to review, because there can be hundreds. Tab reaches those, and Enter opens them.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
 - **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
 
