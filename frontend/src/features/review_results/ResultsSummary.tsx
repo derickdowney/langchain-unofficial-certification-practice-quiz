@@ -27,8 +27,12 @@ export function ResultsSummary({
   const overall = score(answered);
   const topicScores = scoreByTopic(answered, topics);
 
-  // So that screen readers notice the results, as with each new question.
-  useEffect(() => headingRef.current?.focus(), []);
+  // So that screen readers notice the results, as with each new question. Scrolling is separate,
+  // because Safari often skips the scroll of focus() when the page gets shorter.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   return (
     <div className="results">

@@ -1,9 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
 import type { ExamSection } from "@/shared/question_bank/bank";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function answered(
   topic: string[],
@@ -57,10 +61,13 @@ function rowsOf(table: string): (string | null)[] {
     .map((row) => row.textContent);
 }
 
-test("shows the overall score, and takes the focus", () => {
+test("shows the overall score, takes the focus and scrolls into view", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   renderResults(["One", true], ["One", true], ["Two", false]);
 
-  expect(screen.getByRole("heading", { name: "Your results" })).toHaveFocus();
+  const heading = screen.getByRole("heading", { name: "Your results" });
+  expect(heading).toHaveFocus();
+  expect(scroll.mock.contexts).toEqual([heading]); // Safari often skips the scroll of focus().
   expect(
     screen.getByText(
       "Out of 3 total questions, you got 2 correct and 1 wrong.",

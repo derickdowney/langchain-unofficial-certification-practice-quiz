@@ -38,5 +38,6 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 - **Answering:** in single choice and true/false questions, picking a choice submits it right away, in both modes. Multiple select has a "Submit" button. An answer can't be changed. On the keyboard, the arrow keys only move between the choices, and Enter or Space picks one.
 - A quiz in progress survives a page refresh or a closed tab. This matters most in Exam Mode, which runs to hundreds of questions.
 - Each mode keeps its own unfinished quiz, so a short practice quiz doesn't throw away an exam of hundreds of questions. The start page offers to continue each one. Starting a new quiz replaces only the unfinished quiz of its own mode, and asks first if that one has answers.
+- **Every question opens at its heading,** just below the banner, however far down the page the last one was left. So do the results.
 - **The keyboard alone is enough, and fast:** Enter starts the quiz, so a first visit takes two keys to the first question: one accepts the disclaimer. The number keys pick the choice in that position (1 is the first), as a click would, and each choice shows its number. In multiple select they tick or untick it, and Enter submits. Once a question is answered, Enter or Space goes on to the next one.
 - **Flag questions** to come back to later.

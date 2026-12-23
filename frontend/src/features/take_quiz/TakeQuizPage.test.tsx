@@ -41,6 +41,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await readQuiz("practice"); // Waits for the last write, so it can't land in the next test's database.
 });
 
@@ -203,18 +204,18 @@ test("a wrong answer shows the correct one", async () => {
   expect(choice(/^Green$/)).toBeInTheDocument();
 });
 
-test("the next question gets the focus, with nothing selected", async () => {
+test("the next question gets the focus and scrolls into view, with nothing selected", async () => {
   const user = userEvent.setup();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   await renderQuiz();
-  expect(
-    screen.getByRole("heading", { name: "Question 1 of 3" }),
-  ).toHaveFocus();
+  expect(heading("Question 1 of 3")).toHaveFocus();
 
   await answerSky(user);
 
-  expect(
-    screen.getByRole("heading", { name: "Question 2 of 3" }),
-  ).toHaveFocus();
+  expect(heading("Question 2 of 3")).toHaveFocus();
+  // Not left to focus(), whose scroll Safari often skips. Chromium never does, so the end-to-end
+  // tests wouldn't notice.
+  expect(scroll.mock.contexts.at(-1)).toBe(heading("Question 2 of 3"));
   expect(button("Submit")).toBeDisabled();
 });
 

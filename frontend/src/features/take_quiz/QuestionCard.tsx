@@ -56,7 +56,12 @@ export function QuestionCard({
   const answered = answer !== null;
 
   // Otherwise the focus stays at the bottom, and screen readers don't notice the new question.
-  useEffect(() => headingRef.current?.focus(), []);
+  // Scrolling is separate, because Safari often skips the scroll of focus() when the page gets
+  // shorter. The heading then stays under the banner, or above the window.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   // Answering disables the choices, which would lose the focus. Scrolling is separate, because
   // focus() doesn't scroll to a "Submit" button that has the focus already.
