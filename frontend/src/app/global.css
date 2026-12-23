@@ -527,16 +527,16 @@ fieldset:disabled .choice {
   gap: 0.25rem 1rem;
 }
 
+.sources {
+  margin-top: 0.75rem;
+}
+
 .sources > span {
   flex: none;
 }
 
 .sources > div {
   flex-wrap: wrap;
-}
-
-.markdown + .sources {
-  margin-top: 0.75rem;
 }
 
 .review-choices + .explanation {

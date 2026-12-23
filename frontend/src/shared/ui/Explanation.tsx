@@ -20,7 +20,7 @@ export function Explanation({
   shortcut,
 }: ExplanationProps) {
   const { explanation, sources = [] } = question;
-  if (!explanation && sources.length === 0) {
+  if (!explanation) {
     return null; // A quiz from before there were any, whose question has changed since.
   }
   return (
@@ -35,12 +35,12 @@ export function Explanation({
     >
       <summary aria-keyshortcuts={shortcut}>
         {shortcut && <KeyCap name={shortcut} />}
-        <Heading>{explanation ? "Explanation" : "Learn more"}</Heading>
+        <Heading>Explanation</Heading>
       </summary>
-      {explanation && <MarkdownText>{explanation}</MarkdownText>}
+      <MarkdownText>{explanation}</MarkdownText>
       {sources.length > 0 && (
         <div className="sources">
-          {explanation && <span>Learn more:</span>}
+          <span>Learn more:</span>
           <div>
             {sources.map((source) => (
               <MarkdownText key={source}>{source}</MarkdownText>

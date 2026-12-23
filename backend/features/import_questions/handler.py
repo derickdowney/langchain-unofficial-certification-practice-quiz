@@ -70,7 +70,7 @@ class Question:
     topic: TopicPath
     prompt: str
     choices: tuple[Choice, ...]
-    explanation: str | None
+    explanation: str
     sources: tuple[str, ...]
     tags: tuple[str, ...]  # sorted, and not part of content_hash
     content_hash: str
@@ -325,7 +325,9 @@ def _question_errors(
     if question_type not in TYPES:
         yield f"`type` must be {_one_of(TYPES)}"
     yield from _choice_errors(question_type, entry.choices)
-    if entry.explanation and not entry.explanation.text:
+    if not entry.explanation:
+        yield "it needs an explanation, `E:`, below its answers"
+    elif not entry.explanation.text:
         yield "its explanation, `E:`, is empty"
 
     question_id, section = entry.details.get("id"), entry.details.get("section")
@@ -423,7 +425,8 @@ def _normalize(entry: QuestionEntry) -> Question:
             Choice(position, choice.text, choice.correct)
             for position, choice in enumerate(entry.choices)
         )
-    explanation = entry.explanation.text if entry.explanation else None
+    assert entry.explanation  # _question_errors reports a missing one
+    explanation = entry.explanation.text
     sources = [source for source in entry.sources if source]
     # Any change to these fields gives a new hash, which the import saves as a new revision.
     # Changing this format would give every question a new revision. Tags are left out on

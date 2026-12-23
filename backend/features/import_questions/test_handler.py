@@ -49,6 +49,7 @@ source: {SITE}
 
 Q: 1 + 1 is 2.
 A: True
+E: Count it.
 id: sums-are-fun
 section: test
 tags: easy, arithmetic
@@ -67,6 +68,7 @@ A: Red
 A: Orange
 W: Blue
 W: Green
+E: Fire is red and orange.
 id: warm-colors
 type: multiple_select
 section: deploy
@@ -119,12 +121,16 @@ def answers(right: int, wrong: int) -> str:
 
 
 def question(
-    prompt: str = "Q: What?", answers: str = answers(1, 3), heading: str = "# Topic", **details: str
+    prompt: str = "Q: What?",
+    answers: str = answers(1, 3),
+    explanation: str = "E: Because.",
+    heading: str = "# Topic",
+    **details: str,
 ) -> str:
     """A file with one finished question, on line 3. A detail that is "" is left out."""
     details = {"id": "q", "section": "build", "source": BOOK} | details
     lines = [f"{name}: {value}" for name, value in details.items() if value]
-    return "\n".join([heading, "", prompt, answers, *lines, ""])
+    return "\n".join([heading, "", prompt, answers, explanation, *lines, ""])
 
 
 def one(text: str) -> Question:
@@ -159,7 +165,6 @@ def test_normalizes_finished_questions() -> None:
     assert (single.sources, single.tags) == ((SITE,), ())
     assert (true_false.id, true_false.type) == ("sums-are-fun", "true_false")
     assert true_false.choices == (Choice(0, "True", True), Choice(1, "False", False))
-    assert true_false.explanation is None
     assert true_false.tags == ("arithmetic", "easy")  # sorted
     assert (multiple.id, multiple.type) == ("warm-colors", "multiple_select")
     assert [choice.correct for choice in multiple.choices] == [True, True, False, False]
@@ -182,7 +187,7 @@ def test_true_false_always_lists_true_first(text: str) -> None:
 
 
 def test_names_can_be_in_any_case_or_written_out() -> None:
-    short = question(answers=answers(1, 3) + "\nE: Because.")
+    short = question()
     written_out = edit(edit(short, "Q:", "question:"), "A:", "Answer :")
     written_out = edit(written_out, "E:", "explanation:")
     assert one(written_out.replace("W:", "Wrong:").replace("id:", "ID:")) == one(short)
@@ -199,7 +204,7 @@ def test_text_can_have_several_lines() -> None:
 
 def test_an_explanation_can_have_several_paragraphs_and_a_code_block() -> None:
     text = "It adds them:\n\n```python\n# A: not an answer\nid: not an id\n```\n\n- So it's **4**."
-    q = one(question(answers=answers(1, 3) + f"\nE:  {text}\n"))
+    q = one(question(explanation=f"E:  {text}\n"))
     assert q.explanation == text
     assert len(q.choices) == 4
     assert (q.id, q.sources) == ("q", (BOOK,))
@@ -244,7 +249,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
                 {"correct": True, "id": 0, "text": "True"},
                 {"correct": False, "id": 1, "text": "False"},
             ],
-            "explanation": None,
+            "explanation": "Because.",
             "prompt": "What?",
             "section": "build",
             "sources": [BOOK],
@@ -262,7 +267,7 @@ def test_content_hash_is_the_sha256_of_the_canonical_json() -> None:
     [
         {"prompt": "Q: Why?"},
         {"answers": answers(0, 3) + "\nA: Right 0"},
-        {"answers": answers(1, 3) + "\nE: Because."},
+        {"explanation": "E: Since then."},
         {"type": "multiple_select"},
         {"section": "test"},
         {"source": SITE},
@@ -340,9 +345,8 @@ def test_tags_and_empty_space_do_not_change_the_hash(change: dict[str, str]) -> 
             "the same text: 'Wrong 1'",
             id="same text",
         ),
-        pytest.param(
-            {"answers": answers(1, 3) + "\nE:"}, "its explanation, `E:`, is empty", id="empty E"
-        ),
+        pytest.param({"explanation": ""}, "it needs an explanation, `E:`", id="no explanation"),
+        pytest.param({"explanation": "E: "}, "its explanation, `E:`, is empty", id="empty E"),
     ],
 )
 def test_question_rules(change: dict[str, str], message: str) -> None:
@@ -354,11 +358,11 @@ def test_question_rules(change: dict[str, str], message: str) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "line", "message"),
     [
-        ("section: build", "sction: build", 9, "this line is not one of id, type, section, tags"),
-        ("section: build", "id: r", 9, "this question already has `id`"),
-        (BOOK, f"{BOOK}\nMore", 11, "this line is not one of id, type, section"),
-        (BOOK, f"{BOOK}\nE: So.", 11, "`E:` goes below the answers, above the"),
-        ("id: q", "E: So.\nE: And so.\nid: q", 9, "this question already has an `E:`"),
+        ("section: build", "sction: build", 10, "this line is not one of id, type, section, tags"),
+        ("section: build", "id: r", 10, "this question already has `id`"),
+        (BOOK, f"{BOOK}\nMore", 12, "this line is not one of id, type, section"),
+        ("E: Because.\nid: q", "id: q\nE: Because.", 9, "`E:` goes below the answers, above the"),
+        ("id: q", "E: So.\nid: q", 9, "this question already has an `E:`"),
     ],
 )
 def test_mistakes_in_the_details_are_found_on_their_own_line(
@@ -409,7 +413,7 @@ def test_a_topic_is_at_most_four_levels_deep() -> None:
     ("text", "line", "message"),
     [
         pytest.param(
-            question() + "\nQ: And this?\nA: ```python\n1 + 1\n", 13, "never ends", id="at the end"
+            question() + "\nQ: And this?\nA: ```python\n1 + 1\n", 14, "never ends", id="at the end"
         ),
         pytest.param(
             question(prompt="Q: What?\n```python\n1 + 1\n")
@@ -431,7 +435,7 @@ def test_a_topic_is_at_most_four_levels_deep() -> None:
             id="a pasted file",
         ),
         pytest.param(
-            question() + "\n### Sums\n", 12, "a heading with 3 `#` needs one with 2", id="level"
+            question() + "\n### Sums\n", 13, "a heading with 3 `#` needs one with 2", id="level"
         ),
     ],
 )
@@ -458,8 +462,8 @@ def test_every_error_is_reported_at_once_in_line_order() -> None:
     errors = errors_of({SUMS_FILE: SUMS, COLORS_FILE: broken}, TAGS + "Bad tag\n")
     assert [(error.file, error.line) for error in errors] == [
         *[(COLORS_FILE, 3)] * 5,
-        *[(COLORS_FILE, 10)] * 2,
-        (COLORS_FILE, 16),
+        *[(COLORS_FILE, 11)] * 2,
+        (COLORS_FILE, 18),
         ("tags.txt", 4),
     ]
 
@@ -528,7 +532,7 @@ def test_an_answer_below_a_finished_question_is_not_part_of_it() -> None:
     text = question() + "W: One more\n"
     assert one(text) == one(question())
     [hint] = review_drafts({DRAFTS_FILE: text}).hints
-    assert (hint.line, hint.message) == (11, NO_QUESTION)
+    assert (hint.line, hint.message) == (12, NO_QUESTION)
 
 
 @pytest.mark.parametrize(

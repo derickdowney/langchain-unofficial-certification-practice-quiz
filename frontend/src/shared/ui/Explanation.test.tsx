@@ -97,17 +97,6 @@ test("it shows its key where it has one", () => {
   expect(without).toHaveTextContent(/^Explanation$/);
 });
 
-test("without an explanation, the links are behind a line that says so", async () => {
-  const user = userEvent.setup();
-  renderExplanation({ explanation: null, sources: SOURCES });
-  expect(screen.queryByText("Explanation")).not.toBeInTheDocument();
-
-  await user.click(line("Learn more"));
-  expect(links()).toHaveLength(2);
-  expect(screen.getByRole("link", { name: "Python: numbers" })).toBeVisible();
-  expect(screen.getAllByText(/Learn more/)).toHaveLength(1);
-});
-
 test("without sources, nothing leads anywhere", () => {
   renderExplanation({ explanation: "It just does.", sources: [] });
 
@@ -115,6 +104,8 @@ test("without sources, nothing leads anywhere", () => {
   expect(screen.queryByText("Learn more:")).not.toBeInTheDocument();
 });
 
-test("a question from an older quiz has neither, and then nothing is there", () => {
+test("a question from an older quiz may have none, and then nothing is there", () => {
   expect(renderExplanation({})).toBeEmptyDOMElement();
+  const withoutIt = { explanation: null, sources: SOURCES };
+  expect(renderExplanation(withoutIt)).toBeEmptyDOMElement();
 });

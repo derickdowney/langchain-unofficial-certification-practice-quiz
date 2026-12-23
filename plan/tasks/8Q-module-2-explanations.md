@@ -27,4 +27,10 @@ The 30 questions about LangSmith Agent Server explain their right answer. Then e
 - The owner has looked at them.
 
 ## Completion notes
-_Not started._
+- **The 30 texts have 37 words on average,** and 40 at most. None of the questions needed another source.
+- **All 194 explanations were opened in the app,** in windows of a phone's and a computer's size. Each had the right text and links, and was in view together with the button.
+- **Without its `E:` line, a finished question stops the import:** "it needs an explanation, `E:`, below its answers". So does `make check-content`, and with it CI. A draft still doesn't need one.
+- **The database and the API still allow a question without one.** Old revisions have none. And during a deploy, the new code serves the old questions until the import, which comes last.
+- **The line "Learn more" is gone.** A question without an explanation can only be in a quiz that was saved earlier, and only if the question has changed since. Then nothing is there.
+- For 8C: the explanation, and a title for each source, are now part of finishing a question.
+- `always-on-agent-traits`: the three words (remote, long-running, multiplayer) are from the course itself. Its public page doesn't list them, so the explanation only says what they mean.

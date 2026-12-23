@@ -8,7 +8,7 @@
   - **True / false**: 2 choices.
   - **Code**: any of the types above where the question or the choices contain code, e.g. "Which `define_deep_agent` call is valid?"
 - Questions, choices and explanations are written in Markdown, so code blocks are shown with syntax highlighting.
-- **Every question says why.** An **explanation** of a few short sentences says why the right answer is right, and what the tempting wrong ones really are. It's written for someone who has never used LangChain, so nobody has to take the course to learn from a mistake. It's optional until every question has one (task 8Q).
+- **Every question says why.** An **explanation** of a few short sentences says why the right answer is right, and what the tempting wrong ones really are. It's written for someone who has never used LangChain, so nobody has to take the course to learn from a mistake. No question goes live without one.
 - **Every question links to its sources,** the pages where the right answer was checked. There can be several, each with a title.
 - **Hard on purpose:**
   - Wrong choices are believable. They come from related concepts, such as skill metadata vs. skill instructions, or `.env` vs. `instructions.md`.

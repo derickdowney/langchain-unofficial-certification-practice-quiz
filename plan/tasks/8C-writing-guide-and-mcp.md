@@ -32,10 +32,11 @@ One command turns the owner's drafts for a topic into finished questions. Write 
    - **No "all of the above" or "none of the above":** the app shuffles the answers, which breaks them.
    - **True/false:** don't let absolute words like "always" or "never" give the answer away.
    - **Code** goes in a code block with a language.
+   - **Explanation:** follow "Explanations" in the same file. Without its `E:` line, a finished question stops the import.
    - **`id`:** name the fact being tested (`mcp-tool-name-prefix`). Never use one again, even after deleting its question.
    - **`section`:** follow `content/SECTIONS.md`.
    - **Never from the real exam:** don't copy a question from the certification exam, or write one from anyone's memory of it. The site promises visitors this (plan/spec/disclaimer.md).
-   - **Accuracy:** check that the right answers are right, and that the wrong ones are wrong, in the official LangChain docs or course material, not just the notes. Put the link in `source`.
+   - **Accuracy:** check that the right answers are right, and that the wrong ones are wrong, in the official LangChain docs or course material, not just the notes. Put each page in a `source` line, with the title that it has in the other questions, or by the same pattern if it's new.
 2. Propose the real tags for `content/tags.txt`, next to the placeholder tags. Base them on all the topics in the notes, and keep the list short: each tag should fit questions in more than one topic. The owner agrees on the list before you go on.
 3. Write `.claude/skills/write-questions/SKILL.md`, with a topic or an `id` as its argument and `disable-model-invocation: true`, so only the owner can start it. It says to:
    1. Stop if `git status` shows changes in `content/`, and ask the owner to stage them for a commit first.
@@ -55,7 +56,7 @@ One command turns the owner's drafts for a topic into finished questions. Write 
 ## Done when
 - `make check` passes, and `make import-questions` has reported only added questions.
 - Every MCP draft is finished, or on the list for the owner with the reason.
-- Every finished question has at least one official source.
+- Every finished question has an explanation and at least one official source.
 - With one new draft under MCP, running the skill again finishes that one and leaves every other line of the file as it was (`git diff` shows it). Remove the test question before the hand-over.
 - The owner has agreed on the tags, and has reviewed the questions and the list of disagreements.
 

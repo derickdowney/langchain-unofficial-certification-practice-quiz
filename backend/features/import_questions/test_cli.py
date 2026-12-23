@@ -15,6 +15,7 @@ QUESTIONS = """\
 
 Q: 1 + 1 is 2.
 A: True
+E: Count it.
 id: one-plus-one
 section: test
 tags: easy

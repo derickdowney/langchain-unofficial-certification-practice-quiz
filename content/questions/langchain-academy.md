@@ -2079,6 +2079,7 @@ A: Multiplayer
 W: Stateless
 W: Multimodal
 W: Self-hosted
+E: *Remote*: it runs on a server, not on your laptop. *Long-running*: it can work for hours or days. *Multiplayer*: several people can use it together. *Stateless* would mean that it remembers nothing, which doesn't fit long work.
 id: always-on-agent-traits
 type: multiple_select
 section: deploy
@@ -2091,6 +2092,7 @@ A: Always-on agents, which work remotely for many users
 W: On-device agents, which run on each user's own computer
 W: In-browser agents, which run in each user's open tab
 W: Embedded agents, which run inside your app's own code
+E: A *server* is a computer that's always on and that many people can reach. An agent needs that if it works for a whole team, day and night. On somebody's laptop, it would stop when the lid closes.
 id: agent-server-is-for-always-on-agents
 section: deploy
 tags: deployment, terminology
@@ -2102,6 +2104,7 @@ A: The infrastructure that the agent runs on
 W: The harness that manages the agent's context
 W: The business logic that defines the agent's job
 W: The model that decides the agent's next step
+E: *Infrastructure* is what keeps an agent running: servers, storage, a queue for messages. Agent Server provides it. The *harness* is the software that steers the model, and your project defines the agent's job.
 id: agent-server-is-the-infrastructure-layer
 section: deploy
 tags: deployment, terminology
@@ -2110,6 +2113,7 @@ source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-serv
 
 Q: `mda dev` starts an Agent Server on your own machine.
 A: True
+E: *Agent Server* is the software that runs your agent. `mda dev` starts one on your own computer, so the agent behaves there much as it will online, and you can try it out before you deploy it.
 id: mda-dev-starts-a-local-agent-server
 section: test
 tags: cli, deployment
@@ -2117,6 +2121,7 @@ source: [Managed Agents: local development](https://docs.langchain.com/langsmith
 
 Q: With `mda dev`, runs on your own machine are as durable as runs on a deployment.
 A: False
+E: On your own computer, Agent Server keeps its data in memory and in a local folder instead of a real database. That's fine for trying things out. A deployment saves everything in PostgreSQL, so work survives a crash.
 id: mda-dev-runs-are-less-durable
 section: test
 tags: cli, deployment
@@ -2128,6 +2133,7 @@ A: A conversation that keeps its state between messages
 W: One turn of the agent, from a user's message to the answer
 W: A saved snapshot of the agent's state after a step
 W: One of the tasks that a worker runs in parallel
+E: Think of a chat: when you write again tomorrow, the agent still knows what was said. That's the *thread*. One turn in it is a *run*, and the saved progress after a step is a *checkpoint*.
 id: thread-definition
 section: deploy
 tags: deployment, terminology
@@ -2138,6 +2144,7 @@ A: One turn of the agent, such as answering a message
 W: One whole conversation between a user and the agent
 W: One step of the agent, such as a single model call
 W: One deployed version of the agent's code
+E: You write, the agent works and answers: that's one run, and it can take many steps. The whole conversation is a *thread*, and it holds many runs. A deployed version of the code is a *revision*.
 id: run-definition
 section: deploy
 tags: deployment, terminology
@@ -2146,6 +2153,7 @@ source: [Agent Server: threads](https://docs.langchain.com/langsmith/use-threads
 
 Q: One run can hold many threads.
 A: False
+E: It's the other way round. A *thread* is a whole conversation, and a *run* is one piece of work in it, such as answering one message. So one thread can hold many runs.
 id: a-thread-holds-many-runs
 section: deploy
 tags: deployment, terminology
@@ -2160,6 +2168,7 @@ A: MCP
 W: Skills
 W: Middleware
 W: Instructions
+E: An *endpoint* is a web address where programs can ask for something. Agent Server offers them for what it runs: threads, runs, schedules, and *MCP*, a door for other AI apps. Skills, middleware and instructions are inside the agent.
 id: agent-server-api-endpoints
 type: multiple_select
 section: deploy
@@ -2169,6 +2178,7 @@ source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/
 
 Q: Before apps, MCP clients and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
 A: False
+E: An *endpoint* is a web address where programs can reach your agent. Each deployed agent gets them ready-made: an API for apps, one for *MCP*, the common plug for AI tools, and one for other agents.
 id: agent-server-comes-with-its-endpoints
 section: deploy
 tags: deployment
@@ -2180,6 +2190,7 @@ A: An API server
 W: A queue worker
 W: The agent's harness
 W: The agent's model
+E: An *API server* is like a front desk: it takes in the message and puts the work in a line. A *worker* picks it up and starts the agent, with its harness and its model.
 id: message-reaches-an-api-server-first
 section: deploy
 tags: deployment
@@ -2190,6 +2201,7 @@ A: The runtime, by the Slack conversation it came from
 W: The model, by comparing it with the earlier messages
 W: The harness, by searching the agent's memory for it
 W: The user, by picking the thread from a list in Slack
+E: A *thread* is one conversation, with its own history. The *runtime*, the software that runs the agent, sees which Slack conversation a message comes from and picks the thread that belongs to it. The model isn't asked.
 id: runtime-maps-messages-to-threads
 section: deploy
 tags: deployment
@@ -2201,6 +2213,7 @@ A: It picks up a run from the queue, and executes the agent
 W: It receives a user's message, and adds a run to the queue
 W: It takes over a task that the main agent hands off
 W: It checks each tool call before the tool runs
+E: Agent Server splits the work. *API servers* take in requests and put them in a line, the *queue*. *Workers* take one after another from it and run the agent. A helper that the main agent calls is a *subagent*.
 id: agent-server-worker-definition
 section: deploy
 tags: deployment, terminology
@@ -2208,6 +2221,7 @@ source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-serv
 
 Q: By default, a run on Agent Server stops when the user closes the browser tab.
 A: False
+E: The agent works on a server, not in your browser. The tab only shows what it's doing. If you close it, the run goes on, and you can look at the result later, even on another device.
 id: closing-the-tab-does-not-stop-a-run
 section: deploy
 tags: defaults, deployment
@@ -2219,6 +2233,7 @@ A: A snapshot of a run's state, saved after a step
 W: A version of the agent that you can roll back to
 W: A point where the agent waits for approval
 W: A test that the agent must pass before a deploy
+E: It's like saving a game after each level. If something breaks, the run goes on from the last save instead of starting over. A version of the agent's code is a *revision*, and a pause for approval is an *interrupt*.
 id: checkpoint-definition
 section: deploy
 tags: deployment, terminology
@@ -2227,6 +2242,7 @@ source: [LangGraph: checkpointers](https://docs.langchain.com/oss/python/langgra
 
 Q: An app can show a managed agent's answer token by token, while the model is still writing it.
 A: True
+E: A model writes its answer piece by piece, in *tokens*, which are parts of words. Agent Server passes on each piece at once, which is called *streaming*. So the user can start reading right away.
 id: agent-server-streams-tokens
 section: deploy
 tags: deployment
@@ -2238,6 +2254,7 @@ A: As many as the load needs, up to a limit
 W: As many as you set in `agent.py`
 W: One, which takes every run in turn
 W: One for each thread, as long as it exists
+E: *Workers* are the programs that run the agent. A *Dedicated* deployment, the kind that's always on, adds workers when many runs are waiting and removes them later, up to a maximum. You don't set the number yourself.
 id: dedicated-deployment-scales-its-workers
 section: deploy
 tags: deployment
@@ -2245,6 +2262,7 @@ source: [Agent Server: cloud features](https://docs.langchain.com/langsmith/clou
 
 Q: When the load on a Dedicated deployment drops, Agent Server removes workers that it no longer needs.
 A: True
+E: *Workers* are the programs that do the agent's work, and each one costs money while it's on. When there's less to do for a while, Agent Server removes some. When it gets busy, it adds new ones.
 id: agent-server-removes-idle-workers
 section: deploy
 tags: deployment
@@ -2255,6 +2273,7 @@ A: If its worker stops, another one continues from the last checkpoint
 W: If its worker stops, another one starts again from the user's message
 W: If its worker stops, the run waits until that worker is back
 W: If its worker stops, the user gets the part that is done
+E: *Durable* means that it lasts. After each step, the run's progress is saved as a *checkpoint*. If the *worker*, the program that runs it, crashes, another one goes on from there, and finished steps aren't repeated.
 id: durable-run-definition
 section: deploy
 tags: deployment, terminology
@@ -2266,6 +2285,7 @@ A: It finishes, or goes on later from its last checkpoint
 W: It loses its progress, and starts over on the new version
 W: It is cancelled, and the user has to write again
 W: It goes on, and the new version waits until it ends
+E: The old version gets some time to finish what it's doing. The progress of a longer run is saved after each step as a *checkpoint*, and the new version goes on from there. So hardly any work is lost.
 id: deploy-during-an-active-run
 section: deploy
 tags: cli, deployment
@@ -2276,6 +2296,7 @@ A: It queues the new message, and runs it after the current run
 W: It rejects the new message, and the user has to send it again
 W: It stops the current run, and starts with the new message
 W: It runs the new message at once, next to the current run
+E: A thread can do only one piece of work at a time, so the second message waits in line. Rejecting it, or stopping the first, are options that you can set.
 id: agent-server-queues-messages-by-default
 section: deploy
 tags: defaults, deployment
@@ -2284,6 +2305,7 @@ source: [Managed Agents: channels](https://docs.langchain.com/langsmith/python/m
 
 Q: A run that waits three days for a person's approval uses more compute than one that waits a minute.
 A: False
+E: *Compute* is a computer's work, and it costs money. While a run waits for a person, nothing is running: its progress lies in a database. So a minute and three days come to the same.
 id: waiting-for-approval-uses-no-compute
 section: deploy
 tags: deployment, guardrails
@@ -2295,6 +2317,7 @@ A: It becomes free, and can take another run
 W: It waits with the run, so that it can go on right away
 W: It hands the run to another worker, which waits instead
 W: It goes on with the steps that need no approval
+E: A *worker* is a program that runs agents. When a run has to wait for a person, its progress is saved and the worker takes another job. Once the answer comes, any free worker can go on from there.
 id: approval-pause-frees-the-worker
 section: deploy
 tags: deployment, guardrails
@@ -2303,6 +2326,7 @@ source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-serv
 
 Q: All the managed agents that you deploy with `mda deploy` share one Agent Server.
 A: False
+E: Each project that you deploy gets a server of its own, with its own address. Deploy the same project again, and that server gets the new version, a *revision*. So agents don't get in each other's way.
 id: each-deployment-has-its-own-agent-server
 section: deploy
 tags: cli, deployment
@@ -2311,6 +2335,7 @@ source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-ser
 
 Q: By default, Agent Server saves only one checkpoint for each run, when the run ends.
 A: False
+E: A *checkpoint* is a saved copy of a run's progress. By default there's one after each step, so a crash costs only the step that was under way. Saving only at the end is possible, but less safe.
 id: run-saves-a-checkpoint-after-each-step
 section: deploy
 tags: defaults, deployment
@@ -2321,6 +2346,7 @@ A: PostgreSQL
 W: Redis
 W: MongoDB
 W: SQLite
+E: *PostgreSQL* is a widely used database, and Agent Server keeps whatever must not get lost there. Redis only passes short signals. MongoDB can take over one part, the checkpoints, but only if you set it up.
 id: agent-server-stores-data-in-postgres
 section: deploy
 tags: defaults, deployment
@@ -2332,6 +2358,7 @@ A: Passing signals between its API servers and its workers
 W: Storing the threads, runs and checkpoints of its agents
 W: Keeping what an agent remembers from one thread to the next
 W: Holding the files that an agent writes while it works
+E: *Redis* is a very fast place for short-lived data. Agent Server uses it like a doorbell: "there's a new run", "stop this one". Whatever has to last, such as threads, memories and files, is kept elsewhere.
 id: agent-server-signals-through-redis
 section: deploy
 tags: deployment
@@ -2340,6 +2367,7 @@ source: [LangSmith: data plane](https://docs.langchain.com/langsmith/data-plane)
 
 Q: On a Dedicated deployment, Agent Server can add workers without adding API servers.
 A: True
+E: *API servers* take in requests, and *workers* run the agent. They're separate programs, so Agent Server can add more of just the kind that's short. If long jobs pile up, it adds workers.
 id: api-servers-and-workers-scale-separately
 section: deploy
 tags: deployment
@@ -2348,6 +2376,7 @@ source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-serv
 
 Q: A deploy ends every run in progress, so you should wait for them before you run `mda deploy`.
 A: False
+E: A deploy doesn't cut runs off. They get time to finish on the old version, three minutes by default, and longer ones go on from their last saved step. So you don't have to wait.
 id: deploy-without-waiting-for-runs
 section: deploy
 tags: cli, deployment
@@ -2361,6 +2390,7 @@ A: As a standalone Docker container
 W: As an AWS Lambda function
 W: Inside your agent's sandbox
 W: On your model provider's servers
+E: LangChain can run it for you, on its cloud or in yours, or you run it yourself with Kubernetes or Docker. It has to be on all the time, so AWS Lambda, which runs code only for moments, doesn't fit.
 id: ways-to-host-agent-server
 type: multiple_select
 section: deploy
