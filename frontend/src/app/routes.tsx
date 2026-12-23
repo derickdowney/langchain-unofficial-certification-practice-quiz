@@ -9,14 +9,14 @@ import {
 } from "@/features/take_quiz/logic";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
 
-// After an exam, also every question with its correct answer: a practice quiz has shown them.
+// The scores, and then every question with its correct answer.
 export const results = (quiz: Quiz) => {
   const exam = quiz.mode === "exam";
   const answered = answeredQuestions(quiz);
   return (
     <>
       <ResultsSummary answered={answered} topics={quiz.topics} exam={exam} />
-      {exam && <QuestionList answered={answered} />}
+      <QuestionList answered={answered} />
     </>
   );
 };

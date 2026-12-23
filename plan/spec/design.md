@@ -4,6 +4,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 
 ## The look
 - **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of the start page, and the main button is a solid block in the color of the text.
+- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Review Questions" on the results. Both look and work the same. Opening one moves the page only if the visitor wouldn't see what has opened.
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.

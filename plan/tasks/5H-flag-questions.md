@@ -5,7 +5,7 @@
 **Who:** agent; the owner looks at the result
 
 ## Goal
-Visitors can flag a question to come back to later: during a quiz in either mode, in the list after an exam, and in the history. Flags stay in the browser until they're taken off. 5I makes a quiz from them.
+Visitors can flag a question to come back to later: during a quiz in either mode, in the list after it, and in the history. Flags stay in the browser until they're taken off. 5I makes a quiz from them.
 
 ## Read first
 - Completion notes of 3G, 3J, 5A, 5E and 5G. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
@@ -25,7 +25,7 @@ Visitors can flag a question to come back to later: during a quiz in either mode
    - `useFlags.ts`: `{ flagged, setFlag }`, built like `useSavedQuiz` (5A): the copy in memory counts and is written in the background. `flagged` is `undefined` while it's being read.
    - `FlagButton.tsx`, with the prop `questionId`. It is disabled until the flags are read: an earlier click would be undone when they arrive. A click records the span `question.flag` with `question.id` and `question.flagged`.
 3. Give `TakeQuizPage` and `QuestionList` the prop `renderFlag: (questionId: string) => ReactNode`. `QuestionCard` gets the button as `flagButton`, and puts it in one row with its main button. It is a `type="button"`, so it never submits an answer.
-4. In `src/app/`, pass `renderFlag` to the quiz of both modes, to the list after an exam, and to the list in `AttemptRoute.tsx`.
+4. In `src/app/`, pass `renderFlag` to the quiz of both modes, to the list after it, and to the list in `AttemptRoute.tsx`.
 5. Style it in `global.css`.
 6. Tests: flagging and taking the flag off, a refresh keeps the flag, the same question shows its flag in the quiz and in the list, the recorded span, and flagging a question doesn't answer it.
 7. In plan/spec/observability.md, add `question.flag` to the table of spans, with `app.question.id` and `app.question.flagged`. It has no quiz attributes, because the history has no running quiz. The row "all three" then says which three.
@@ -37,7 +37,7 @@ Visitors can flag a question to come back to later: during a quiz in either mode
 
 ## Done when
 - `make check` and `make e2e` pass.
-- In a browser, with the placeholder bank: flag a question in a practice quiz, then take an exam. The same question shows "Remove flag" there, in "Every Question", and in the history. After a reload it still does.
+- In a browser, with the placeholder bank: flag a question in a practice quiz, then take an exam. The same question shows "Remove flag" there, in "Review Questions", and in the history. After a reload it still does.
 - Flagging doesn't move anything else on the page. Nothing scrolls sideways at 320 px wide.
 - The owner has looked at it, and sees `question.flag` in Honeycomb, in the dataset `langchain-quiz-web`. Stop the servers you started.
 

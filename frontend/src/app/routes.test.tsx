@@ -35,35 +35,42 @@ function finished(mode: QuizMode): Quiz {
   };
 }
 
-test("an exam ends with the sections and every question", () => {
-  render(<MemoryRouter>{results(finished("exam"))}</MemoryRouter>);
-
+test("only an exam ends with the score of each section", () => {
+  const { unmount } = render(
+    <MemoryRouter>{results(finished("exam"))}</MemoryRouter>,
+  );
   expect(
     screen.getByRole("table", { name: "Score per Section" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", { name: "Question 1: Incorrect" }),
-  ).toBeInTheDocument();
-});
+  unmount();
 
-test("after an exam, 1 is for the way back and 2 for the checkbox", async () => {
-  const user = userEvent.setup();
-  renderHook(useShortcuts); // As App does.
-  const page = <main>{results(finished("exam"))}</main>;
-  render(<MemoryRouter>{page}</MemoryRouter>);
-  const checkbox = screen.getByRole("checkbox");
-  expect(screen.getByRole("link")).toHaveTextContent(/^1/);
-  expect(checkbox.closest("label")).toHaveTextContent(/^2/);
-
-  await user.keyboard("2");
-
-  expect(checkbox).toBeChecked();
-});
-
-test("a practice quiz ends with neither, because it has shown each answer", () => {
   render(<MemoryRouter>{results(finished("practice"))}</MemoryRouter>);
-
   expect(screen.getByRole("heading", { name: "Your results" })).toBeVisible();
   expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
-  expect(screen.queryByText("Every Question")).not.toBeInTheDocument();
 });
+
+test.each<QuizMode>(["exam", "practice"])(
+  "after both modes (%s), 1 goes back, 2 opens the review, and 3 is for its checkbox",
+  async (mode) => {
+    const user = userEvent.setup();
+    renderHook(useShortcuts); // As App does.
+    const page = <main>{results(finished(mode))}</main>;
+    render(<MemoryRouter>{page}</MemoryRouter>);
+    const line = screen.getByText("Review Questions").closest("summary");
+    expect(screen.getByRole("link")).toHaveTextContent(/^1/);
+    expect(line).toHaveTextContent(/^2/);
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+
+    await user.keyboard("2");
+    expect(
+      screen.getByRole("heading", { name: "Question 1: Incorrect" }),
+    ).toBeVisible();
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox.closest("label")).toHaveTextContent(/^3/);
+    await user.keyboard("3");
+    expect(checkbox).toBeChecked();
+
+    await user.keyboard("2");
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  },
+);

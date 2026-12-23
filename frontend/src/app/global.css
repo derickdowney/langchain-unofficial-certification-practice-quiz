@@ -550,6 +550,27 @@ main:has(> .quiz-arrows) {
   scroll-margin-bottom: 4rem;
 }
 
+/* What the visitor opens and closes: the practice options, and the questions after a quiz. */
+
+details {
+  /* It can scroll to the top when it opens, to just below the banner. */
+  scroll-margin-top: 4rem;
+  border-top: 1px solid var(--line);
+}
+
+/* A little wider than its text, so that the focus ring doesn't touch it. */
+summary {
+  padding: 0.75rem 0.25rem;
+  margin: 0 -0.25rem;
+  cursor: pointer;
+}
+
+/* Before the triangle, in line with the keys above it. */
+summary .key {
+  float: left;
+  margin-right: 0.5rem;
+}
+
 /* The results of a quiz (ResultsSummary). */
 
 .results h2 {
@@ -607,17 +628,33 @@ main:has(> .quiz-arrows) {
   color: var(--wrong);
 }
 
-/* Every question of an exam, with its correct answer (QuestionList). */
+/* The panel with every question of a quiz and its correct answer (QuestionList). */
+
+.question-review {
+  margin-top: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* As large as the headings of the scores, together with the triangle. */
+.question-review summary {
+  font-size: 1.25rem;
+}
+
+/* In the middle of that larger line. */
+.question-review summary .key {
+  margin-top: 0.1875rem;
+}
 
 .question-review h2 {
-  margin: 2rem 0 1rem;
-  font-size: 1.25rem;
+  display: inline;
+  font-size: inherit;
 }
 
 .only-wrong {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  margin-top: 0.5rem;
   cursor: pointer;
 }
 
@@ -747,26 +784,9 @@ main:has(> .quiz-arrows) {
   scroll-margin: 5rem 0 6rem;
 }
 
-/* The Practice Mode options, which the visitor opens and closes. The last row draws the line below. */
+/* The Practice Mode options. The last row draws the line below. */
 .practice-options {
   margin-bottom: 0.25rem;
-
-  /* In a small window it scrolls to the top when it opens, to just below the banner. */
-  scroll-margin-top: 4rem;
-  border-top: 1px solid var(--line);
-}
-
-/* A little wider than its text, so that the focus ring doesn't touch it. */
-.practice-options summary {
-  padding: 0.75rem 0.25rem;
-  margin: 0 -0.25rem;
-  cursor: pointer;
-}
-
-/* Before the triangle, in line with the keys above it. */
-.practice-options summary .key {
-  float: left;
-  margin-right: 0.5rem;
 }
 
 .setup-option {

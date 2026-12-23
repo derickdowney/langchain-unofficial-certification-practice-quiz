@@ -49,6 +49,12 @@ const QUESTIONS: Question[] = [
 /** The window of about the smallest phone in use. */
 const SMALL_PHONE = { width: 320, height: 568 };
 
+/**
+ * For what sticks to the edge of the window. The text above it can end between two pixels, as the
+ * code in one of the questions does, and Chromium then counts a part of a pixel as outside.
+ */
+const WHOLE = { ratio: 0.95 };
+
 /** Every test starts in a clean browser, so the disclaimer always comes first. */
 async function acceptDisclaimer(page: Page) {
   await page.getByRole("button", { name: "I understand" }).click();
@@ -157,6 +163,23 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     /Course A → Module 1 → Topic Two → Subtopic Beta\s*2 of 2$/,
     /Course A → Module 2 → Topic Three\s*2 of 2$/,
   ]);
+
+  // Below the scores, the visitor can open every question to read it again, or only the wrong ones.
+  const review = page.getByText("Review Questions");
+  const reviewed = page.getByRole("article");
+  await expect(review).toBeVisible();
+  await expect(reviewed).toHaveCount(0);
+  await review.click();
+  await expect(reviewed).toHaveCount(10);
+  await page
+    .getByRole("checkbox", { name: "Only show the ones I got wrong" })
+    .click();
+  await expect(reviewed).toHaveCount(2);
+  await expect(reviewed.getByText("Correct answer you missed")).toHaveCount(2);
+  await reviewed.last().scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole("button", { name: "Back to question 10" }),
+  ).toBeInViewport(WHOLE);
 });
 
 test("a visitor takes the whole quiz with the keyboard alone", async ({
@@ -205,11 +228,16 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
     await pressKeyOf(button(next));
   }
 
-  // Its key also works at the end of the list, and then shows what it has done. The window is low,
-  // because two questions are left after that, and they would fit in a higher one.
-  const onlyWrong = page.getByRole("checkbox", { name: /^Only show/ });
-  await expect(onlyWrong).toBeVisible();
+  // The review is below this low window, and moves up when it opens.
+  await expect(heading("Your results")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 400 });
+  await expect(heading("Review Questions")).not.toBeInViewport();
+  await pressKeyOf(page.locator("summary"));
+  await expect(heading("Question 1: ")).toBeInViewport({ ratio: 1 });
+
+  // The checkbox's key also works at the end of the list, and then shows what it has done. Two
+  // questions are left after that, and they would fit in a higher window.
+  const onlyWrong = page.getByRole("checkbox", { name: /^Only show/ });
   await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
   await expect(onlyWrong).not.toBeInViewport();
   await pressKeyOf(onlyWrong);
@@ -309,7 +337,7 @@ test("a practice quiz has a way back at the bottom left, wherever the page is sc
 
   for (const number of [1, 2, 3]) {
     await expect(heading(number)).toBeInViewport({ ratio: 1 });
-    await expect(back).toBeInViewport({ ratio: 1 });
+    await expect(back).toBeInViewport(WHOLE);
     expect((await back.boundingBox())!.x).toBeLessThan(20);
     await answer(page, await questionOnScreen(page));
 
@@ -322,7 +350,7 @@ test("a practice quiz has a way back at the bottom left, wherever the page is sc
     }).toPass({ timeout: 5000 });
 
     await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
-    await expect(back).toBeInViewport({ ratio: 1 });
+    await expect(back).toBeInViewport(WHOLE);
     await next.click();
   }
 

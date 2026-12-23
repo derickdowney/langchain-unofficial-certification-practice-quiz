@@ -7,15 +7,15 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 | Questions | Every published question | Only questions that match the chosen topics and tags |
 | Order | Grouped into the four exam sections, in order: Build, Test, Deploy, Monitor | Shuffled, or grouped by topic |
 | Length | All questions | All matching questions, or a set number |
-| Right/wrong feedback | At the end, in the results | After each answer |
-| Results | Overall score, score per section and score per topic | Overall score and score per topic |
+| Right/wrong feedback | At the end, in the results | After each answer, and again in the results |
+| Results | Overall score, score per section, score per topic, and the questions to review | Overall score, score per topic, and the questions to review |
 
 ## Exam Mode
 - Follows the layout of the real certification exam. Every published question appears, grouped into four sections in the exam's order: Build, Test, Deploy, Monitor.
 - Questions are shuffled within each section.
 - There are no filters. The point is to test everything.
 - There is no way back to earlier questions.
-- Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work. They also show every question with its correct answer, and mark each choice as Practice Mode does.
+- Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work.
 
 ## Practice Mode
 - **The options stay out of the way.** The start page has them in one panel, "Practice options", which is closed until the visitor opens it. The panel's line always says what is chosen, e.g. "MCP, shuffled, at most 20 questions".
@@ -39,9 +39,10 @@ Every quiz runs in one of two modes. The user picks the mode before starting.
 - **Answering:** in single choice and true/false questions, picking a choice submits it right away, in both modes. Multiple select has a "Submit" button. An answer can't be changed. On the keyboard, ↑ and ↓ only move between the choices, and Enter or Space picks one.
 - A quiz in progress survives a page refresh or a closed tab. This matters most in Exam Mode, which runs to hundreds of questions.
 - Each mode keeps its own unfinished quiz, so a short practice quiz doesn't throw away an exam of hundreds of questions. The start page offers to continue each one, and has an ✕ next to it that deletes it, after asking "Are you sure you want to delete your progress?". Starting a new quiz replaces only the unfinished quiz of its own mode, and asks first if that one has answers.
+- **"Review Questions" is a panel at the end of the results,** closed until the visitor opens it. It shows every question with the user's answer and the correct one, and with the marks described above. A checkbox leaves only the ones that were wrong. It isn't there if none was, because it would leave nothing to see.
 - **Every question opens at its heading,** just below the banner, however far down the page the last one was left. So do the results.
 - **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only three kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes and "Practice options", and in a question its choices. In multiple select they tick or untick.
+  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes and "Practice options", in a question its choices, and on the results the way back, "Review Questions" and its checkbox. In multiple select they tick or untick.
   - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question.
   - *← and → look back* in Practice Mode, and forward again.
 - **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz, Enter and Esc keep it, and only 2 deletes it.

@@ -1,9 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { QuestionList } from "@/features/review_results/QuestionList";
 import type { QuestionType } from "@/shared/question_bank/bank";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function answered(
   prompt: string,
@@ -45,6 +49,17 @@ const QUIZ = [
   ),
 ];
 
+/** What opens and closes the panel. */
+const line = () => screen.getByText("Review Questions").closest("summary")!;
+
+/** The list, opened as by a visitor who wants to read the questions again. */
+async function renderOpened(quiz: AnsweredQuestion[] = QUIZ) {
+  const user = userEvent.setup();
+  render(<QuestionList answered={quiz} />);
+  await user.click(line());
+  return user;
+}
+
 /** Each choice's text with its mark, and its classes, which give it its color and its sign. */
 function choicesOf(question: HTMLElement): [string | null, string][] {
   const list = question.querySelector(".review-choices") as HTMLElement;
@@ -57,12 +72,45 @@ function questions(): HTMLElement[] {
   return screen.getAllByRole("article");
 }
 
-test("shows every question in quiz order, with each answer marked", () => {
+test("the questions stay away until a visitor opens the panel, and leave when it closes", async () => {
+  const user = userEvent.setup();
   render(<QuestionList answered={QUIZ} />);
 
   expect(
-    screen.getByRole("heading", { name: "Every Question" }),
-  ).toBeInTheDocument();
+    screen.getByRole("heading", { name: "Review Questions" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+  await user.click(line());
+  expect(questions()).toHaveLength(3);
+  expect(questions()[0]).toBeVisible();
+  expect(screen.getByRole("checkbox")).toBeVisible();
+
+  await user.click(line());
+  expect(screen.queryByRole("article")).not.toBeInTheDocument();
+});
+
+test("the panel moves up when its questions would open below the window", async () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+
+  // jsdom has no layout: everything is at 0, and so in the window.
+  const user = await renderOpened();
+  await user.click(line());
+  expect(scroll).not.toHaveBeenCalled();
+
+  // As on a phone: the first question is at the end of the window, where the arrows cover it.
+  vi.spyOn(
+    HTMLHeadingElement.prototype,
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, window.innerHeight - 40, 100, 20));
+  await user.click(line());
+  expect(scroll.mock.contexts).toEqual([line().closest("details")]);
+});
+
+test("shows every question in quiz order, with each answer marked", async () => {
+  await renderOpened();
+
   expect(
     screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
   ).toEqual([
@@ -87,8 +135,8 @@ test("shows every question in quiz order, with each answer marked", () => {
   ]);
 });
 
-test("a list in a prompt stays a list, apart from the choices", () => {
-  render(<QuestionList answered={QUIZ} />);
+test("a list in a prompt stays a list, apart from the choices", async () => {
+  await renderOpened();
 
   const prompt = questions()[2].querySelector(".markdown ul") as HTMLElement;
   expect(within(prompt).getAllByRole("listitem")).toHaveLength(3);
@@ -96,8 +144,7 @@ test("a list in a prompt stays a list, apart from the choices", () => {
 });
 
 test("the checkbox shows only the wrong answers, which keep their numbers", async () => {
-  const user = userEvent.setup();
-  render(<QuestionList answered={QUIZ} />);
+  const user = await renderOpened();
   const checkbox = screen.getByRole("checkbox", {
     name: "Only show the ones I got wrong",
   });
@@ -109,4 +156,11 @@ test("the checkbox shows only the wrong answers, which keep their numbers", asyn
 
   await user.click(checkbox);
   expect(questions()).toHaveLength(3);
+});
+
+test("without a wrong answer there is no checkbox, which would hide every question", async () => {
+  await renderOpened(QUIZ.slice(0, 1));
+
+  expect(questions()).toHaveLength(1);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 });
