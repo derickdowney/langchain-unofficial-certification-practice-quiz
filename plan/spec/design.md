@@ -46,7 +46,7 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 ## The browser tab's icon
 The Enter key, ↵, as it looks on "Start quiz": the site is about the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.
 
-It's drawn on a grid of 16 × 16, the size of a tab's icon, at 12 px per cell. The key is always light, with a gray border, so it stands out on light and dark tabs. Its arrow is thicker than the one on the page, or it would be too faint when small. It's a PNG because Safari shows no SVG icons before version 26.
+It's the page's own key (`KeyCap.tsx`, and `.key` in `global.css`) in the light theme, at 8 times its size: 192 × 192 px. If that key changes, draw the icon again. The key is always light, with a gray border, so it stands out on light and dark tabs. An earlier icon had a thicker arrow, but the owner prefers the one on the page. It's a PNG because Safari shows no SVG icons before version 26.
 
 ## How it was chosen
 In December 2026, the owner found the plain site bland, and compared working copies of it: three themes after old printing presses, and two mixes of a theme and the plain site. They still liked the plain one most, and chose it with the logo as its only addition (task 5R).
