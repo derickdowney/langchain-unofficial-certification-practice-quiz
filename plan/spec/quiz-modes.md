@@ -18,7 +18,8 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - Like the real exam, it gives no right/wrong feedback along the way. At the end, the results show the score for each section, so the user can see which part of the exam needs work.
 
 ## Practice Mode
-- **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. Its line also says what they have changed, e.g. "MCP, at most 20 questions".
+- **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. While it's closed, its line also says what they have changed, e.g. "MCP, at most 20 questions".
+- **Inside it, everything is open at first, and the visitor closes what they don't need:** the sections "Limit", "Order", "Tags" and "Topics", and each topic with subtopics. A closed section says what is chosen in it, e.g. "Tags: 2 chosen". "Collapse all" leaves only the lines of the sections, and "Expand all" brings everything back. Only the choice to practice just the questions that were wrong is above the sections and always there.
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
 - **Filter by tag:** pick one or more tags to get the questions that have at least one of them. With both filters set, a question must match both: one of the chosen topics and one of the chosen tags. Only tags that a published question uses are offered.
 - **If no question matches,** the start page says so, and "Start quiz" can't be pressed.
@@ -50,7 +51,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - **On a phone, nobody has to scroll to go on.** "Submit", "Next question" and "See results" are always on the screen, at the same place at the bottom right. "Correct" or "Incorrect" is next to them.
 - **After an answer, the choices that it marked come into view,** if they were off the screen. The correct ones that the user missed matter most.
 - **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only three kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Practice options" and "Your history", in a question its choices, on the results the way back, "Review Results", "Collapse all" and the checkbox, and in the history the way back and the newest seven quizzes. In multiple select they tick or untick. One number is always the same: 9 clears the history.
+  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Practice options", its "Collapse all" while it's open, and "Your history", in a question its choices, on the results the way back, "Review Results", "Collapse all" and the checkbox, and in the history the way back and the newest seven quizzes. In multiple select they tick or untick. One number is always the same: 9 clears the history.
   - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question.
   - *← and → look back* in Practice Mode, and forward again.
 - **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz or the history, Enter and Esc keep it, and only 2 deletes it. No key deletes anything if it's pressed twice in the history, because 9 asks and 2 deletes.

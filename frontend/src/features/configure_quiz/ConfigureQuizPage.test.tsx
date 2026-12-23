@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -128,6 +129,11 @@ const most = () =>
 /** The line that opens and closes the practice options. It can go on after its name. */
 const OPTIONS_LINE = /^Practice options/;
 const optionsLine = () => screen.getByText(OPTIONS_LINE);
+/** The line of a section in there, such as "Tags". */
+const sectionLine = (name: string) =>
+  screen.getByText(new RegExp(`^${name}(:|$)`), { selector: "summary" });
+const group = (name: string) => screen.getByRole("group", { name });
+const button = (name: string) => screen.getByRole("button", { name });
 const ids = (request: QuizRequest | undefined) =>
   request?.questions.map(({ id }) => id).toSorted();
 
@@ -161,6 +167,9 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
   const onStart = renderPage();
   await settings();
   await user.click(optionsLine());
+  expect(group("Topics")).toHaveAccessibleDescription(
+    "Leave all empty to practice every topic.",
+  );
 
   await user.click(topic(/^Topic One \(2\)$/));
 
@@ -194,26 +203,33 @@ const taggedBank: QuestionBank = {
   })),
 };
 
-test("chosen tags change the number, the line and the quiz", async () => {
+test("chosen tags change the number, the lines and the quiz", async () => {
   const user = userEvent.setup();
   stubBank(taggedBank);
   const onStart = renderPage();
   await settings();
   await user.click(optionsLine());
-  const tags = within(screen.getByRole("group", { name: "Tags" }));
+  const tags = within(group("Tags"));
   expect(
     tags.getAllByRole("listitem").map(({ textContent }) => textContent),
   ).toEqual(["cli (1)", "mcp (2)", "skills (1)"]);
 
   await user.click(tag(/^skills/));
   expect(status()).toHaveTextContent(/^1 question$/);
-  expect(optionsLine()).toHaveTextContent(/: skills$/);
+  await user.click(sectionLine("Tags"));
+  expect(sectionLine("Tags")).toHaveTextContent(/^Tags: skills$/);
+  await user.click(sectionLine("Tags"));
 
   await user.click(tag(/^mcp/));
   expect(tag(/^mcp/)).toBeChecked();
   expect(tag(/^cli/)).not.toBeChecked();
   expect(status()).toHaveTextContent(/^3 questions$/);
+  await user.click(sectionLine("Tags"));
+  expect(sectionLine("Tags")).toHaveTextContent(/^Tags: 2 chosen$/);
+  expect(optionsLine()).toHaveTextContent(/Practice options$/);
+  await user.click(optionsLine());
   expect(optionsLine()).toHaveTextContent(/: 2 tags$/);
+  await user.click(optionsLine());
 
   await user.click(topic(/^Topic One/));
   expect(status()).toHaveTextContent(/^2 questions$/);
@@ -249,11 +265,20 @@ test("nothing can start while no question matches", async () => {
 });
 
 test("without tags in the bank, there is no such choice", async () => {
+  const user = userEvent.setup();
   stubBank();
   renderPage();
   await settings();
-  expect(screen.getByRole("group", { name: "Topics" })).toBeInTheDocument();
+  await user.click(optionsLine());
+  expect(group("Topics")).toBeVisible();
   expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+
+  // The button doesn't wait for a section that isn't there.
+  await user.click(sectionLine("Order"));
+  await user.click(sectionLine("Topics"));
+  expect(button("Collapse all")).toBeVisible();
+  await user.click(sectionLine("Limit"));
+  expect(button("Expand all")).toBeVisible();
 });
 
 test("the order and the most questions reach onStart", async () => {
@@ -291,11 +316,7 @@ test("the practice options are closed at first, and their line says what was cha
   stubBank();
   renderPage();
   await settings();
-  const options = [
-    screen.getByRole("group", { name: "Order" }),
-    most(),
-    screen.getByRole("group", { name: "Topics" }),
-  ];
+  const options = [group("Order"), most(), group("Topics")];
 
   expect(optionsLine()).toHaveTextContent(/^4Practice options$/);
   for (const option of options) {
@@ -318,21 +339,168 @@ test("the practice options are closed at first, and their line says what was cha
   );
 });
 
-test("a number the browser refuses opens the options again, and starts nothing", async () => {
+test("each section closes by itself, and then says what is chosen in it", async () => {
+  const user = userEvent.setup();
+  stubBank(taggedBank);
+  renderPage();
+  await settings();
+  await user.click(optionsLine());
+
+  for (const name of ["Limit", "Order", "Tags", "Topics"]) {
+    expect(sectionLine(name)).toHaveTextContent(new RegExp(`^${name}$`));
+    expect(group(name)).toBeVisible();
+    await user.click(sectionLine(name));
+    expect(group(name)).not.toBeVisible();
+    expect(sectionLine(name)).toHaveTextContent(new RegExp(`^${name}$`)); // Nothing is chosen.
+  }
+
+  await user.click(button("Expand all"));
+  await user.click(screen.getByRole("radio", { name: /^By topic/ }));
+  await user.click(topic(/^Topic One/));
+  expect(sectionLine("Order")).toHaveTextContent(/^Order$/); // It's there to see.
+  await user.click(sectionLine("Order"));
+  await user.click(sectionLine("Topics"));
+  expect(sectionLine("Order")).toHaveTextContent(/^Order: by topic$/);
+  expect(sectionLine("Topics")).toHaveTextContent(/^Topics: Topic One$/);
+  expect(group("Tags")).toBeVisible();
+
+  for (const [typed, line] of [
+    ["1", "Limit: 1 question"],
+    ["2", "Limit: 12 questions"],
+  ]) {
+    await user.type(most(), typed);
+    expect(sectionLine("Limit")).toHaveTextContent(/^Limit$/);
+    await user.click(sectionLine("Limit"));
+    expect(sectionLine("Limit").textContent).toBe(line);
+    await user.click(sectionLine("Limit"));
+  }
+
+  // They stay as they are, whatever the visitor looks at in the meantime.
+  await user.click(optionsLine());
+  await user.click(optionsLine());
+  await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
+  await user.click(screen.getByRole("radio", { name: /^Practice Mode:/ }));
+  expect(group("Topics")).not.toBeVisible();
+  expect(group("Tags")).toBeVisible();
+});
+
+test("a topic hides the ones below it, and keeps its checkbox", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  renderPage();
+  await settings();
+  await user.click(optionsLine());
+  const [moduleA, moduleB] = screen.getAllByLabelText("Module 1"); // The triangles.
+
+  await user.click(moduleA);
+  expect(topic(/^Topic One/)).not.toBeVisible();
+  expect(topic(/^Topic Two/)).not.toBeVisible();
+  expect(topic(/^Module 1 \(3\)$/)).toBeVisible();
+  expect(topic(/^Module 1 \(3\)$/)).not.toBeChecked();
+  expect(topic(/^Topic Four/)).toBeVisible(); // The other course has a "Module 1" too.
+
+  await user.click(topic(/^Module 1 \(3\)$/));
+  expect(status()).toHaveTextContent(/^3 questions$/);
+  expect(topic(/^Topic One/)).not.toBeVisible();
+  await user.click(moduleA);
+  expect(topic(/^Topic One/)).toBeVisible();
+  expect(topic(/^Topic One/)).toBeChecked();
+
+  // One with nothing below it has no triangle.
+  expect(moduleB).toBeVisible();
+  expect(screen.queryByLabelText("Topic Four")).toBeNull();
+});
+
+test("one button leaves only the lines of the sections, and another click opens everything", async () => {
+  const user = userEvent.setup();
+  stubBank(taggedBank);
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing("q1")]);
+  renderPage();
+  await settings();
+  await screen.findByRole("link", { name: "Your history" });
+  await user.click(optionsLine());
+  await user.click(screen.getAllByLabelText("Module 1")[0]);
+
+  await user.click(button("Collapse all"));
+  for (const name of ["Limit", "Order", "Tags", "Topics"]) {
+    expect(sectionLine(name)).toBeVisible();
+    expect(group(name)).not.toBeVisible();
+  }
+  expect(topic(/^Only the ones I got wrong/)).toBeVisible();
+
+  // The topics are as the visitor has left them. With one section open, there is something to close.
+  await user.click(sectionLine("Topics"));
+  expect(topic(/^Module 1 \(3\)$/)).toBeVisible();
+  expect(topic(/^Topic One/)).not.toBeVisible();
+  await user.click(button("Collapse all"));
+  expect(group("Topics")).not.toBeVisible();
+
+  await user.click(button("Expand all"));
+  for (const name of ["Limit", "Order", "Tags", "Topics"]) {
+    expect(group(name)).toBeVisible();
+  }
+  expect(topic(/^Topic One/)).toBeVisible();
+});
+
+test("the page moves only to show a section or a topic that the visitor has opened", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  renderPage();
+  await settings();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  await user.click(optionsLine());
+  await user.click(button("Collapse all"));
+  await user.click(button("Expand all"));
+  await user.click(sectionLine("Topics"));
+  await user.click(sectionLine("Order"));
+  expect(scroll).not.toHaveBeenCalled();
+
+  await user.click(sectionLine("Topics"));
+  const [triangle] = screen.getAllByLabelText("Module 1");
+  await user.click(triangle);
+  expect(scroll).toHaveBeenCalledOnce();
+  await user.click(triangle);
+  expect(scroll.mock.contexts).toEqual([
+    group("Topics").parentElement,
+    triangle.closest("li"), // With its checkbox.
+  ]);
+  expect(scroll).toHaveBeenLastCalledWith({ block: "nearest" });
+});
+
+test("a number the browser refuses is in view again, and starts nothing", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
   await settings();
   await user.click(optionsLine());
   await user.type(most(), "0");
-  await user.click(optionsLine());
+  await user.click(sectionLine("Order"));
+
+  const limitLine = () => sectionLine("Limit");
+  for (const lines of [[optionsLine], [limitLine], [limitLine, optionsLine]]) {
+    for (const line of lines) {
+      await user.click(line());
+    }
+    expect(most()).not.toBeVisible();
+
+    await user.click(start());
+
+    expect(most()).toBeVisible();
+    expect(most()).toHaveFocus();
+  }
+  expect(onStart).not.toHaveBeenCalled();
+  expect(group("Order")).not.toBeVisible(); // The other sections stay as they are.
+
+  // Also right after a click, before the page has noticed that the panel is closed.
+  fireEvent.click(optionsLine());
   expect(most()).not.toBeVisible();
-
-  await user.click(start());
-
+  fireEvent.click(start());
   expect(most()).toBeVisible();
   expect(most()).toHaveFocus();
-  expect(onStart).not.toHaveBeenCalled();
+  await user.click(optionsLine()); // It still closes and opens.
+  expect(most()).not.toBeVisible();
+  await user.click(optionsLine());
+  expect(most()).toBeVisible();
 });
 
 test("the page scrolls to the options only when they open behind the last row", async () => {
@@ -347,9 +515,9 @@ test("the page scrolls to the options only when they open behind the last row", 
   await user.click(optionsLine());
   expect(scroll).not.toHaveBeenCalled();
 
-  // As on a phone: the first options end below the top of the last row.
+  // As on a phone: the first section ends below the top of the last row.
   vi.spyOn(
-    HTMLFieldSetElement.prototype,
+    HTMLDetailsElement.prototype,
     "getBoundingClientRect",
   ).mockReturnValue(new DOMRect(0, 0, 100, 100));
   await user.click(optionsLine());
@@ -541,9 +709,30 @@ test("the last number leads to the history, once there is a finished quiz", asyn
   const history = await screen.findByRole("link", { name: "Your history" });
   expect(history).toHaveTextContent(/^5/);
 
+  // While the options are open, 5 is for the button in there.
+  await user.keyboard("4");
+  expect(button("Collapse all")).toHaveTextContent(/^5/);
+  expect(history).toHaveTextContent(/^6/);
+  await user.keyboard("5");
+  expect(group("Order")).not.toBeVisible();
+  await user.keyboard("54");
+  expect(history).toHaveTextContent(/^5/);
+
   await user.keyboard("2"); // An exam has no options, so their number is free.
   expect(history).toHaveTextContent(/^4/);
   await user.keyboard("4");
+  expect(screen.getByText("The history")).toBeInTheDocument();
+});
+
+test("the number of the history doesn't press the button in the closed options", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
+  renderPage();
+  await settings();
+  await screen.findByRole("link", { name: "Your history" });
+
+  await user.keyboard("5");
   expect(screen.getByText("The history")).toBeInTheDocument();
 });
 
@@ -564,7 +753,9 @@ test("the questions of the last quiz that were wrong can be practiced on their o
 
   await user.keyboard(" ");
   expect(status()).toHaveTextContent(/^2 questions$/);
+  await user.click(optionsLine());
   expect(optionsLine()).toHaveTextContent(/: the ones I got wrong$/);
+  await user.click(optionsLine());
 
   // With a topic as well, a question must match both.
   await user.click(topic(/^Course B/));
@@ -595,9 +786,9 @@ test("without a wrong answer, there is no such choice", async () => {
   await screen.findByRole("link", { name: "Your history" });
   await user.click(optionsLine());
 
-  expect(screen.queryByRole("group", { name: "Questions" })).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: /^Only the ones/ })).toBeNull();
   await user.tab();
-  expect(screen.getByRole("radio", { name: "Shuffled" })).toHaveFocus();
+  expect(sectionLine("Limit")).toHaveFocus();
 });
 
 test("while it's ticked, the choice stays, even if a quiz in another tab leaves nothing", async () => {

@@ -243,19 +243,36 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
 
 // Only a real browser moves the focus on Tab, and picks with the arrow keys.
 test("the practice options work with the keyboard alone", async ({ page }) => {
+  const order = page.getByRole("group", { name: "Order" });
   await page.goto("/");
   await acceptDisclaimer(page);
-  await pressKeyOf(page.locator("summary"));
+  await pressKeyOf(page.getByText("Practice options"));
 
   // Tab goes on from what has just opened, and not from the top of the page.
-  await expect(page.getByRole("group", { name: "Order" })).toBeFocused();
+  await expect(
+    page.getByRole("group", { name: "Practice options" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("summary:focus")).toHaveText("Limit");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("3"); // A number to type, not Exam Mode or the options.
+  await expect(page.getByRole("spinbutton")).toHaveValue("3");
+
+  // On the line of a section, Enter closes and opens it, and doesn't start the quiz.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(order).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(order).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Shuffled" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("radio", { name: /^By topic/ })).toBeChecked();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("3"); // A number to type, not Exam Mode or the options.
-  await expect(page.getByRole("spinbutton")).toHaveValue("3");
+
+  await pressKeyOf(page.getByRole("button", { name: "Collapse all" }));
+  await expect(order).toBeHidden();
+  await expect(page.getByText("Order: by topic")).toBeVisible();
+  await expect(page.getByText("Limit: 3 questions")).toBeVisible();
   await page.keyboard.press("Enter");
 
   await expect(
@@ -273,10 +290,27 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await pressKeyOf(page.getByRole("button", { name: "I understand" }));
   await expect(page.getByRole("dialog")).toBeHidden();
 
+  const options = page.getByText("Practice options");
   for (const open of [true, false]) {
-    await page.locator("summary").click();
+    await options.click();
     await expect(page.getByRole("spinbutton")).toBeVisible({ visible: open });
   }
+  await options.click();
+  for (const control of [
+    page.getByText("Order", { exact: true }),
+    page.getByLabel("Placeholder Course A", { exact: true }), // Its triangle.
+    page.getByRole("button", { name: "Collapse all" }),
+  ]) {
+    await control.click();
+    await expect(page.locator(":is(summary, button):focus")).toHaveCount(0);
+  }
+
+  // A click elsewhere ends typing, so the next number is a key again.
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await page.getByRole("spinbutton").fill("30");
+  await page.getByText("Order", { exact: true }).click();
+  await pressKeyOf(page.getByRole("button", { name: "Collapse all" }));
+  await expect(page.getByText("Limit: 30 questions")).toBeVisible();
   await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
 
   // An answer passes the focus on, but only shows it to a visitor who uses the keyboard.
@@ -548,38 +582,47 @@ test("no text grows when an iPhone is turned sideways", async ({ page }) => {
   await expect(page.locator("html")).toHaveCSS("text-size-adjust", "100%");
 });
 
-// In the window of a small phone, where the last row could cover the options. The unit tests have no
-// layout, and no browser that refuses a number by itself.
+// On a small phone with the browser's bars, where the last row would cover what opens. The unit tests have
+// no layout, and no browser that refuses a number by itself.
 test("the practice options stay hidden until a visitor opens them", async ({
   page,
 }) => {
-  await page.setViewportSize(SMALL_PHONE);
+  await page.setViewportSize({ ...SMALL_PHONE, height: 480 });
   await page.goto("/");
   await acceptDisclaimer(page);
   const line = page.getByText("Practice options");
-  const byTopic = page.getByRole("radio", { name: /^By topic/ });
+  const topic = page.getByRole("checkbox", { name: /^Placeholder Course A/ });
   const most = page.getByRole("spinbutton");
+  const start = page.getByRole("button", { name: "Start quiz" });
+  const isAboveLastRow = (option: Locator) =>
+    expect(async () => {
+      const [{ y, height }, button] = [
+        (await option.boundingBox({ timeout: 1000 }))!,
+        (await start.boundingBox({ timeout: 1000 }))!,
+      ];
+      expect(y + height).toBeLessThan(button.y);
+    }).toPass({ timeout: 5000 });
   await expect(page.getByRole("status")).toHaveText("10 questions");
   await expect(line).toBeVisible();
-  await expect(byTopic).toBeHidden();
+  await expect(topic).toBeHidden();
   await expect(most).toBeHidden();
 
   await line.click();
-  const start = page.getByRole("button", { name: "Start quiz" });
-  await expect(async () => {
-    const [option, button] = [
-      await byTopic.boundingBox({ timeout: 1000 }),
-      await start.boundingBox({ timeout: 1000 }),
-    ];
-    expect(option!.y + option!.height).toBeLessThan(button!.y);
-  }).toPass({ timeout: 5000 });
+  await isAboveLastRow(most);
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  await expect(topic).toBeHidden();
+  await page.getByText("Topics", { exact: true }).click();
+  await isAboveLastRow(page.getByRole("checkbox", { name: /^Subtopic Alpha/ }));
 
+  const limit = page.getByText("Limit", { exact: true });
+  await limit.click();
+  await isAboveLastRow(most);
   await most.fill("0");
+  await limit.click();
   await line.click();
   await expect(most).toBeHidden();
-  await page.getByRole("heading").click(); // So that nothing has the focus.
   await page.keyboard.press("Enter");
-  await expect(most).toBeFocused(); // Which opens the options, and is where the browser says why.
+  await expect(most).toBeFocused(); // Which opens what is around it, and is where the browser says why.
 
   await most.fill("3");
   await page.keyboard.press("Enter");
@@ -666,7 +709,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
 }) => {
   await page.goto("/");
   await acceptDisclaimer(page);
-  await pressKeyOf(page.locator("summary"));
+  await pressKeyOf(page.getByText("Practice options"));
   const history = page.getByRole("link", { name: "Your history" });
   await expect(history).toBeHidden();
   await page.getByRole("spinbutton").fill("3");
@@ -729,7 +772,9 @@ test("after an exam, the questions that were wrong can be practiced until they'r
 
   await expect(history).toBeVisible(); // The page has read the finished quizzes.
   await pressKeyOf(options);
-  await expect(page.getByRole("group", { name: "Questions" })).toBeFocused();
+  await expect(
+    page.getByRole("group", { name: "Practice options" }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(missed).toBeFocused();
   await expect(missed).toHaveAccessibleName("Only the ones I got wrong (2)");
@@ -872,9 +917,8 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   const secondTab = await page.context().newPage();
   await expect(async () => {
     await secondTab.goto("/");
-    await expect(secondTab.locator("form kbd")).toHaveText(
-      ["1", "2", "3", ""],
-      { timeout: 2000 },
-    );
+    await expect(
+      secondTab.locator("form kbd").filter({ visible: true }),
+    ).toHaveText(["1", "2", "3", ""], { timeout: 2000 });
   }).toPass({ timeout: 10_000 });
 });

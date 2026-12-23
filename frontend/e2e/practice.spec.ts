@@ -16,6 +16,18 @@ test("a visitor practices only the topics and tags they choose", async ({
   await options.click();
   await expect(count).toHaveText("10 questions");
 
+  // The triangle of a topic hides its subtopics and ticks nothing. A tick counts for them all the same.
+  const triangle = page.getByLabel("Topic Two", { exact: true });
+  await triangle.click();
+  await expect(option("Subtopic Alpha (2)")).toBeHidden();
+  await expect(count).toHaveText("10 questions");
+  await option("Topic Two (4)").check();
+  await expect(option("Subtopic Alpha (2)")).toBeHidden();
+  await expect(count).toHaveText("4 questions");
+  await triangle.click();
+  await expect(option("Subtopic Alpha (2)")).toBeVisible();
+  await option("Topic Two (4)").uncheck();
+
   // No question in this topic has this tag.
   await option("Topic Four (2)").check();
   await expect(count).toHaveText("2 questions");

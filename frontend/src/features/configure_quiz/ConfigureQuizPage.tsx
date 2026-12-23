@@ -8,7 +8,6 @@ import {
   type SubmitEvent,
   type ToggleEvent,
 } from "react";
-import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import {
   describeSettings,
@@ -21,6 +20,7 @@ import {
   topicTree,
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
+import { OptionSection } from "@/features/configure_quiz/OptionSection";
 import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
 import { useAttempts } from "@/shared/attempts/useAttempts";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
@@ -108,6 +108,8 @@ function QuizSetup({
   const [lengthText, setLengthText] = useState("");
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // What the visitor has closed in there: the names of sections, and the ids of topics. All are open at first.
+  const [closed, setClosed] = useState<readonly string[]>([]);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
   const attempts = useAttempts();
@@ -119,8 +121,17 @@ function QuizSetup({
   const id = useId();
 
   const exam = mode === "exam";
-  const historyKey = String(firstKey + (exam ? 2 : 3)); // An exam has no options, whose key is free.
+  const collapseKey = String(firstKey + 3);
+  // The keys count what is on the screen: an exam has no options, and closed ones have no "Collapse all".
+  const historyKey = String(firstKey + (exam ? 2 : optionsOpen ? 4 : 3));
   const chosen = describeSettings(settings);
+  const sections = [
+    "Limit",
+    "Order",
+    ...(tags.length > 0 ? ["Tags"] : []),
+    "Topics",
+  ];
+  const collapsed = sections.every((name) => closed.includes(name));
   const onlyMissed = settings.only === "missed";
   const source = onlyMissed ? { ...bank, questions: missed } : bank;
   const matching = matchingQuestions(source.questions, settings).length;
@@ -146,15 +157,16 @@ function QuizSetup({
     const panel = event.currentTarget;
     const justOpened = panel.open && !optionsOpen; // Not when it's back from Exam Mode.
     setOptionsOpen(panel.open);
-    const firstOptions = panel.querySelector("fieldset");
+    const options = panel.querySelector("fieldset");
+    const firstSection = panel.querySelector("details");
     const lastRow = lastRowRef.current;
-    if (!justOpened || !firstOptions || !lastRow) {
+    if (!justOpened || !options || !firstSection || !lastRow) {
       return;
     }
     // On a phone, the last row covers what has just opened, as if nothing had happened. Otherwise the
     // page stays put: the browser opens the panel by itself to show a topic that Ctrl+F found.
     if (
-      firstOptions.getBoundingClientRect().bottom >
+      firstSection.getBoundingClientRect().bottom >
       lastRow.getBoundingClientRect().top
     ) {
       panel.scrollIntoView();
@@ -162,15 +174,40 @@ function QuizSetup({
     // The line's key and the mouse leave the focus alone (useShortcuts). From here, Tab goes to the
     // first option.
     if (document.activeElement === document.body) {
-      firstOptions.focus({ preventScroll: true });
+      options.focus({ preventScroll: true });
     }
   }
 
-  // In a closed panel, the browser can't show what is wrong with the number, and "Start quiz" would
-  // do nothing. It looks for the field right after this event, so the panel must be open by then.
+  function toggle(id: string, details: HTMLDetailsElement) {
+    // The browser also reports what the first render and "Collapse all" have done.
+    if (details.open !== closed.includes(id)) {
+      return;
+    }
+    if (details.open) {
+      setClosed((ids) => ids.filter((other) => other !== id));
+      // The last row can cover what has just opened. A topic's own line is above its `details`.
+      const opened = details.closest("li") ?? details;
+      opened.scrollIntoView({ block: "nearest" });
+    } else {
+      setClosed((ids) => [...ids, id]);
+    }
+  }
+
+  const section = (name: string) => ({
+    name,
+    open: !closed.includes(name),
+    onToggle: (details: HTMLDetailsElement) => toggle(name, details),
+  });
+
+  // Where the number is out of sight, the browser can't show what is wrong with it, and "Start quiz" would
+  // do nothing. It looks for the field right after this event, so everything around it must be open by then.
   function showRefusedNumber(event: InvalidEvent<HTMLInputElement>) {
-    flushSync(() => setOptionsOpen(true));
-    event.currentTarget.focus(); // Safari doesn't find the field without this.
+    const field = event.currentTarget;
+    // As if the visitor had clicked their lines, so `onToggle` updates the state.
+    for (const details of document.querySelectorAll("details")) {
+      if (details.contains(field)) details.open = true;
+    }
+    field.focus(); // Safari doesn't find the field without this.
   }
 
   function submit(event: SubmitEvent) {
@@ -220,15 +257,24 @@ function QuizSetup({
           <summary aria-keyshortcuts={String(firstKey + 2)}>
             <KeyCap name={String(firstKey + 2)} />
             Practice options
-            {chosen && (
+            {!optionsOpen && chosen && (
               <>
                 : <strong>{chosen}</strong>
               </>
             )}
           </summary>
-          {/* Not before there is something to practice again. While it's ticked, it can always be unticked. */}
-          {(missed.length > 0 || onlyMissed) && (
-            <fieldset tabIndex={-1} aria-label="Questions">
+          <button
+            type="button"
+            className="collapse-all"
+            aria-keyshortcuts={collapseKey}
+            onClick={() => setClosed(collapsed ? [] : [...closed, ...sections])}
+          >
+            <KeyCap name={collapseKey} />
+            {collapsed ? "Expand all" : "Collapse all"}
+          </button>
+          <fieldset tabIndex={-1} aria-label="Practice options">
+            {/* Not before there is something to practice again. While it's ticked, it can always be unticked. */}
+            {(missed.length > 0 || onlyMissed) && (
               <label className="setup-option">
                 <input
                   type="checkbox"
@@ -242,82 +288,93 @@ function QuizSetup({
                   <span className="question-count">({missed.length})</span>
                 </span>
               </label>
-            </fieldset>
-          )}
-          <fieldset tabIndex={-1}>
-            <legend>Order</legend>
-            {(
-              [
-                ["shuffled", "Shuffled"],
-                ["by_topic", "By topic, in course order"],
-              ] as const
-            ).map(([order, label]) => (
-              <label key={order} className="setup-option">
+            )}
+            <OptionSection
+              {...section("Limit")}
+              chosen={settings.length === null ? "" : inWords(settings.length)}
+            >
+              <label className="setup-length">
+                How many questions at most?
                 <input
-                  type="radio"
-                  name={`${id}-order`}
-                  checked={settings.order === order}
-                  onChange={() => change({ order })}
+                  type="number"
+                  min={1}
+                  placeholder="All"
+                  value={lengthText}
+                  onChange={(event) => changeLength(event.target.value)}
+                  onInvalid={showRefusedNumber}
                 />
-                {label}
               </label>
-            ))}
-          </fieldset>
-          <label className="setup-length">
-            How many questions at most?
-            <input
-              type="number"
-              min={1}
-              placeholder="All"
-              value={lengthText}
-              onChange={(event) => changeLength(event.target.value)}
-              onInvalid={showRefusedNumber}
-            />
-          </label>
-          {tags.length > 0 && (
-            <fieldset>
-              <legend>Tags</legend>
-              <ul className="tag-list">
-                {tags.map(({ tag, questionCount }) => (
-                  <li key={tag}>
-                    <label className="setup-option">
-                      <input
-                        type="checkbox"
-                        checked={settings.tags.includes(tag)}
-                        onChange={() =>
-                          change({ tags: toggleTag(tags, settings.tags, tag) })
-                        }
-                      />
-                      <span>
-                        {tag}{" "}
-                        <span className="question-count">
-                          ({questionCount})
+            </OptionSection>
+            <OptionSection
+              {...section("Order")}
+              chosen={settings.order === "by_topic" ? "by topic" : ""}
+            >
+              {(
+                [
+                  ["shuffled", "Shuffled"],
+                  ["by_topic", "By topic, in course order"],
+                ] as const
+              ).map(([order, label]) => (
+                <label key={order} className="setup-option">
+                  <input
+                    type="radio"
+                    name={`${id}-order`}
+                    checked={settings.order === order}
+                    onChange={() => change({ order })}
+                  />
+                  {label}
+                </label>
+              ))}
+            </OptionSection>
+            {tags.length > 0 && (
+              <OptionSection
+                {...section("Tags")}
+                chosen={inShort(settings.tags)}
+              >
+                <ul className="tag-list">
+                  {tags.map(({ tag, questionCount }) => (
+                    <li key={tag}>
+                      <label className="setup-option">
+                        <input
+                          type="checkbox"
+                          checked={settings.tags.includes(tag)}
+                          onChange={() =>
+                            change({
+                              tags: toggleTag(tags, settings.tags, tag),
+                            })
+                          }
+                        />
+                        <span>
+                          {tag}{" "}
+                          <span className="question-count">
+                            ({questionCount})
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-          )}
-          <fieldset aria-describedby={`${id}-topics`}>
-            <legend>Topics</legend>
-            <p id={`${id}-topics`}>
-              Leave them all empty to practice every topic.
-            </p>
-            <TopicPicker
-              tree={tree}
-              chosen={settings.topics}
-              onChange={(topics) => change({ topics })}
-            />
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </OptionSection>
+            )}
+            <OptionSection
+              {...section("Topics")}
+              chosen={inShort(settings.topics.map((path) => path.at(-1)!))}
+              hint="Leave all empty to practice every topic."
+            >
+              <TopicPicker
+                tree={tree}
+                chosen={settings.topics}
+                onChange={(topics) => change({ topics })}
+                closed={closed}
+                onToggle={toggle}
+              />
+            </OptionSection>
           </fieldset>
         </details>
       )}
       <div ref={lastRowRef} className="setup-start">
         <p role="status">
-          {count === 0
-            ? "No question matches"
-            : `${count} ${count === 1 ? "question" : "questions"}`}
+          {count === 0 ? "No question matches" : inWords(count)}
         </p>
         <button
           type="submit"
@@ -341,4 +398,13 @@ function QuizSetup({
       )}
     </form>
   );
+}
+
+function inWords(questionCount: number): string {
+  return `${questionCount} ${questionCount === 1 ? "question" : "questions"}`;
+}
+
+/** The name of a single choice, or how many there are, for the line of a closed section. */
+function inShort(names: readonly string[]): string {
+  return names.length > 1 ? `${names.length} chosen` : (names[0] ?? "");
 }

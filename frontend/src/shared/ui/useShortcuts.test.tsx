@@ -181,19 +181,41 @@ test("while a dialog is open, only its own keys work", async () => {
   expect(accept).toHaveBeenCalledOnce();
 });
 
-test("a key never presses what a closed dialog hides", async () => {
+test("a key never presses what a closed dialog or a closed panel hides", async () => {
   const user = userEvent.setup();
+  const hidden = (
+    <button
+      type="button"
+      aria-keyshortcuts="2 3"
+      onClick={() => pressed.push("Hidden")}
+    >
+      Hidden
+    </button>
+  );
   const pressed = renderPage(
     <>
-      <dialog>
+      <dialog>{hidden}</dialog>
+      <details>
+        <summary aria-keyshortcuts="4" onClick={() => pressed.push("Line")}>
+          Its line
+        </summary>
+        {hidden}
+        <p>{hidden}</p>
+      </details>
+      <details open>
+        <summary>An open panel</summary>
+        <details>
+          <summary>A closed one in it</summary>
+          {hidden}
+        </details>
         <button
           type="button"
-          aria-keyshortcuts="2 3"
-          onClick={() => pressed.push("Hidden")}
+          aria-keyshortcuts="5"
+          onClick={() => pressed.push("Five")}
         >
-          Hidden
+          Five
         </button>
-      </dialog>
+      </details>
       <button
         type="button"
         aria-keyshortcuts="2"
@@ -204,8 +226,8 @@ test("a key never presses what a closed dialog hides", async () => {
     </>,
   );
 
-  await user.keyboard("23");
-  expect(pressed).toEqual(["Two"]);
+  await user.keyboard("2354");
+  expect(pressed).toEqual(["Two", "Five", "Line"]);
 });
 
 test("a line that opens something keeps its text selectable, unless it has a key", () => {
@@ -225,6 +247,49 @@ test("a line that opens something keeps its text selectable, unless it has a key
   // False means that the browser does nothing: it neither moves the focus nor selects text.
   expect(fireEvent.mouseDown(screen.getByText("Options"))).toBe(false);
   expect(fireEvent.mouseDown(screen.getByText("What is 1 + 1?"))).toBe(true);
+});
+
+test("in a form, no line and no button of a panel keeps Enter from what it's for", async () => {
+  const user = userEvent.setup();
+  const pressed = renderPage(
+    <form>
+      <details open>
+        <summary>Options</summary>
+        <button type="button" aria-keyshortcuts="4">
+          Collapse all
+        </button>
+      </details>
+    </form>,
+  );
+
+  for (const control of [screen.getByText("Options"), button("Collapse all")]) {
+    await user.click(control);
+    expect(document.body).toHaveFocus();
+    await user.keyboard("{Enter}");
+  }
+  expect(pressed).toEqual(["Go", "Go"]);
+});
+
+test("a click on a line or a button ends typing, and the keys work again", async () => {
+  const user = userEvent.setup();
+  const pressed = renderPage(
+    <form>
+      <details open>
+        <summary>Options</summary>
+        <input type="number" />
+        <button type="button">Reset</button>
+      </details>
+    </form>,
+  );
+  const number = screen.getByRole("spinbutton");
+
+  for (const control of [button("Reset"), screen.getByText("Options")]) {
+    await user.type(number, "5");
+    await user.click(control);
+    await user.keyboard("1");
+  }
+  expect(number).toHaveValue(55);
+  expect(pressed).toEqual(["One", "One"]);
 });
 
 test("Enter doesn't repeat a click on something without a key", async () => {

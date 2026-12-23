@@ -16,6 +16,12 @@ export function useShortcuts(): void {
   }, []);
 }
 
+/** What a closed panel hides: everything but its line. */
+const CLOSED = "details:not([open]) > :not(summary)";
+
+/** What a visitor types in, such as the number of questions. */
+const TYPED_IN = "input:not([type=checkbox], [type=radio]), select, textarea";
+
 function pressControl(event: KeyboardEvent): void {
   if (event.defaultPrevented) {
     return; // Something else has used the key, such as a browser extension.
@@ -27,10 +33,10 @@ function pressControl(event: KeyboardEvent): void {
   if (key === null || !here || !isFree(key, here)) {
     return;
   }
-  // A closed dialog is part of the page too. Its controls don't count, or the key of something on screen
-  // could press "Yes, delete it" without a question.
+  // What is in a closed dialog or panel is part of the page too. Its controls don't count, or the key of
+  // something on screen could press "Yes, delete it" without a question.
   const control = here.querySelector<HTMLElement>(
-    `[aria-keyshortcuts~="${key}"]:not(:disabled, dialog:not([open]) *)`,
+    `[aria-keyshortcuts~="${key}"]:not(:disabled, dialog:not([open]) *, ${CLOSED}, ${CLOSED} *)`,
   );
   if (control) {
     // Otherwise the browser acts on the key as well. After the Enter that submits an answer, it
@@ -92,7 +98,7 @@ function isFree(key: string, here: Element): boolean {
   if (focused.matches("pre")) {
     return !key.startsWith("Arrow"); // A long line of code scrolls sideways.
   }
-  return !focused.matches("input, select, textarea"); // The others are for typing.
+  return !focused.matches(TYPED_IN);
 }
 
 /**
@@ -100,15 +106,21 @@ function isFree(key: string, here: Element): boolean {
  * other controls pass it on, as from an answer to "Next question". The questions to review aren't here:
  * without the browser's own action, nobody could select their text.
  */
-const HOLDS_FOCUS =
-  "summary[aria-keyshortcuts], [aria-haspopup], :is(a, button):not([aria-keyshortcuts])";
+const HOLDS_FOCUS = [
+  "summary[aria-keyshortcuts]",
+  "form details :is(summary, button)", // What opens and closes the practice options. Enter starts the quiz.
+  "[aria-haspopup]",
+  ":is(a, button):not([aria-keyshortcuts])",
+].join();
 
 /**
  * A click with the mouse doesn't give these the focus, as in Safari. Otherwise the next Enter would
- * press them again, and not the control that shows the key.
+ * press them again, and not the control that shows the key. The click also ends typing, as anywhere else.
+ * Otherwise the next key would go into the number of questions, even if that is out of sight by then.
  */
 function leaveFocus(event: MouseEvent): void {
   if (event.target instanceof Element && event.target.closest(HOLDS_FOCUS)) {
     event.preventDefault();
+    document.querySelector<HTMLElement>(`:is(${TYPED_IN}):focus`)?.blur();
   }
 }

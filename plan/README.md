@@ -115,6 +115,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5AE** Keep every text at the same size when an iPhone is turned sideways (needs 5Z) (added after 5AD)
 - [x] **5AF** Join "Score per Topic" and "Review Questions": the topics with their scores, nested as in the course, each with its questions inside, to open and close (needs 5AB, 5AD) (added after 5AE)
 - [x] **5J** Playwright tests for both modes: an exam from start to history, and the topic and tag filters (needs 3H, 5I, 5K)
+- [x] **5AG** The sections of "Practice options", and the topics with subtopics, open and close, with "Collapse all" as in "Review Results" (needs 5K, 5O, 5AF) (added after 5J)
 - [ ] **5L** [you] Email LangChain a link to the site and ask for their blessing, as described in `spec/disclaimer.md`. The agent drafts the email and the owner sends it, before sharing the site widely. Record the answer (needs 3I, 4D, 5E) (added after 2A)
 
 ### Phase 6: Accounts and saved history
