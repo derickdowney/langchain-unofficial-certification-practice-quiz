@@ -168,11 +168,11 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     page.getByText("Out of 10 total questions, you got 8 correct and 2 wrong."),
   ).toBeVisible();
 
-  // Below the score, the visitor can open the score of each topic, nested as in the course.
-  const topics = page.locator(".topic-scores p");
+  // Below the score, the visitor can open the results of each topic, nested as in the course.
+  const topics = page.locator(".topic-results > li > details > summary");
+  const reviewed = page.getByRole("article");
   await expect(topics).toHaveCount(0);
-  await page.getByText("Score per Topic").click();
-  await expect(topics.last()).toBeVisible();
+  await page.getByText("Review Results").click();
   await expect(topics).toHaveText([
     "Placeholder Course A 7 of 8",
     "Module 1 5 of 6",
@@ -187,13 +187,24 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     "Topic Four 1 of 2",
   ]);
 
-  // And every question to skim, or only the wrong ones. Each opens by itself, to show its choices.
-  const review = page.getByText("Review Questions");
-  const reviewed = page.getByRole("article");
-  await expect(review).toBeVisible();
-  await expect(reviewed).toHaveCount(0);
-  await review.click();
+  // Every question is there to skim, until the visitor closes a topic, or all of them.
+  const inTopicOne = page
+    .getByRole("listitem")
+    .filter({ hasText: /^Topic One/ })
+    .getByRole("article");
   await expect(reviewed).toHaveCount(10);
+  await expect(inTopicOne).toHaveCount(2);
+  await expect(inTopicOne.first()).toBeVisible();
+  await topics.filter({ hasText: "Topic One" }).click();
+  await expect(inTopicOne.first()).toBeHidden();
+  await expect(reviewed.last()).toBeVisible();
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  await expect(reviewed.last()).toBeHidden();
+  await expect(topics.last()).toBeVisible();
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await expect(inTopicOne.first()).toBeVisible();
+
+  // Or only the wrong ones. Each question opens by itself, to show its choices.
   await page
     .getByRole("checkbox", { name: "Only show the ones I got wrong" })
     .click();
@@ -255,14 +266,16 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
     await pressKeyOf(button(next));
   }
 
-  // Both panels are below this low window, and move up when they open.
+  // The panel is below this low window, and moves up when it opens.
   await expect(heading("Your results")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 400 });
-  await expect(heading("Score per Topic")).not.toBeInViewport();
-  await pressKeyOf(page.locator("summary", { hasText: "Score per Topic" }));
+  await expect(heading("Review Results")).not.toBeInViewport();
+  await pressKeyOf(page.locator("summary", { hasText: "Review Results" }));
   await expect(page.getByText("Topic One")).toBeInViewport({ ratio: 1 });
-  await pressKeyOf(page.locator("summary", { hasText: "Review Questions" }));
-  await expect(heading("Question 1: ")).toBeInViewport({ ratio: 1 });
+  await pressKeyOf(button("Collapse all"));
+  await expect(page.getByRole("article").first()).toBeHidden();
+  await pressKeyOf(button("Expand all"));
+  await expect(page.getByRole("article").first()).toBeVisible();
 
   // The checkbox's key also works at the end of the list, and then shows what it has done. Two
   // questions are left after that, and they would fit in a higher window.
@@ -273,12 +286,17 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   await expect(onlyWrong).toBeChecked();
   await expect(onlyWrong).toBeInViewport();
 
-  // Tab goes from question to question, and Enter opens one. The page moves to show its choices.
+  // Tab goes from line to line, and Enter opens a question. The page moves to show its choices.
   const lastChoice = page.getByRole("article").last().locator("li").last();
-  await onlyWrong.focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
   await expect(lastChoice).toBeHidden();
+  await onlyWrong.focus();
+  for (const line of [
+    ...["Placeholder Course A", "Module 1", "Topic One", "even numbers"],
+    ...["Placeholder Course B", "Module 1", "Topic Four", "The sun is cold"],
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator("summary:focus")).toContainText(line);
+  }
   await page.keyboard.press("Enter");
   await expect(lastChoice).toBeInViewport({ ratio: 1 });
 });
@@ -724,7 +742,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
   // The score, and every question with its choices in the order shown, and how each was answered.
   const results = async () => {
     const score = await page.getByText(/^Out of 3 total/).innerText();
-    await page.getByText("Review Questions").click();
+    await page.getByText("Review Results").click();
     return [score, ...(await page.getByRole("article").allTextContents())];
   };
   const before = await results();

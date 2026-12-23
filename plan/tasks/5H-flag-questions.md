@@ -12,7 +12,7 @@
 Visitors can flag a question to come back to later: during a quiz in either mode, in the list after it, and in the history. Flags stay in the browser until they're taken off. 5I makes a quiz from them.
 
 ## Read first
-- Completion notes of 3G, 3J, 5A, 5E, 5G and 5AA. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
+- Completion notes of 3G, 3J, 5A, 5E, 5G, 5AA and 5AF. This file was written before the phase 5 tasks were done. Where a name here differs from their notes, use theirs.
 - `frontend/src/features/take_quiz/`, `frontend/src/features/review_results/QuestionList.tsx`, `frontend/src/app/`, `frontend/src/shared/database.ts`
 
 ## Decisions

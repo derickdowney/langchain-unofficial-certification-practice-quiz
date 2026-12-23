@@ -627,7 +627,7 @@ html:has(.quiz-arrows) {
   }
 }
 
-/* What the visitor opens and closes: the practice options, and the panels of the results. */
+/* What the visitor opens and closes: the practice options, and the results with their topics and questions. */
 
 /* A little wider than its text, so that the focus ring doesn't touch it. */
 summary {
@@ -682,8 +682,9 @@ summary .key {
   color: var(--wrong);
 }
 
-/* The panels below them (ResultsPanel), with one line between the two. */
+/* The panel below the scores (ResultsPanel). */
 .results-panel {
+  position: relative; /* For .collapse-all. */
   scroll-margin-top: -1rem; /* It can scroll to the top when it opens, to just below the banner. */
   border-bottom: 1px solid var(--line);
 }
@@ -708,33 +709,12 @@ summary .key {
   font-size: inherit;
 }
 
-/* The scores of the topics, nested as in the course (TopicScores). Not as wide as the page, so that each
-   score stays close to its name. */
-.topic-scores {
-  max-width: 28rem;
-  padding: 0 0 1rem;
-  margin: 0;
-  list-style: none;
+/* In the line of the panel's title, so that the topics start higher up. */
+.collapse-all {
+  position: absolute;
+  top: 0.4375rem;
+  right: 0;
 }
-
-.topic-scores .topic-scores {
-  padding: 0 0 0 1.25rem;
-}
-
-.topic-scores p {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  padding: 0.25rem 0;
-  margin: 0;
-}
-
-/* A long name wraps, and its score doesn't. */
-.topic-scores p > :last-child {
-  flex: none;
-}
-
-/* Every question of a quiz with its correct answer (QuestionList). */
 
 .only-wrong {
   display: flex;
@@ -750,13 +730,43 @@ summary .key {
   margin: 0;
 }
 
+/* The topics, nested as in the course, with their questions (ReviewResults). */
+.topic-results {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.only-wrong + .topic-results {
+  margin-top: 1rem;
+}
+
+.topic-results .topic-results {
+  padding-left: 0.875rem;
+}
+
+.topic-results > li,
 .reviewed-question {
-  min-width: 0;
   border-top: 1px solid var(--line);
 }
 
-.only-wrong + .reviewed-question {
-  margin-top: 1rem;
+.topic-results > li > details > summary {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+/* The score. */
+.topic-results > li > details > summary > span {
+  float: right;
+  margin-left: 1rem;
+  font-weight: normal;
+}
+
+/* A question (ReviewedQuestion). Its first line is lighter than a topic's. */
+.reviewed-question {
+  min-width: 0;
+  margin-left: 0.875rem;
 }
 
 /* A long one can move up to the banner when it opens, so that more of its choices are in view. */
@@ -768,6 +778,11 @@ summary .key {
 .reviewed-question h3 {
   display: inline;
   font-size: inherit;
+  font-weight: normal;
+}
+
+.reviewed-question h3 span {
+  font-weight: bold;
 }
 
 /* Its own class: a rule on .reviewed-question ul would also hit the lists inside prompts. */
@@ -803,11 +818,16 @@ summary .key {
 
 /* Easy to tap, without moving the list down. */
 .clear-history {
+  margin: -0.5rem 0;
+}
+
+/* The small buttons that aren't what the page is for. */
+.clear-history,
+.collapse-all {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
   padding: 0.4375rem 0.75rem;
-  margin: -0.5rem 0;
   font: inherit;
   color: inherit;
   cursor: pointer;

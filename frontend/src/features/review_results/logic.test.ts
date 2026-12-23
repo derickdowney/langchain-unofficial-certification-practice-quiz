@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import {
+  onlyWrong,
   percent,
+  resultsByTopic,
   score,
   scoreBySection,
-  scoreByTopic,
   type AnsweredQuestion,
+  type TopicResult,
 } from "@/features/review_results/logic";
 import type { ExamSection } from "@/shared/question_bank/bank";
 
@@ -46,30 +48,54 @@ test.each([
   expect(percent({ correct, total })).toBe(expected);
 });
 
-test("topics are nested in course order, without those that had no questions", () => {
-  const topics = [
-    ["A"],
-    ["A", "Z"],
-    ["A", "Empty"],
-    ["A", "B"],
-    ["A", "B", "D"],
-    ["A", "B", "C"],
-    ["Empty"],
-  ];
+/** One line for each topic, with an indent for its level: its score, and the numbers of its questions. */
+function linesOf(results: readonly TopicResult[], indent = ""): string[] {
+  return results.flatMap(({ name, correct, total, questions, subtopics }) => [
+    [`${indent}${name} ${correct}/${total}`]
+      .concat(questions.map(({ number }) => `#${number}`))
+      .join(" "),
+    ...linesOf(subtopics, `${indent}  `),
+  ]);
+}
+
+const TOPICS = [
+  ["A"],
+  ["A", "Z"],
+  ["A", "Empty"],
+  ["A", "B"],
+  ["A", "B", "D"],
+  ["A", "B", "C"],
+  ["Empty"],
+  ["E"],
+];
+
+test("topics are nested in course order, with their questions in quiz order, and without the empty ones", () => {
   const quiz = [
     answered(["A", "B", "C"], true),
     answered(["A", "Z"], false),
     answered(["A", "B", "D"], true),
+    answered(["E"], true),
     answered(["A", "B", "C"], false),
   ];
-  const c = { name: "C", correct: 1, total: 2, subtopics: [] };
-  const d = { name: "D", correct: 1, total: 1, subtopics: [] };
-  const b = { name: "B", correct: 2, total: 3, subtopics: [d, c] };
-  const z = { name: "Z", correct: 0, total: 1, subtopics: [] };
-  expect(scoreByTopic(quiz, topics)).toEqual([
-    { name: "A", correct: 2, total: 4, subtopics: [z, b] },
+  expect(linesOf(resultsByTopic(quiz, TOPICS))).toEqual([
+    "A 2/4",
+    "  Z 0/1 #2",
+    "  B 2/3",
+    "    D 1/1 #3",
+    "    C 1/2 #1 #5",
+    "E 1/1 #4",
   ]);
-  expect(scoreByTopic([], topics)).toEqual([]);
+  expect(resultsByTopic([], TOPICS)).toEqual([]);
+});
+
+test("a topic that holds the whole quiz isn't there, unless the questions are right in it", () => {
+  const c = answered(["A", "B", "C"], true);
+  const d = answered(["A", "B", "D"], false);
+  expect(linesOf(resultsByTopic([c, d], TOPICS))).toEqual([
+    "D 0/1 #2",
+    "C 1/1 #1",
+  ]);
+  expect(linesOf(resultsByTopic([c, c], TOPICS))).toEqual(["C 2/2 #1 #2"]);
 });
 
 test("topics with the same name in different courses stay apart", () => {
@@ -78,20 +104,15 @@ test("topics with the same name in different courses stay apart", () => {
     answered(["A", "Module 1"], true),
     answered(["B", "Module 1"], false),
   ];
-  const right = { correct: 1, total: 1 };
-  const wrong = { correct: 0, total: 1 };
-  expect(scoreByTopic(quiz, topics)).toEqual([
-    {
-      name: "A",
-      ...right,
-      subtopics: [{ name: "Module 1", ...right, subtopics: [] }],
-    },
-    {
-      name: "B",
-      ...wrong,
-      subtopics: [{ name: "Module 1", ...wrong, subtopics: [] }],
-    },
+  const results = resultsByTopic(quiz, topics);
+  expect(linesOf(results)).toEqual([
+    "A 1/1",
+    "  Module 1 1/1 #1",
+    "B 0/1",
+    "  Module 1 0/1 #2",
   ]);
+  const [a, b] = results.map(({ subtopics }) => subtopics[0].id);
+  expect(a).not.toBe(b);
 });
 
 test("in the history, topics that have left the course come last", () => {
@@ -101,24 +122,33 @@ test("in the history, topics that have left the course come last", () => {
     answered(["A", "Module 1", "Renamed"], false),
     answered(["A", "Module 1", "Kept"], true),
   ];
-  const right = { correct: 1, total: 1, subtopics: [] };
-  const wrong = { correct: 0, total: 1, subtopics: [] };
-  const module1 = {
-    name: "Module 1",
-    correct: 1,
-    total: 2,
-    subtopics: [
-      { name: "Kept", ...right },
-      { name: "Renamed", ...wrong },
-    ],
-  };
-  const courses = [
-    { name: "A", correct: 1, total: 2, subtopics: [module1] },
-    { name: "Gone", ...right, subtopics: [{ name: "Module 1", ...right }] },
-  ];
-  expect(scoreByTopic(quiz, topics)).toEqual(courses);
+  expect(linesOf(resultsByTopic(quiz, topics))).toEqual([
+    "A 1/2",
+    "  Module 1 1/2",
+    "    Kept 1/1 #3",
+    "    Renamed 0/1 #2",
+    "Gone 1/1",
+    "  Module 1 1/1 #1",
+  ]);
   // While the bank is loading, there is no order to follow.
-  expect(scoreByTopic(quiz, []).map(({ name }) => name)).toEqual(["Gone", "A"]);
+  expect(resultsByTopic(quiz, []).map(({ name }) => name)).toEqual([
+    "Gone",
+    "A",
+  ]);
+});
+
+test("only the wrong answers: without the topics that had none, and with the same scores and numbers", () => {
+  const quiz = [
+    answered(["A", "B", "C"], true),
+    answered(["A", "B", "C"], false),
+    answered(["A", "B", "D"], true),
+    answered(["E"], true),
+  ];
+  expect(linesOf(onlyWrong(resultsByTopic(quiz, TOPICS)))).toEqual([
+    "A 2/3",
+    "  B 2/3",
+    "    C 1/2 #2",
+  ]);
 });
 
 test("sections are in the exam's order, without those that had no questions", () => {

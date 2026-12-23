@@ -86,7 +86,7 @@ async function open(path: string, answer: () => Promise<Response>) {
 }
 
 const topics = () =>
-  screen.getAllByRole("listitem").map((item) => item.firstChild?.textContent);
+  screen.getAllByText(/^(MCP|Old name)/).map((line) => line.textContent);
 
 test("a quiz from the history shows its results as they were, though the questions have changed since", async () => {
   await saveAttempt(attempt("exam"), QUESTIONS);
@@ -107,13 +107,11 @@ test("a quiz from the history shows its results as they were, though the questio
   await user.keyboard("2");
   await vi.waitFor(() =>
     expect(topics()).toEqual([
-      "Course 1 of 2",
       "MCP 0 of 1", // First, as in the bank, although it was asked last.
       "Old name 1 of 1",
     ]),
   );
-  await user.keyboard("23");
-  const [one, two] = screen.getAllByRole("article");
+  const [two, one] = screen.getAllByRole("article");
   expect(one).toHaveTextContent("The question one");
   expect(two).toHaveTextContent("The question two");
   expect(
@@ -139,7 +137,7 @@ test("it opens offline and without the question bank as well, and only an exam h
   expect(screen.getByText(/^Practice quiz: MCP, Course/)).toBeVisible();
   expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
   await user.keyboard("2");
-  expect(topics()).toEqual(["Course 1 of 2", "Old name 1 of 1", "MCP 0 of 1"]);
+  expect(topics()).toEqual(["Old name 1 of 1", "MCP 0 of 1"]);
 
   await user.keyboard("1");
   expect(

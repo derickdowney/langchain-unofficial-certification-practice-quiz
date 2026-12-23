@@ -12,11 +12,21 @@ export interface Score {
   total: number;
 }
 
-export interface TopicScore extends Score {
+export interface QuestionResult extends AnsweredQuestion {
+  /** Its place in the quiz, counted from 1. */
+  number: number;
+  right: boolean;
+}
+
+export interface TopicResult extends Score {
+  /** Its whole path, because names such as "Module 1" appear in several courses. */
+  id: string;
   /** The topic's own name, e.g. "MCP". */
   name: string;
+  /** Only the ones right in this topic, in quiz order. */
+  questions: QuestionResult[];
   /** Their questions count in this topic's score as well. */
-  subtopics: TopicScore[];
+  subtopics: TopicResult[];
 }
 
 export interface SectionScore extends Score {
@@ -37,14 +47,16 @@ export function percent({ correct, total }: Score): number {
 }
 
 /**
- * The score for each course that had a question, with its topics below it, in the order of `topics`. In
- * the history, a question's topic can be missing there, because the course has changed since. It then
- * comes last.
+ * The topics that had a question, nested as in the course and in the order of `topics`, each with its
+ * score and its questions. In the history, a question's topic can be missing there, because the course
+ * has changed since. It then comes last.
+ *
+ * A topic that holds the whole quiz is left out if it has subtopics, because its score is the quiz's.
  */
-export function scoreByTopic(
+export function resultsByTopic(
   answered: readonly AnsweredQuestion[],
   topics: readonly string[][],
-): TopicScore[] {
+): TopicResult[] {
   const all = [...topics];
   for (const { question } of answered) {
     for (let depth = 1; depth <= question.topic.length; depth++) {
@@ -54,24 +66,48 @@ export function scoreByTopic(
       }
     }
   }
-  return scoresBelow([], answered, all);
+  const questions = answered.map((item, index) => ({
+    ...item,
+    number: index + 1,
+    right: isCorrect(item.question.choices, item.selected),
+  }));
+  let results = resultsBelow([], questions, all);
+  while (results.length === 1 && results[0].questions.length === 0) {
+    results = results[0].subtopics;
+  }
+  return results;
 }
 
-/** The score for each topic right below `parent` that had a question. */
-function scoresBelow(
+/** The result for each topic right below `parent` that had a question. */
+function resultsBelow(
   parent: readonly string[],
-  answered: readonly AnsweredQuestion[],
+  questions: readonly QuestionResult[],
   topics: readonly string[][],
-): TopicScore[] {
+): TopicResult[] {
   const depth = parent.length;
   return topics
     .filter((topic) => topic.length === depth + 1 && isWithin(topic, parent))
     .map((topic) => ({
+      id: topic.join("\n"),
       name: topic[depth],
-      ...score(answered.filter((a) => isWithin(a.question.topic, topic))),
-      subtopics: scoresBelow(topic, answered, topics),
+      ...score(questions.filter((q) => isWithin(q.question.topic, topic))),
+      questions: questions.filter((q) => samePath(q.question.topic, topic)),
+      subtopics: resultsBelow(topic, questions, topics),
     }))
     .filter(({ total }) => total > 0);
+}
+
+export function hasWrong({ correct, total }: Score): boolean {
+  return correct < total;
+}
+
+/** Only the questions that were wrong, in their topics. The scores stay as they are. */
+export function onlyWrong(results: readonly TopicResult[]): TopicResult[] {
+  return results.filter(hasWrong).map((topic) => ({
+    ...topic,
+    questions: topic.questions.filter(({ right }) => !right),
+    subtopics: onlyWrong(topic.subtopics),
+  }));
 }
 
 /** The score for each exam section that had a question, in the exam's order. */

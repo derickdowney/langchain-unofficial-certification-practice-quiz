@@ -1,6 +1,5 @@
-import { QuestionList } from "@/features/review_results/QuestionList";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
-import { TopicScores } from "@/features/review_results/TopicScores";
+import { ReviewResults } from "@/features/review_results/ReviewResults";
 import { AttemptPage } from "@/features/view_history/AttemptPage";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 
@@ -24,8 +23,7 @@ export function AttemptRoute() {
               about={about}
               back={{ to: "/history", text: "Back to your history" }}
             />
-            <TopicScores answered={answered} topics={topics} />
-            <QuestionList answered={answered} />
+            <ReviewResults answered={answered} topics={topics} />
           </>
         );
       }}

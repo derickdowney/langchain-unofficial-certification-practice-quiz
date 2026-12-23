@@ -1,0 +1,142 @@
+import { useMemo, useState } from "react";
+import {
+  hasWrong,
+  onlyWrong,
+  resultsByTopic,
+  type AnsweredQuestion,
+  type TopicResult,
+} from "@/features/review_results/logic";
+import { ResultsPanel } from "@/features/review_results/ResultsPanel";
+import { ReviewedQuestion } from "@/features/review_results/ReviewedQuestion";
+import { showOpened } from "@/features/review_results/showOpened";
+import { KeyCap } from "@/shared/ui/KeyCap";
+
+interface ReviewResultsProps {
+  /** In quiz order, each with its choices in the order shown. */
+  answered: readonly AnsweredQuestion[];
+  /** Every topic's path, parents included, in course order. */
+  topics: readonly string[][];
+}
+
+/** The topics, nested as in the course, each with its score and its questions. */
+export function ReviewResults({ answered, topics }: ReviewResultsProps) {
+  const [filtered, setFiltered] = useState(false);
+  // The ids of the closed topics. All are open at first, so that every question is there to skim.
+  const [closed, setClosed] = useState<readonly string[]>([]);
+  const all = useMemo(
+    () => resultsByTopic(answered, topics),
+    [answered, topics],
+  );
+  const shown = filtered ? onlyWrong(all) : all;
+  const collapsed = !showsQuestions(shown, closed);
+
+  function toggle(id: string, details: HTMLDetailsElement) {
+    // The browser also reports what the first render and "Collapse all" have done.
+    if (details.open !== closed.includes(id)) {
+      return;
+    }
+    if (details.open) {
+      setClosed((ids) => ids.filter((other) => other !== id));
+      showOpened(details);
+    } else {
+      setClosed((ids) => [...ids, id]);
+    }
+  }
+
+  return (
+    <ResultsPanel title="Review Results" shortcut="2">
+      {/* Without the questions, this is the score of each topic at a glance. */}
+      <button
+        type="button"
+        className="collapse-all"
+        aria-keyshortcuts="3"
+        onClick={() =>
+          setClosed(collapsed ? [] : [...closed, ...idsWithQuestions(all)])
+        }
+      >
+        <KeyCap name="3" />
+        {collapsed ? "Expand all" : "Collapse all"}
+      </button>
+      {/* A short practice quiz is often all right, and then this would leave nothing to see. */}
+      {all.some(hasWrong) && (
+        <label className="only-wrong">
+          <KeyCap name="4" />
+          <input
+            type="checkbox"
+            aria-keyshortcuts="4"
+            checked={filtered}
+            onChange={(event) => setFiltered(event.target.checked)}
+          />
+          Only show the ones I got wrong
+        </label>
+      )}
+      <TopicList results={shown} closed={closed} onToggle={toggle} />
+    </ResultsPanel>
+  );
+}
+
+interface TopicListProps {
+  results: readonly TopicResult[];
+  closed: readonly string[];
+  /** Called when the visitor has opened or closed a topic, and at other times too. */
+  onToggle: (id: string, details: HTMLDetailsElement) => void;
+}
+
+function TopicList({ results, closed, onToggle }: TopicListProps) {
+  return (
+    <ul className="topic-results">
+      {results.map((topic) => (
+        <li key={topic.id}>
+          <details
+            open={!closed.includes(topic.id)}
+            onToggle={(event) => onToggle(topic.id, event.currentTarget)}
+          >
+            <summary>
+              {topic.name}{" "}
+              <span className={colorOf(topic)}>
+                {topic.correct} of {topic.total}
+              </span>
+            </summary>
+            {topic.questions.map((result) => (
+              <ReviewedQuestion key={result.number} result={result} />
+            ))}
+            {topic.subtopics.length > 0 && (
+              <TopicList
+                results={topic.subtopics}
+                closed={closed}
+                onToggle={onToggle}
+              />
+            )}
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Only where the questions are. Above them, nearly every score would be red. */
+function colorOf(topic: TopicResult): string | undefined {
+  if (topic.questions.length === 0) {
+    return undefined;
+  }
+  return hasWrong(topic) ? "topic-missed" : "topic-all-correct";
+}
+
+/** Whether a question is in an open topic, which isn't in a closed one itself. */
+function showsQuestions(
+  results: readonly TopicResult[],
+  closed: readonly string[],
+): boolean {
+  return results.some(
+    ({ id, questions, subtopics }) =>
+      !closed.includes(id) &&
+      (questions.length > 0 || showsQuestions(subtopics, closed)),
+  );
+}
+
+function idsWithQuestions(results: readonly TopicResult[]): string[] {
+  return results.flatMap(({ id, questions, subtopics }) => [
+    ...(questions.length > 0 ? [id] : []),
+    ...idsWithQuestions(subtopics),
+  ]);
+}

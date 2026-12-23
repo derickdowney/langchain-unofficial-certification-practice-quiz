@@ -2,9 +2,8 @@ import type { RouteObject } from "react-router";
 import { AttemptRoute } from "@/app/AttemptRoute";
 import { HistoryRoute } from "@/app/HistoryRoute";
 import { SetupRoute } from "@/app/SetupRoute";
-import { QuestionList } from "@/features/review_results/QuestionList";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
-import { TopicScores } from "@/features/review_results/TopicScores";
+import { ReviewResults } from "@/features/review_results/ReviewResults";
 import {
   answeredQuestions,
   QUIZ_PATHS,
@@ -12,7 +11,7 @@ import {
 } from "@/features/take_quiz/logic";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
 
-// The score, and two closed panels: the scores of the topics, and every question with its correct answer.
+// The score, and a closed panel with the results of each topic and each question.
 export const results = (quiz: Quiz) => {
   const answered = answeredQuestions(quiz);
   return (
@@ -22,8 +21,7 @@ export const results = (quiz: Quiz) => {
         exam={quiz.mode === "exam"}
         back={{ to: "/", text: "Back to the start" }}
       />
-      <TopicScores answered={answered} topics={quiz.topics} />
-      <QuestionList answered={answered} />
+      <ReviewResults answered={answered} topics={quiz.topics} />
     </>
   );
 };

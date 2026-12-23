@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
-/** What must be in view once a panel is open: three topics, or the first question's heading. In pixels. */
+/** What must be in view once the panel is open: the checkbox and the first topic. In pixels. */
 const FIRST_LINES = 100;
 
 /** The most that the arrows of a practice quiz cover at the end of the window, in pixels. */
@@ -15,7 +15,7 @@ interface ResultsPanelProps {
 }
 
 /**
- * A part of the results for visitors who want more than the score. It's closed at first, and its content
+ * The part of the results for visitors who want more than the score. It's closed at first, and its content
  * is only there while it's open: an exam's hundreds of questions take a moment.
  */
 export function ResultsPanel({ title, shortcut, children }: ResultsPanelProps) {

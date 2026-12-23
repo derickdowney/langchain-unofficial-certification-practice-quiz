@@ -36,8 +36,8 @@ function finished(mode: QuizMode): Quiz {
 }
 
 test.each<[QuizMode, string[]]>([
-  ["exam", ["Score per Section", "Score per Topic", "Review Questions"]],
-  ["practice", ["Score per Topic", "Review Questions"]],
+  ["exam", ["Score per Section", "Review Results"]],
+  ["practice", ["Review Results"]],
 ])("only an exam ends with the score of each section (%s)", (mode, parts) => {
   render(<MemoryRouter>{results(finished(mode))}</MemoryRouter>);
 
@@ -48,35 +48,36 @@ test.each<[QuizMode, string[]]>([
 });
 
 test.each<QuizMode>(["exam", "practice"])(
-  "after both modes (%s), 1 goes back, 2 opens the topics, 3 the review, and 4 is for its checkbox",
+  "after both modes (%s), 1 goes back, 2 opens the results, 3 collapses them, and 4 is for the checkbox",
   async (mode) => {
     const user = userEvent.setup();
     renderHook(useShortcuts); // As App does.
     const page = <main>{results(finished(mode))}</main>;
     render(<MemoryRouter>{page}</MemoryRouter>);
-    const line = (title: string) => screen.getByText(title).closest("summary");
+    const line = screen.getByText("Review Results").closest("summary");
     expect(screen.getByRole("link")).toHaveTextContent(/^1/);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/");
-    expect(line("Score per Topic")).toHaveTextContent(/^2/);
-    expect(line("Review Questions")).toHaveTextContent(/^3/);
+    expect(line).toHaveTextContent(/^2/);
 
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByText("Course")).not.toBeInTheDocument();
     await user.keyboard("2");
-    expect(screen.getByRole("listitem")).toHaveTextContent("Course 0 of 1");
-    await user.keyboard("2");
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.getByText("Course")).toHaveTextContent("Course 0 of 1");
+    const question = screen.getByText(/^Question 1/);
+    expect(question).toBeVisible();
 
-    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.getByRole("button")).toHaveTextContent("3Collapse all");
     await user.keyboard("3");
-    expect(
-      screen.getByRole("heading", { name: "Question 1: Incorrect" }),
-    ).toBeVisible();
+    expect(question).not.toBeVisible();
+    expect(screen.getByRole("button")).toHaveTextContent("3Expand all");
+    await user.keyboard("3");
+    expect(question).toBeVisible();
+
     const checkbox = screen.getByRole("checkbox");
     expect(checkbox.closest("label")).toHaveTextContent(/^4/);
     await user.keyboard("4");
     expect(checkbox).toBeChecked();
 
-    await user.keyboard("3");
-    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    await user.keyboard("2");
+    expect(screen.queryByText("Course")).not.toBeInTheDocument();
   },
 );
