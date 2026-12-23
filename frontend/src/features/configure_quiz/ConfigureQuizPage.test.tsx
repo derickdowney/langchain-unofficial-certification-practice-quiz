@@ -57,8 +57,6 @@ const bank: QuestionBank = {
 // jsdom has no IndexedDB, so these tests always download the bank.
 const bankResponse = (body: QuestionBank = bank) => Response.json(body);
 
-const HINT = "No mouse needed: press a number to choose, and Enter to go on.";
-
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
 function renderPage(alongside?: ReactNode) {
   // retry: false, because the default retries would outlast the test's timeout.
@@ -94,9 +92,9 @@ const topic = (name: RegExp) => screen.getByRole("checkbox", { name });
 const start = () => screen.getByRole("button", { name: "Start quiz" });
 const most = () =>
   screen.getByRole("spinbutton", { name: "How many questions at most?" });
-/** The line that opens and closes the practice options. */
-const optionsLine = () =>
-  screen.getByText("Practice options").closest("summary")!;
+/** The line that opens and closes the practice options. It can go on after its name. */
+const OPTIONS_LINE = /^Practice options/;
+const optionsLine = () => screen.getByText(OPTIONS_LINE);
 const ids = (request: QuizRequest | undefined) =>
   request?.questions.map(({ id }) => id).toSorted();
 
@@ -107,7 +105,6 @@ test("by default, a quiz asks every question, shuffled", async () => {
 
   expect(screen.getByRole("heading", { name: SITE_NAME })).toBeInTheDocument();
   expect(screen.getByText(SITE_STATUS)).toBeInTheDocument();
-  expect(screen.getByText(HINT)).toBeInTheDocument();
   expect(screen.getByText("Continue the quiz")).toBeInTheDocument();
   expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
   expect(await settings()).toBeInTheDocument();
@@ -185,7 +182,7 @@ test("the order and the most questions reach onStart", async () => {
 });
 
 // jsdom also finds what is in a closed panel, so only toBeVisible can tell whether it is open.
-test("the practice options are closed at first, and their line says what is chosen", async () => {
+test("the practice options are closed at first, and their line says what was changed", async () => {
   const user = userEvent.setup();
   stubBank();
   renderPage();
@@ -196,9 +193,7 @@ test("the practice options are closed at first, and their line says what is chos
     screen.getByRole("group", { name: "Topics" }),
   ];
 
-  expect(optionsLine()).toHaveTextContent(
-    /^4Practice options: every topic, shuffled, all questions$/,
-  );
+  expect(optionsLine()).toHaveTextContent(/^4Practice options$/);
   for (const option of options) {
     expect(option).not.toBeVisible();
   }
@@ -313,10 +308,10 @@ test("each setting shows its number, which picks it", async () => {
   stubBank();
   const onStart = renderPage();
   await settings();
-  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
   const exam = screen.getByRole("radio", { name: /^Exam Mode:/ });
-  expect(practice.closest("label")).toHaveTextContent(/^2Practice Mode/);
-  expect(exam.closest("label")).toHaveTextContent(/^3Exam Mode/);
+  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
+  expect(exam.closest("label")).toHaveTextContent(/^2Exam Mode/);
+  expect(practice.closest("label")).toHaveTextContent(/^3Practice Mode/);
   expect(optionsLine()).toHaveTextContent(/^4Practice options/);
 
   await user.keyboard("4");
@@ -324,14 +319,14 @@ test("each setting shows its number, which picks it", async () => {
   await user.keyboard("4");
   expect(most()).not.toBeVisible();
 
-  await user.keyboard("3");
+  await user.keyboard("2");
   expect(exam).toBeChecked();
   await user.keyboard("4"); // An exam has no options.
-  await user.keyboard("2");
+  await user.keyboard("3");
   expect(practice).toBeChecked();
   expect(most()).not.toBeVisible();
 
-  await user.keyboard("3{Enter}");
+  await user.keyboard("2{Enter}");
   expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
 });
 
@@ -414,7 +409,7 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   expect(status()).toHaveTextContent(/^2 questions$/);
   await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
 
-  expect(screen.queryByText("Practice options")).toBeNull();
+  expect(screen.queryByText(OPTIONS_LINE)).toBeNull();
   expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
   expect(screen.queryByRole("spinbutton")).toBeNull();
   expect(screen.queryByRole("group", { name: "Topics" })).toBeNull();

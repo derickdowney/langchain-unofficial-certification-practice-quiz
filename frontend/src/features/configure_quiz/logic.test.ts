@@ -170,23 +170,20 @@ describe("describeSettings", () => {
   const described = (changes: Partial<PracticeSettings>) =>
     describeSettings({ ...DEFAULT_SETTINGS, ...changes });
 
-  test("what a visitor starts with", () => {
-    expect(described({})).toBe("every topic, shuffled, all questions");
+  test("nothing, for what a visitor starts with", () => {
+    expect(described({})).toBe("");
   });
 
   test("one topic by its own name, several by how many", () => {
-    expect(described({ topics: [S1] })).toBe("Sub 1, shuffled, all questions");
-    expect(described({ topics: [S1, T3, ["B"]] })).toBe(
-      "3 topics, shuffled, all questions",
-    );
+    expect(described({ topics: [S1] })).toBe("Sub 1");
+    expect(described({ topics: [S1, T3, ["B"]] })).toBe("3 topics");
   });
 
   test("the order and the most questions", () => {
-    expect(described({ order: "by_topic", length: 20 })).toBe(
-      "every topic, in course order, at most 20 questions",
-    );
-    expect(described({ length: 1 })).toBe(
-      "every topic, shuffled, at most 1 question",
+    expect(described({ order: "by_topic" })).toBe("in course order");
+    expect(described({ length: 1 })).toBe("at most 1 question");
+    expect(described({ topics: [S1], order: "by_topic", length: 20 })).toBe(
+      "Sub 1, in course order, at most 20 questions",
     );
   });
 });

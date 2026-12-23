@@ -3,16 +3,17 @@
 The owner's priorities for the site: "sleek, minimal, easy to comprehend instantly, and fast". They come before any decoration, and nothing may distract from the quiz.
 
 ## The look
-- **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of the start page, and the main button is a solid block in the color of the text.
-- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Review Questions" on the results. Both look and work the same. Opening one moves the page only if the visitor wouldn't see what has opened.
+- **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of a page, and the main button is a solid block in the color of the text.
+- **Few words.** Each choice on the start page is one short line, with only what a visitor needs to make it. The rest is in a panel, or shows later in the quiz.
+- **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, and "Review Questions" on the results. Both work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
-- **Small on a phone.** The site's name takes two lines, so the modes and "Start quiz" are in view right away.
+- **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys
-The owner wants the quiz to be "extremely, obviously, keyboard input driven". So every control of the quiz shows the key that presses it, and a line under the site's name says how they work. Which key does what is in [quiz-modes.md](quiz-modes.md).
+The owner wants the quiz to be "extremely, obviously, keyboard input driven". So every control of the quiz shows the key that presses it. No sentence explains them, because they look like the keys of a keyboard. Which key does what is in [quiz-modes.md](quiz-modes.md).
 - **A key looks the same everywhere:** a small box with a thicker lower edge, like a real key, always before the control's name. Enter is the sign ↵.
 - **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.

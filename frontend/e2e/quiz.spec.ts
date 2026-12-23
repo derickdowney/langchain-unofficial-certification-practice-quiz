@@ -483,11 +483,8 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   await expect(banner).toHaveText(/^Not affiliated with LangChain/);
   const { height } = (await banner.boundingBox())!;
   expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
-  for (const mode of [/^Practice Mode/, /^Exam Mode/]) {
-    await expect(page.getByRole("radio", { name: mode })).toBeInViewport({
-      ratio: 1,
-    });
-  }
+  // The whole start page fits in the window, down to the footer.
+  await expect(page.getByRole("contentinfo")).toBeInViewport(WHOLE);
 });
 
 // In the window of a small phone, where the last row could cover the options. The unit tests have no
@@ -597,7 +594,7 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
   await expect(modes.locator("kbd")).toHaveText(["3", "4"]);
   await pressKeyOf(
     page.getByRole("link", {
-      name: "Continue the practice quiz at question 3 of 10",
+      name: "Continue practice quiz (3 of 10)",
     }),
   );
   await expect(third).toBeVisible();
@@ -622,7 +619,7 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   const links = page.getByRole("link", { name: /^Continue/ });
   const modes = page.getByRole("group", { name: "Mode" });
   const top = async () => (await modes.boundingBox())!.y;
-  await expect(links).toHaveText([/the exam/, /the practice quiz/]);
+  await expect(links).toHaveText([/exam/, /practice quiz/]);
   await expect(modes.locator("kbd")).toHaveText(["5", "6"]);
   const withBoth = await top();
 
@@ -640,7 +637,7 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   await expect(links).toHaveCount(2);
   await deleteExam.click();
   await dialog.getByRole("button", { name: "Yes, delete it" }).click();
-  await expect(links).toHaveText([/the practice quiz/]);
+  await expect(links).toHaveText([/practice quiz/]);
   await expect(modes.locator("kbd")).toHaveText(["3", "4"]);
   const withOne = await top();
   expect(withOne).toBeLessThan(withBoth);
@@ -653,7 +650,14 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   await expect(links).toHaveCount(0);
   expect(await top()).toBeLessThan(withOne);
 
-  await page.reload();
-  await expect(modes.locator("kbd")).toHaveText(["1", "2"]);
-  await expect(links).toHaveCount(0);
+  // They stay deleted. This looks in a second tab, because the first one may still be saving that, and
+  // a reload would stop it. The keys: the two modes, the practice options, and Enter, which is an icon.
+  const secondTab = await page.context().newPage();
+  await expect(async () => {
+    await secondTab.goto("/");
+    await expect(secondTab.locator("form kbd")).toHaveText(
+      ["1", "2", "3", ""],
+      { timeout: 2000 },
+    );
+  }).toPass({ timeout: 10_000 });
 });

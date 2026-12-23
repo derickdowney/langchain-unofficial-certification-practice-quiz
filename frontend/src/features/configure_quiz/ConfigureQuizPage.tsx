@@ -50,10 +50,6 @@ export function ConfigureQuizPage({
     <main>
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
-      <p className="keyboard-hint">
-        No mouse needed: press a number to choose, and Enter{" "}
-        <KeyCap name="Enter" /> to go on.
-      </p>
       {continueQuiz}
       <BankStatus onStart={onStart} firstKey={firstKey} />
     </main>
@@ -112,6 +108,7 @@ function QuizSetup({
   const id = useId();
 
   const exam = mode === "exam";
+  const chosen = describeSettings(settings);
   const matching = matchingQuestions(bank.questions, settings).length;
   const count = exam
     ? bank.questions.length
@@ -178,20 +175,11 @@ function QuizSetup({
 
   return (
     <form className="quiz-setup" onSubmit={submit}>
-      <fieldset>
-        <legend>Mode</legend>
+      <fieldset className="quiz-modes" aria-label="Mode">
         {(
           [
-            [
-              "practice",
-              "Practice Mode",
-              "choose what to work on, and see after each answer whether it was right.",
-            ],
-            [
-              "exam",
-              "Exam Mode",
-              "every question, in four sections: Build, Test, Deploy and Monitor. The answers come at the end.",
-            ],
+            ["exam", "Exam Mode", "answers at the end"],
+            ["practice", "Practice Mode", "answers as you go"],
           ] as const
         ).map(([value, name, description], index) => (
           <label key={value} className="setup-option">
@@ -217,7 +205,12 @@ function QuizSetup({
         >
           <summary aria-keyshortcuts={String(firstKey + 2)}>
             <KeyCap name={String(firstKey + 2)} />
-            <strong>Practice options</strong>: {describeSettings(settings)}
+            Practice options
+            {chosen && (
+              <>
+                : <strong>{chosen}</strong>
+              </>
+            )}
           </summary>
           <fieldset tabIndex={-1}>
             <legend>Order</legend>

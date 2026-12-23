@@ -18,7 +18,7 @@ export function ContinueQuiz({ quiz, firstKey }: ContinueQuizProps) {
   const id = useId();
   const [openKey, deleteKey] = [String(firstKey), String(firstKey + 1)];
   const name = QUIZ_NAMES[quiz.mode];
-  const place = `question ${quiz.position + 1} of ${quiz.questions.length}`;
+  const place = `${quiz.position + 1} of ${quiz.questions.length}`;
 
   function deleteQuiz() {
     dialog.current?.close();
@@ -29,7 +29,7 @@ export function ContinueQuiz({ quiz, firstKey }: ContinueQuizProps) {
     <div className="continue-quiz">
       <Link to={QUIZ_PATHS[quiz.mode]} aria-keyshortcuts={openKey}>
         <KeyCap name={openKey} />
-        Continue the {name} at {place}
+        Continue {name} <span>({place})</span>
       </Link>
       <button
         type="button"
@@ -57,7 +57,7 @@ export function ContinueQuiz({ quiz, firstKey }: ContinueQuizProps) {
           Are you sure you want to delete your progress?
         </h2>
         <p id={`${id}-place`}>
-          The {name} is at {place}.
+          The {name} is at question {place}.
         </p>
         <button
           type="button"

@@ -167,7 +167,7 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
 
   await user.click(
     await screen.findByRole("link", {
-      name: "Continue the practice quiz at question 2 of 3",
+      name: "Continue practice quiz (2 of 3)",
     }),
   );
   expect(screen.getByText("practice earlier")).toBeInTheDocument();
@@ -231,12 +231,12 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   await writeQuiz({ ...earlier, answers: [], position: 0 });
   await renderStartAndRead();
   await screen.findByRole("link", {
-    name: "Continue the exam at question 3 of 3",
+    name: "Continue exam (3 of 3)",
   });
 
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "1Continue the exam at question 3 of 3", // Each starts with its key.
-    "3Continue the practice quiz at question 1 of 3",
+    "1Continue exam (3 of 3)", // Each starts with its key.
+    "3Continue practice quiz (1 of 3)",
   ]);
 
   // A new practice quiz leaves the exam alone, without asking.
@@ -277,10 +277,7 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
   await writeQuiz(exam);
   await writeQuiz(earlier);
   await renderStartAndRead();
-  const both = [
-    "1Continue the exam at question 3 of 3",
-    "3Continue the practice quiz at question 2 of 3",
-  ];
+  const both = ["1Continue exam (3 of 3)", "3Continue practice quiz (2 of 3)"];
   expect(links()).toEqual(both);
 
   await user.click(
@@ -322,7 +319,7 @@ test("the keys delete an unfinished quiz, and the numbers below it move up", asy
   expect(links()).toHaveLength(2);
 
   await user.keyboard("22");
-  expect(links()).toEqual(["1Continue the practice quiz at question 2 of 3"]);
+  expect(links()).toEqual(["1Continue practice quiz (2 of 3)"]);
   await user.keyboard("22");
   expect(links()).toEqual([]);
   expect(await readQuiz("exam")).toBeNull();
