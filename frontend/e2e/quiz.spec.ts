@@ -234,6 +234,14 @@ test("each choice looks picked right, picked wrong, missed or left alone", async
   }
 });
 
+test("the browser tab has an icon", async ({ page }) => {
+  await page.goto("/");
+  const file = await page.locator('link[rel="icon"]').getAttribute("href");
+  const icon = await page.request.get(file!);
+  // A wrong address would get index.html.
+  expect(icon.headers()["content-type"]).toBe("image/png");
+});
+
 // The disclaimer once filled most of a phone's screen. The unit tests have no layout, so only this one
 // sees how much room it takes.
 test("on a small phone, the disclaimer fits, and then leaves room for the page", async ({

@@ -97,6 +97,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5P** Shorten the site's name and the disclaimer without dropping a point, so that the dialog fits in a phone's window, the banner takes one line, and the start page begins higher up (needs 3I, 4A, 5O) (added after 5O)
 - [x] **5Q** In Safari's engine (WebKit), a question sometimes opens with its heading under the banner or above the screen, because the page is still scrolled down from the one before: when the page gets shorter, WebKit drops the scroll that `focus()` asks for. Scroll to the heading explicitly, on the results page too (needs 5M) (added during 5P)
 - [x] **5R** Settle the look: the plain one the site has, plus a one-letter logo next to its name on the start page, and thin lines in place of the box around the practice options. The owner chose it from five mock-ups (needs 5O, 5P) (added after 5P)
+- [x] **5S** Turn the logo into the browser tab's icon, with a letter that stays sharp at 16 px (needs 5R) (added after 5R)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the exam results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)
