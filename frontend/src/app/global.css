@@ -10,21 +10,30 @@ body {
   padding: 1rem;
 }
 
+/* On every page, so it stays small: one line on a phone, across the whole window. */
 .disclaimer-banner {
   position: sticky;
   top: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 1rem;
+  padding-left: 1rem;
+  margin: -1rem -1rem 0;
+  font-size: 0.875rem;
   color: #1a1a1a;
   background: #ffd84d;
+
+  /* Colors the window on both sides of the page as well. */
+  box-shadow: 0 0 0 100vmax #ffd84d;
+  clip-path: inset(0 -100vmax);
 }
 
+.disclaimer-banner strong {
+  padding: 0.5rem 0;
+}
+
+/* As tall as the banner, and up to its edge, so that it's easy to tap. */
 .disclaimer-banner button {
-  padding: 0.25rem 0;
+  padding: 0.5rem 1rem;
   font: inherit;
   color: inherit;
   text-decoration: underline;
@@ -33,11 +42,19 @@ body {
   border: none;
 }
 
+/* Inside the button, because the edge of the window would cut it off. */
+.disclaimer-banner button:focus-visible {
+  outline: 2px solid;
+  outline-offset: -0.25rem;
+}
+
 .disclaimer-dialog {
   box-sizing: border-box;
   width: min(36rem, calc(100vw - 2rem));
   padding: 1.5rem;
-  font-size: 1.25rem;
+
+  /* Smaller on a phone, also on its side, so that all of it fits in the window. */
+  font-size: clamp(1.0625rem, 4.5vmin, 1.25rem);
   color: #1a1a1a;
   background: #fff;
   border: 0.5rem solid #ffd84d;
@@ -49,7 +66,9 @@ body {
 
 .disclaimer-dialog h2 {
   margin-top: 0;
+  font-size: 1.25em;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .disclaimer-dialog button {
@@ -61,6 +80,24 @@ body {
   cursor: pointer;
   background: #1a1a1a;
   border: none;
+}
+
+/* The site's name on the start page (ConfigureQuizPage). */
+
+.site-title {
+  margin: 1.25rem 0 1rem;
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.site-status {
+  width: fit-content;
+  padding: 0 0.5rem;
+  margin: -0.5rem 0 1rem;
+  font-size: 0.875rem;
+  color: #1a1a1a;
+  background: #ffd84d;
 }
 
 /* The keyboard hint on the setup screen (ConfigureQuizPage). */
@@ -151,7 +188,7 @@ body {
 .results h1 {
   /* Taller than the disclaimer banner, even when its text wraps on a phone. The banner sticks to
      the top, and would otherwise cover the heading. */
-  scroll-margin-top: 8rem;
+  scroll-margin-top: 5rem;
 }
 
 /* It only gets the focus so that screen readers announce it. */
@@ -448,7 +485,7 @@ fieldset:disabled .choice {
 /* Neither the banner at the top nor the last row at the bottom covers the focused one. */
 .quiz-setup input,
 .quiz-setup summary {
-  scroll-margin: 8rem 0 6rem;
+  scroll-margin: 5rem 0 6rem;
 }
 
 /* The Practice Mode options, which the visitor opens and closes. */
@@ -456,8 +493,8 @@ fieldset:disabled .choice {
   padding: 0 1rem;
   margin-bottom: 1.5rem;
 
-  /* In a small window it scrolls to the top when it opens, but not under the banner. */
-  scroll-margin-top: 8rem;
+  /* In a small window it scrolls to the top when it opens, to just below the banner. */
+  scroll-margin-top: 4rem;
   border: 1px solid #d0d7de;
   border-radius: 0.25rem;
 }

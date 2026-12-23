@@ -1,6 +1,6 @@
-# An unofficial LangChain certification practice quiz (under construction)
+# Unofficial LangChain certification practice quiz
 
-This website is free to use. It is still under construction, and the questions are not finished yet. All of these questions are based on the content within LangChain Academy, and not on the actual exam. This website has no affiliation with the actual certification exam or LangChain.
+This website is free to use. Its questions are based on LangChain Academy's content, not on the actual exam, and are still under construction. The website has no affiliation with LangChain or the certification exam.
 
 ## What it is
 

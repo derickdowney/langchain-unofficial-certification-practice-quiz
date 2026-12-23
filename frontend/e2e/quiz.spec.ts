@@ -40,6 +40,9 @@ const QUESTIONS: Question[] = [
   },
 ];
 
+/** The window of about the smallest phone in use. */
+const SMALL_PHONE = { width: 320, height: 568 };
+
 /** Every test starts in a clean browser, so the disclaimer always comes first. */
 async function acceptDisclaimer(page: Page) {
   await page.getByRole("button", { name: "I understand" }).click();
@@ -231,12 +234,40 @@ test("each choice looks picked right, picked wrong, missed or left alone", async
   }
 });
 
+// The disclaimer once filled most of a phone's screen. The unit tests have no layout, so only this one
+// sees how much room it takes.
+test("on a small phone, the disclaimer fits, and then leaves room for the page", async ({
+  page,
+}) => {
+  await page.setViewportSize(SMALL_PHONE);
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("10 questions");
+  const dialog = page.getByRole("dialog");
+  for (const part of [
+    dialog.getByRole("heading"),
+    dialog.getByRole("button", { name: "I understand" }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 }); // So the dialog doesn't have to scroll.
+  }
+
+  await acceptDisclaimer(page);
+  const banner = page.getByRole("complementary", { name: "Disclaimer" });
+  await expect(banner).toHaveText(/^Not affiliated with LangChain/);
+  const { height } = (await banner.boundingBox())!;
+  expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
+  for (const mode of [/^Practice Mode/, /^Exam Mode/]) {
+    await expect(page.getByRole("radio", { name: mode })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+});
+
 // In the window of a small phone, where the last row could cover the options. The unit tests have no
 // layout, and no browser that refuses a number by itself.
 test("the practice options stay hidden until a visitor opens them", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
+  await page.setViewportSize(SMALL_PHONE);
   await page.goto("/");
   await acceptDisclaimer(page);
   const line = page.getByText("Practice options");

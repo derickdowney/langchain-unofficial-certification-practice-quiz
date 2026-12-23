@@ -20,7 +20,7 @@ import {
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
 import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
-import { SITE_NAME } from "@/shared/disclaimer";
+import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { QuestionBank } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import {
@@ -43,7 +43,8 @@ export function ConfigureQuizPage({
 }: ConfigureQuizPageProps) {
   return (
     <main>
-      <h1>{SITE_NAME}</h1>
+      <h1 className="site-title">{SITE_NAME}</h1>
+      <p className="site-status">{SITE_STATUS}</p>
       {continueQuiz}
       <BankStatus onStart={onStart} />
     </main>

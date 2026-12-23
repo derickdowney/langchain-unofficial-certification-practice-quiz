@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
+import { DISCLAIMER, SHORT_DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
 
 const STORAGE_KEY = "disclaimer-accepted";
 
@@ -46,9 +46,9 @@ export function Disclaimer() {
   return (
     <>
       <aside className="disclaimer-banner" aria-label="Disclaimer">
-        <strong>{SITE_NAME}</strong>
+        <strong>{SHORT_DISCLAIMER}</strong>
         <button type="button" onClick={open}>
-          Read the disclaimer
+          Details
         </button>
       </aside>
 

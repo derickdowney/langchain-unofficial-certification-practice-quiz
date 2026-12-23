@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
-import { DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
+import { DISCLAIMER, SHORT_DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
 
 beforeEach(() => {
   localStorage.clear();
@@ -29,16 +29,14 @@ test("stays closed on later visits once accepted, but keeps the banner", async (
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
     screen.getByRole("complementary", { name: "Disclaimer" }),
-  ).toHaveTextContent(SITE_NAME);
+  ).toHaveTextContent(SHORT_DISCLAIMER);
 });
 
 test("opens again from the banner", async () => {
   render(<Disclaimer />);
   await accept();
 
-  await userEvent.click(
-    screen.getByRole("button", { name: "Read the disclaimer" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
 
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });

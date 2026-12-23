@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ConfigureQuizPage } from "@/features/configure_quiz/ConfigureQuizPage";
 import type { QuizRequest } from "@/features/configure_quiz/logic";
-import { SITE_NAME } from "@/shared/disclaimer";
+import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
@@ -102,6 +102,7 @@ test("by default, a quiz asks every question, shuffled", async () => {
   const onStart = renderPage();
 
   expect(screen.getByRole("heading", { name: SITE_NAME })).toBeInTheDocument();
+  expect(screen.getByText(SITE_STATUS)).toBeInTheDocument();
   expect(screen.getByText("Continue the quiz")).toBeInTheDocument();
   expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
   expect(await screen.findByText(HINT)).toBeInTheDocument();

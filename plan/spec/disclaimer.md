@@ -3,23 +3,26 @@
 This site is a personal project. LangChain is a registered trademark of LangChain, Inc., and the site's name and address both contain it, so a visitor could easily take the site for an official one. The site therefore says clearly, and often, that it isn't.
 
 ## The wording
-- **Short form,** used as the site's name: **An unofficial LangChain certification practice quiz**
+- **The site's name:** **Unofficial LangChain certification practice quiz**
+- **Short form,** for the banner: **Not affiliated with LangChain**
 - **Full form:**
-  > This website is free to use. All of these questions are based on the content within LangChain Academy, and not on the actual exam. This website has no affiliation with the actual certification exam or LangChain.
+  > This website is free to use. Its questions are based on LangChain Academy's content, not on the actual exam. The website has no affiliation with LangChain or the certification exam.
 
-**Live now: the "under construction" wording** (decided in task 4A, and updated in December 2026, when real questions replaced the placeholders). It replaces both forms everywhere until the owner says the site is done, when task 8L puts the normal ones above back:
-- **Short form:** An unofficial LangChain certification practice quiz (under construction)
-- **Full form:**
-  > This website is free to use. It is still under construction, and the questions are not finished yet. All of these questions are based on the content within LangChain Academy, and not on the actual exam. This website has no affiliation with the actual certification exam or LangChain.
+**Live now: the "under construction" wording** (decided in task 4A). It stays until the owner says the site is done, when task 8L removes it:
+- **A label** below the site's name on the start page: Under construction
+- **Full form,** in place of the one above:
+  > This website is free to use. Its questions are based on LangChain Academy's content, not on the actual exam, and are still under construction. The website has no affiliation with LangChain or the certification exam.
 
-Keep both texts in one place in the frontend, so that every page shows the same words.
+The texts were longer until December 2026, and filled most of a phone's first screen. Task 5P shortened them without dropping a point. Keep them short.
+
+Keep all of them in one place in the frontend, so that every page shows the same words.
 
 ## Where it appears
-- **On landing:** a dialog covers the page the first time someone visits in a browser, whichever page they land on. It shows both forms, and the visitor must choose "I understand" to go on. The browser remembers that, so the dialog doesn't come back on every visit.
-- **On every page:** a banner at the top shows the short form, with a link that opens the full form again. It can't be dismissed.
-- **The browser tab's title and the main heading** use the short form.
-- **Search results and link previews:** the page's description and its Open Graph tags include both forms.
-- **The repository:** a `README.md` at the root starts with both forms. The API's title says "unofficial" too.
+- **On landing:** a dialog covers the page the first time someone visits in a browser, whichever page they land on. It shows the site's name and the full form, and the visitor must choose "I understand" to go on. The browser remembers that, so the dialog doesn't come back on every visit. It fits in a phone's window without scrolling.
+- **On every page:** a banner at the top shows the short form, with a "Details" link that opens the full form again. It can't be dismissed, and it takes one line on a phone.
+- **The browser tab's title and the main heading** are the site's name.
+- **Search results and link previews:** the page's description and its Open Graph tags include the site's name and the full form.
+- **The repository:** a `README.md` at the root starts with the site's name and the full form. The API's title says "unofficial" too.
 - **The WorkOS sign-in page** (from task 6A): the app's name there says "unofficial".
 
 ## Rules that keep it true
