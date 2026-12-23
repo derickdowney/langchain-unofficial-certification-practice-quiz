@@ -10,6 +10,7 @@ from bootstrap.settings import Settings
 from hosts.web import create_app
 from shared.db import make_engine, make_session_factory
 from shared.deps import AppDeps
+from shared.fault_injection import parse_faults
 from shared.telemetry import (
     FlushTelemetry,
     configure_telemetry,
@@ -39,6 +40,10 @@ deps = AppDeps(
     app_version=settings.app_version,
     content_dir=settings.content_dir,
 )
-app = create_app(deps, frontend_dir=settings.frontend_dir)
+app = create_app(
+    deps,
+    frontend_dir=settings.frontend_dir,
+    faults=parse_faults(settings.fault_injection),
+)
 instrument_app(app, tracer_provider)
 server = FlushTelemetry(app, tracer_provider)

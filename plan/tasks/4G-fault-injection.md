@@ -48,4 +48,10 @@ Anything that can't be read stops the app when it starts, with a message that na
 - Without the setting, everything works as before.
 
 ## Completion notes
-_Not started._
+- `create_app` calls `inject_faults(app, faults)` in `shared/fault_injection.py`, which adds the middleware and logs the warning.
+- **A path that no route has also stops the app,** e.g. `/api/question-bnak=error`. The steps didn't ask for this check, but `parse_faults` can't see such a typo, and the drill would then break nothing. Two faults for one path are an error too.
+- **A path must match exactly.** So a fault can't cover a route with an ID in its path, such as the one for a single attempt in 6F.
+- `make dev-backend` logs the warning twice, because `fastapi dev` loads the app in two processes. The production server logs it once.
+- **For 4H:** tried with the production server and the real frontend. A new visitor's browser gets a `500` four times and then, after about 7 seconds, says "The questions couldn't be loaded." So one visitor is enough for the alert's threshold of 3. Someone who has been there before can still start a quiz.
+- **For 4J:** in production, keep `slow` well below 29 seconds. After that, Lambda stops the request before its trace is sent (not tried), so no alert could see it.
+- The tests fail for each of 11 deliberate mistakes, such as a fault that is ignored or a trace without the mark.

@@ -43,3 +43,6 @@ The quiz runs in the browser without calling the API, so the frontend records th
 - `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `by_section` in an exam, whose `app.quiz.topics` is always `all`.
 - `app.quiz.topics` is `all`, or the chosen topics' paths, e.g. `Course A → Module 1; Course B`.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
+
+### Requests that fail on purpose
+During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

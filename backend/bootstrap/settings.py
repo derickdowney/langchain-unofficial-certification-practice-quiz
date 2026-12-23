@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str | None = None
     otel_exporter_otlp_headers: str | None = None
     otel_service_name: str = "langchain-quiz-api"
+    # Breaks API routes on purpose, to practice handling an incident. It's a list such as
+    # "/api/question-bank=slow:5,/api/health=error" (see shared/fault_injection.py).
+    fault_injection: str = ""
 
     @classmethod
     def settings_customise_sources(

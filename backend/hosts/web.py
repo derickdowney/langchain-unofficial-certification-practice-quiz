@@ -1,5 +1,6 @@
 """The web host: creates the FastAPI app and registers each slice, one line each."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,6 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from features.get_health import web as get_health_web
 from features.get_question_bank import web as get_question_bank_web
 from shared.deps import AppDeps
+from shared.fault_injection import Fault, inject_faults
 
 
 class FrontendCacheControl:
@@ -43,8 +45,14 @@ class FrontendCacheControl:
         await self.app(scope, receive, send_with_header)
 
 
-def create_app(deps: AppDeps, frontend_dir: Path | None = None) -> FastAPI:
-    """`frontend_dir` is the built frontend. Without it, the app serves only the API."""
+def create_app(
+    deps: AppDeps, frontend_dir: Path | None = None, faults: Mapping[str, Fault] | None = None
+) -> FastAPI:
+    """`frontend_dir` is the built frontend. Without it, the app serves only the API.
+
+    `faults` breaks routes on purpose, by their path. Without any, requests don't even pass
+    through the code that does it.
+    """
     app = FastAPI(
         title="Unofficial LangChain Certification Practice Quiz", version=deps.app_version
     )
@@ -53,4 +61,6 @@ def create_app(deps: AppDeps, frontend_dir: Path | None = None) -> FastAPI:
     if frontend_dir is not None:
         app.frontend("/", directory=frontend_dir, fallback="index.html")
         app.add_middleware(FrontendCacheControl)
+    if faults:
+        inject_faults(app, faults)
     return app

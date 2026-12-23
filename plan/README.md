@@ -77,7 +77,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **4D** Deploy `main` automatically after CI passes: run migrations on Neon first, then release a new Lambda version, with the commit SHA as the app version. Keep the previous version, so that rolling back is one quick step (needs 1I, 3H, 3I, 4A, 4L)
 - [x] **4E** Import `content/` into production once for the first deploy, then whenever it changes on `main`, without a redeploy. GitHub Actions runs the import straight against Neon (needs 4D, 2D)
 - [ ] **4F** [you] Set up PagerDuty: account, phone app, notification rules, service, escalation policy, on-call schedule, and the connection from Honeycomb's production environment. The Free plan has low-urgency incidents but no change events (checked in December 2026): record that in `spec/on-call.md` (needs 1E)
-- [ ] **4G** Fault-injection setting for game days, off by default (needs 1D, 1F)
+- [x] **4G** Fault-injection setting for game days, off by default (needs 1D, 1F)
 - [ ] **4K** [you] Connect Honeycomb to Claude Code (the Honeycomb MCP server), so agents can check traces themselves. It requires Honeycomb Intelligence, which the owner couldn't turn on during 1E. Optional: if it still isn't available, record why and tick this anyway (needs 1E) (added during 1E)
 - [ ] **4H** First paging alert: a Honeycomb trigger on errors from `GET /api/question-bank` that pages through PagerDuty, with a runbook (needs 3A, 4E, 4F)
 - [ ] **4I** Each deploy and each rollback adds a Honeycomb marker. PagerDuty change events are left out, because its Free plan doesn't include them (needs 4D)
