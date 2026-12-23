@@ -18,7 +18,7 @@ Visitors can look back at every quiz they finished in this browser: a list of at
 | `/history` | "Your history", where it's kept, and one row per attempt, newest first: the date and time as a link, the mode, the chosen topics and tags, and the score, e.g. "80% (8 of 10)". Without attempts: "You haven't finished a quiz yet." |
 | `/history/<id>` | The mode and the date, then the same results as right after the quiz, and "Every Question" for both modes. An unknown ID: "This quiz isn't in your history", with a link to the list |
 
-The setup screen gets a link, "Your history", below its form.
+The setup screen gets a link, "Your history", below its form. Ask the owner first: plan/spec/design.md proposes a line at the top of the page for it instead (5T).
 
 ## Decisions
 - **Say where the history is kept:** "Your finished quizzes are kept in this browser only. Clearing its data deletes them, and Safari also deletes them after about a week without a visit." Safari does that to every site's data.

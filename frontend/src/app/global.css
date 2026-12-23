@@ -1,11 +1,61 @@
+/* Every color, first for the light theme and then for the dark one. The device decides between them,
+   unless the visitor has with the theme button (ThemeButton). */
+:root {
+  color-scheme: light dark;
+
+  /* The page, its text, and solid blocks such as the main button, whose text has the page's color. */
+  --paper: light-dark(#fff, #141414);
+  --text: light-dark(#000, #e8e8e8);
+  --ink: light-dark(#1a1a1a, #e8e8e8);
+  --ink-off: light-dark(#6b6b6b, #9a9a9a);
+
+  /* Hints, the borders of what can be picked, and the thin lines between parts. */
+  --faint: light-dark(#59636e, #a3abb4);
+  --border: light-dark(#767676, #8c8c8c);
+  --line: light-dark(#d0d7de, #3b4147);
+
+  /* The disclaimer, and "Under construction". */
+  --notice: light-dark(#ffd84d, #332a08);
+  --on-notice: light-dark(#1a1a1a, #ffd84d);
+
+  /* How each choice was answered: its text and border, and its background. */
+  --picked: light-dark(#0550ae, #6cb2ff);
+  --picked-tint: light-dark(#eef4fb, #12263c);
+  --right: light-dark(#116329, #5fcb75);
+  --right-tint: light-dark(#e9f7ec, #11291a);
+  --wrong: light-dark(#a0111f, #ff8e87);
+  --wrong-tint: light-dark(#fdeeef, #3a1b1c);
+  --missed: light-dark(#7d4e00, #e9b949);
+  --missed-tint: light-dark(#fff8e5, #2e250c);
+
+  /* Code. Keywords, numbers and comments also use --wrong, --picked and --faint. */
+  --code: light-dark(#f6f8fa, #22262b);
+  --code-string: light-dark(#0a3069, #a5d6ff);
+  --code-title: light-dark(#6639ba, #d2a8ff);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+  color: var(--text);
+  background: var(--paper);
 }
 
+/* At least as tall as the window, so that the footer is at its bottom. */
 #root {
+  display: flex;
+  flex-direction: column;
   max-width: 45rem;
+  min-height: calc(100svh - 2rem);
   margin: 0 auto;
   padding: 1rem;
 }
@@ -14,16 +64,17 @@ body {
 .disclaimer-banner {
   position: sticky;
   top: 0;
+  z-index: 1; /* Otherwise Safari draws the arrows of a number field on top of it. */
   display: flex;
   justify-content: space-between;
   padding-left: 1rem;
   margin: -1rem -1rem 0;
   font-size: 0.875rem;
-  color: #1a1a1a;
-  background: #ffd84d;
+  color: var(--on-notice);
+  background: var(--notice);
 
   /* Colors the window on both sides of the page as well. */
-  box-shadow: 0 0 0 100vmax #ffd84d;
+  box-shadow: 0 0 0 100vmax var(--notice);
   clip-path: inset(0 -100vmax);
 }
 
@@ -55,9 +106,9 @@ body {
 
   /* Smaller on a phone, also on its side, so that all of it fits in the window. */
   font-size: clamp(1.0625rem, 4.5vmin, 1.25rem);
-  color: #1a1a1a;
-  background: #fff;
-  border: 0.5rem solid #ffd84d;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0.5rem solid var(--notice);
 }
 
 .disclaimer-dialog::backdrop {
@@ -76,10 +127,54 @@ body {
   padding: 0.75rem;
   font: inherit;
   font-weight: bold;
-  color: #fff;
+  color: var(--paper);
   cursor: pointer;
-  background: #1a1a1a;
+  background: var(--ink);
   border: none;
+}
+
+/* At the bottom of the window, or of a longer page (SiteFooter). The room left below it is for the
+   focus ring, which the edge of the window would cut off. */
+.site-footer {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin: auto 0 -0.75rem;
+  font-size: 0.875rem;
+  color: var(--faint);
+  border-top: 1px solid var(--line);
+}
+
+/* Keeps the end of a long page away from the footer. */
+main {
+  padding-bottom: 1.75rem;
+}
+
+/* As tall as the footer, so that they're easy to tap. */
+.site-footer a {
+  padding: 0.75rem 0;
+  color: inherit;
+}
+
+/* At the right end. The icon itself ends where the page's text does. */
+.theme-button {
+  padding: 0.625rem;
+  margin: 0 -0.625rem 0 auto;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.theme-button svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* The logo on the start page, with the site's name next to it (ConfigureQuizPage). */
@@ -96,6 +191,7 @@ body {
   width: 3.5rem;
   height: 3.5rem;
   margin-top: 0.125rem;
+  fill: var(--ink);
 }
 
 .site-title {
@@ -114,15 +210,15 @@ body {
   padding: 0 0.5rem;
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
-  color: #1a1a1a;
-  background: #ffd84d;
+  color: var(--on-notice);
+  background: var(--notice);
 }
 
 /* The keyboard hint on the setup screen (ConfigureQuizPage). */
 
 .keyboard-hint {
   font-size: 0.875rem;
-  color: #59636e;
+  color: var(--faint);
 }
 
 /* A finger is the main pointer, so there is most likely no keyboard. */
@@ -145,7 +241,7 @@ body {
 
 .markdown pre,
 .markdown :not(pre) > code {
-  background: #f6f8fa;
+  background: var(--code);
   border-radius: 0.25rem;
 }
 
@@ -159,31 +255,31 @@ body {
   padding: 0.125rem 0.25rem;
 }
 
-/* The classes that highlight.js sets. Each color has a contrast of at least 5.7:1 on #f6f8fa. */
+/* The classes that highlight.js sets. Each color has a contrast of at least 5.7:1 on var(--code). */
 .hljs-keyword,
 .hljs-literal {
-  color: #a0111f;
+  color: var(--wrong);
 }
 
 .hljs-string {
-  color: #0a3069;
+  color: var(--code-string);
 }
 
 .hljs-number,
 .hljs-attr,
 .hljs-built_in,
 .hljs-variable {
-  color: #0550ae;
+  color: var(--picked);
 }
 
 .hljs-title,
 .hljs-section,
 .hljs-meta {
-  color: #6639ba;
+  color: var(--code-title);
 }
 
 .hljs-comment {
-  color: #59636e;
+  color: var(--faint);
 }
 
 /* One question of a quiz (QuestionCard). */
@@ -197,7 +293,7 @@ body {
   margin: 1.25rem 0 -0.75rem;
   font-size: 0.875rem;
   font-weight: bold;
-  color: #59636e;
+  color: var(--faint);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -238,20 +334,20 @@ body {
   text-align: left;
   cursor: pointer;
   background: none;
-  border: 1px solid #767676;
+  border: 1px solid var(--border);
   border-radius: 0.25rem;
 }
 
 .choice:focus-visible,
 .choice:has(:focus-visible) {
-  outline: 3px solid #0550ae;
+  outline: 3px solid var(--picked);
 }
 
 /* Picked, but not graded: before "Submit", and during an exam. */
 .choice.choice-chosen,
 .choice:has(:checked) {
-  background: #eef4fb;
-  border-color: #0550ae;
+  background: var(--picked-tint);
+  border-color: var(--picked);
 }
 
 fieldset:disabled .choice {
@@ -262,19 +358,19 @@ fieldset:disabled .choice {
    correct choice they missed is never green. These rules must come after the blue one above: a
    ticked box still matches it, and the last rule wins. */
 .choice.choice-right {
-  background: #e9f7ec;
-  border-color: #116329;
+  background: var(--right-tint);
+  border-color: var(--right);
 }
 
 .choice.choice-wrong {
-  background: #fdeeef;
-  border-color: #a0111f;
+  background: var(--wrong-tint);
+  border-color: var(--wrong);
 }
 
 /* Dashed, so that it also looks different to someone who can't tell the colors apart. */
 .choice.choice-missed {
-  background: #fff8e5;
-  border: 1px dashed #7d4e00;
+  background: var(--missed-tint);
+  border: 1px dashed var(--missed);
 }
 
 /* The choice's number, which is also its key. As tall as a line of text. */
@@ -288,7 +384,7 @@ fieldset:disabled .choice {
   height: 1.5rem;
   font: inherit;
   font-size: 0.875rem;
-  border: 1px solid #767676;
+  border: 1px solid var(--border);
   border-radius: 0.25rem;
 }
 
@@ -323,7 +419,7 @@ fieldset:disabled .choice {
 }
 
 .choice-missed .choice-mark {
-  color: #7d4e00;
+  color: var(--missed);
 }
 
 .answer-status {
@@ -334,12 +430,12 @@ fieldset:disabled .choice {
 /* What the visitor got right or wrong: a choice they picked, or the question as a whole. */
 .choice-right .choice-mark,
 .answer-right {
-  color: #116329;
+  color: var(--right);
 }
 
 .choice-wrong .choice-mark,
 .answer-wrong {
-  color: #a0111f;
+  color: var(--wrong);
 }
 
 /* The words next to a sign say the same, so its text for screen readers, after the slash, is
@@ -361,15 +457,15 @@ fieldset:disabled .choice {
   padding: 0.75rem 1.5rem;
   font: inherit;
   font-weight: bold;
-  color: #fff;
+  color: var(--paper);
   cursor: pointer;
-  background: #1a1a1a;
+  background: var(--ink);
   border: none;
 }
 
 .primary-button:disabled {
   cursor: not-allowed;
-  background: #6b6b6b;
+  background: var(--ink-off);
 }
 
 /* The results of a quiz (ResultsSummary). */
@@ -395,7 +491,7 @@ fieldset:disabled .choice {
 .results td {
   padding: 0.5rem 0;
   vertical-align: top;
-  border-top: 1px solid #767676;
+  border-top: 1px solid var(--border);
 }
 
 .results th {
@@ -413,20 +509,20 @@ fieldset:disabled .choice {
 
 /* The score says the same in words, for anyone who can't tell the colors apart. */
 .results .topics-all-correct tbody {
-  color: #116329;
+  color: var(--right);
 }
 
 .results .topics-missed tbody {
-  color: #a0111f;
+  color: var(--wrong);
 }
 
 /* The exam sections: one table, so each row has its own color. */
 .results .sections .section-all-correct {
-  color: #116329;
+  color: var(--right);
 }
 
 .results .sections .section-missed {
-  color: #a0111f;
+  color: var(--wrong);
 }
 
 /* Every question of an exam, with its correct answer (QuestionList). */
@@ -453,7 +549,7 @@ fieldset:disabled .choice {
   min-width: 0;
   padding-top: 1rem;
   margin-top: 1.5rem;
-  border-top: 1px solid #767676;
+  border-top: 1px solid var(--border);
 }
 
 .reviewed-question h3 {
@@ -512,7 +608,7 @@ fieldset:disabled .choice {
 
   /* In a small window it scrolls to the top when it opens, to just below the banner. */
   scroll-margin-top: 4rem;
-  border-top: 1px solid #d0d7de;
+  border-top: 1px solid var(--line);
 }
 
 /* A little wider than its text, so that the focus ring doesn't touch it. */
@@ -555,7 +651,7 @@ fieldset:disabled .choice {
 }
 
 .topic-count {
-  color: #59636e;
+  color: var(--faint);
 }
 
 /* The topic list can be several screens long, so starting is always in reach. */
@@ -567,8 +663,8 @@ fieldset:disabled .choice {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 0;
-  background: #fff;
-  border-top: 1px solid #d0d7de;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
 }
 
 .setup-start p {

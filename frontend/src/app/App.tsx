@@ -8,6 +8,7 @@ import {
   useNavigationType,
 } from "react-router";
 import { routes } from "@/app/routes";
+import { SiteFooter } from "@/app/SiteFooter";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
 
 const queryClient = new QueryClient();
@@ -16,9 +17,11 @@ const router = createBrowserRouter([{ element: <Pages />, children: routes }]);
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Outside the router, whose error pages replace everything inside it. */}
+      {/* The banner and the footer are outside the router, whose error pages replace everything
+          inside it. */}
       <Disclaimer />
       <RouterProvider router={router} />
+      <SiteFooter />
     </QueryClientProvider>
   );
 }

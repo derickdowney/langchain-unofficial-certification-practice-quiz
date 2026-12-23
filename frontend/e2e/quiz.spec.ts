@@ -242,6 +242,37 @@ test("the browser tab has an icon", async ({ page }) => {
   expect(icon.headers()["content-type"]).toBe("image/png");
 });
 
+test("the footer's button changes the theme, and the browser remembers it", async ({
+  page,
+}) => {
+  const white = "rgb(255, 255, 255)";
+  const dark = "rgb(20, 20, 20)";
+  const body = page.locator("body");
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 1 });
+
+  // At first the page follows the device.
+  await expect(body).toHaveCSS("background-color", white);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(body).toHaveCSS("background-color", dark);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Theme: system" }).click();
+  await expect(body).toHaveCSS("background-color", dark);
+
+  // The click left the focus alone, so the keyboard still works as before it.
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
+
+  // The page is dark before the app's code runs. Otherwise it would flash white on every visit.
+  await page.route("**/*.js", (route) => route.abort());
+  await page.reload();
+  await expect(page.locator("#root")).toBeEmpty();
+  await expect(body).toHaveCSS("background-color", dark);
+});
+
 // The disclaimer once filled most of a phone's screen. The unit tests have no layout, so only this one
 // sees how much room it takes.
 test("on a small phone, the disclaimer fits, and then leaves room for the page", async ({
@@ -264,7 +295,6 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   const { height } = (await banner.boundingBox())!;
   expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
   await expect(page.locator(".site-logo")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".site-logo")).toHaveJSProperty("naturalWidth", 56); // 0 if it's broken.
   for (const mode of [/^Practice Mode/, /^Exam Mode/]) {
     await expect(page.getByRole("radio", { name: mode })).toBeInViewport({
       ratio: 1,

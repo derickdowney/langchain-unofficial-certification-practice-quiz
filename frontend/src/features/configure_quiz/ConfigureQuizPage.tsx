@@ -19,7 +19,6 @@ import {
   topicTree,
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
-import logo from "@/features/configure_quiz/logo.svg";
 import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { QuestionBank } from "@/shared/question_bank/bank";
@@ -45,8 +44,7 @@ export function ConfigureQuizPage({
   return (
     <main>
       <header className="site-header">
-        {/* Only decoration, so screen readers skip it. plan/spec/design.md says where it's from. */}
-        <img className="site-logo" src={logo} alt="" />
+        <Logo />
         <div>
           <h1 className="site-title">{SITE_NAME}</h1>
           <p className="site-status">{SITE_STATUS}</p>
@@ -55,6 +53,21 @@ export function ConfigureQuizPage({
       {continueQuiz}
       <BankStatus onStart={onStart} />
     </main>
+  );
+}
+
+/**
+ * The letter "u", as a hole in a block. Both take the colors of the theme that way. Only decoration,
+ * so screen readers skip it. plan/spec/design.md says where the letter is from.
+ */
+function Logo() {
+  return (
+    <svg className="site-logo" viewBox="0 0 28 28" aria-hidden="true">
+      <path
+        fillRule="evenodd"
+        d="M2 0h24a2 2 0 0 1 2 2v24a2 2 0 0 1-2 2h-24a2 2 0 0 1-2-2v-24a2 2 0 0 1 2-2zM9 5.5h2v1h1v12h4v-9h-2v-2h2v-1h1v-1h2v1h1v1h2v2h-2v9h2v1h-1v1h-1v1h-1v1h-3v-2h-3v1h-1v1h-3v-2h-3v-2h2v-9h-2v-1h1v-1h1v-1h1v-1z"
+      />
+    </svg>
   );
 }
 
