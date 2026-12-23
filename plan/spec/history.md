@@ -8,10 +8,13 @@ Users never have to sign in.
 | Survives clearing browser data | No | Yes |
 | Available on other devices | No | Yes |
 
+- **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
+- **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
+- Not signed in, the page says that the history is kept in this browser only, and that Safari deletes it after about a week without a visit. Safari does that to every site's data.
 - Each attempt records:
   - when it started and finished
   - the mode, and for Practice Mode the quiz settings (topics, tags, order and length)
-  - every question shown, by its revision, and the answer or answers chosen
+  - every question shown, by its revision, the order of its choices, and the answer or answers chosen
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
 - Flags are stored the same way as history: in the browser, or in the account when signed in. The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)).
@@ -32,8 +35,8 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
   "started_at": "2026-12-16T21:43:42.000Z",
   "finished_at": "2026-12-16T21:50:07.000Z",
   "answers": [
-    { "question_id": "sky-color", "revision_id": 12, "selected": [1], "correct": true },
-    { "question_id": "even-numbers", "revision_id": 15, "selected": [0, 2], "correct": false }
+    { "question_id": "sky-color", "revision_id": 12, "choice_order": [2, 1, 0, 3], "selected": [1], "correct": true },
+    { "question_id": "even-numbers", "revision_id": 15, "choice_order": [0, 3, 2, 1], "selected": [0, 2], "correct": false }
   ]
 }
 ```
@@ -42,6 +45,7 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 - `settings` is `null` in Exam Mode, which has no options. Attempts from before the tag filter (task 5K) have no `tags`.
 - Both times are in UTC.
 - `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.
-- About 22 KB for an exam of 300 questions.
+- `choice_order` holds the ids of all the choices, in the order the quiz showed them. Attempts from before the history page (task 5G) don't have it. Their choices are in the bank's order, which mostly starts with the correct ones.
+- About 25 KB for an exam of 194 questions.
 - Attempts are never thrown away. Later fields are optional, and code that reads attempts allows for ones without them. If an old field must change, the stored attempts are converted in the database's upgrade.
 - The questions aren't in the attempt. The browser keeps each question an attempt asked once, under its revision ID, in a store of its own (`revisions`), with its choices in the bank's order. The history can then show what the visitor saw, even after the question is edited or retired. On the server the revisions are already in the database.

@@ -1,7 +1,57 @@
 /** Finished attempts, and the questions they asked, in the browser's database. */
 import type { Attempt } from "@/shared/attempts/attempt";
 import { withDatabase } from "@/shared/database";
-import type { BankQuestion } from "@/shared/question_bank/bank";
+import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
+
+// What is read here needs no check: every version of the app can read every attempt (attempt.ts).
+
+/** An attempt with its questions, as the visitor saw them. */
+export interface AttemptDetails {
+  attempt: Attempt;
+  /** `questions[i]` belongs to `attempt.answers[i]`. */
+  questions: BankQuestion[];
+}
+
+/** Every attempt, the newest first. Never throws: if IndexedDB doesn't work, there are none. */
+export async function readAttempts(): Promise<Attempt[]> {
+  try {
+    const attempts = await withDatabase((db) => db.getAll("attempts"));
+    return (attempts as Attempt[]).toSorted((a, b) =>
+      b.finished_at.localeCompare(a.finished_at),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Never throws: `null` means that there is no such attempt, or that IndexedDB doesn't work. */
+export async function readAttempt(id: string): Promise<AttemptDetails | null> {
+  try {
+    return await withDatabase(async (db) => {
+      const tx = db.transaction(["attempts", "revisions"]);
+      const attempt = await tx.objectStore("attempts").get(id);
+      if (attempt === undefined) {
+        return null;
+      }
+      const { answers } = attempt as Attempt;
+      const revisions = tx.objectStore("revisions");
+      const questions = await Promise.all(
+        answers.map(async ({ revision_id, choice_order = [] }) => {
+          const question = (await revisions.get(revision_id)) as BankQuestion;
+          const place = (choice: BankChoice) => choice_order.indexOf(choice.id);
+          return {
+            ...question,
+            // toSorted is stable, so without an order they stay in the bank's.
+            choices: question.choices.toSorted((a, b) => place(a) - place(b)),
+          };
+        }),
+      );
+      return { attempt: attempt as Attempt, questions };
+    });
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Saves the attempt, and each of its questions under its revision ID. Many attempts share the same

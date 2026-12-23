@@ -33,10 +33,12 @@ function answered(
   };
 }
 
+const START = { to: "/", text: "Back to the start" };
+
 function renderResults(quiz: AnsweredQuestion[], exam: boolean) {
   render(
     <MemoryRouter>
-      <ResultsSummary answered={quiz} exam={exam} />
+      <ResultsSummary answered={quiz} exam={exam} back={START} />
     </MemoryRouter>,
   );
 }
@@ -62,7 +64,7 @@ test("shows the overall score, takes the focus and scrolls into view", () => {
 test("1 goes back to the start, and one Enter too many stays on the results", async () => {
   const user = userEvent.setup();
   renderHook(useShortcuts); // As App does.
-  const results = <ResultsSummary answered={[]} exam={false} />;
+  const results = <ResultsSummary answered={[]} exam={false} back={START} />;
   render(
     <MemoryRouter initialEntries={["/quiz"]}>
       <Routes>

@@ -3,7 +3,11 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Attempt } from "@/shared/attempts/attempt";
-import { saveAttempt } from "@/shared/attempts/store";
+import {
+  readAttempt,
+  readAttempts,
+  saveAttempt,
+} from "@/shared/attempts/store";
 import { withDatabase } from "@/shared/database";
 import type { BankQuestion } from "@/shared/question_bank/bank";
 
@@ -79,6 +83,36 @@ test("attempts with the same questions store each question once, in the bank's o
   });
 });
 
+test("the attempts come back with the newest first", async () => {
+  const ended = (id: string, finished_at: string) =>
+    saveAttempt({ ...attempt(id), finished_at }, QUESTIONS);
+  await ended("a", "2026-12-16T21:50:00.000Z");
+  await ended("b", "2027-01-02T08:00:00.000Z");
+  await ended("c", "2026-12-16T21:49:59.999Z");
+
+  expect((await readAttempts()).map(({ id }) => id)).toEqual(["b", "a", "c"]);
+});
+
+test("an attempt comes back with its questions, their choices in the order the quiz showed them", async () => {
+  const [one, two] = attempt("a").answers;
+  const saved = {
+    ...attempt("a"),
+    answers: [{ ...two, choice_order: [1, 0] }, one], // `one` is from before there was an order.
+  };
+  await saveAttempt(attempt("other"), QUESTIONS);
+  await saveAttempt(saved, QUESTIONS.toReversed());
+
+  const details = await readAttempt("a");
+  expect(details?.attempt).toEqual(saved);
+  expect(
+    details?.questions.map(({ id, choices }) => [id, choices.map((c) => c.id)]),
+  ).toEqual([
+    ["two", [1, 0]],
+    ["one", [0, 1]],
+  ]);
+  expect(await readAttempt("unknown")).toBeNull();
+});
+
 test("a blocked IndexedDB throws nothing", async () => {
   vi.stubGlobal("indexedDB", {
     open: () => {
@@ -87,4 +121,6 @@ test("a blocked IndexedDB throws nothing", async () => {
   });
 
   await expect(saveAttempt(attempt("a"), QUESTIONS)).resolves.toBeUndefined();
+  expect(await readAttempts()).toEqual([]);
+  expect(await readAttempt("a")).toBeNull();
 });

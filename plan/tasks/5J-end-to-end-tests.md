@@ -35,7 +35,7 @@ A and B stand for "Placeholder Course A" and "Placeholder Course B", and the tag
    - Choose Exam Mode ("10 questions"), and answer all questions as in `QUESTIONS`. `answer` works in both modes. Reload the page at question 6, which must come back.
    - No question says "Correct" or "Incorrect", and the sections come in the order Build, Test, Deploy, Monitor.
    - The results: 80%; Build 3 of 3 (100%), Test 1 of 2 (50%), Deploy 2 of 3 (66%), Monitor 2 of 2 (100%); 10 questions once "Review Questions" is open (5Y), and 2 with "Only show the ones I got wrong".
-   - "Back to the start", then "Your history": one row with "Exam Mode" and "80% (8 of 10)". Its details show the same score and 10 questions.
+   - "Back to the start", then "Your history": one row with "Exam", "80%" and "8 of 10". Its details show the same score and 10 questions. For a short practice quiz, `quiz.spec.ts` already compares the history with the results (5G).
 3. `e2e/practice.spec.ts`, two tests. Both first open "Practice options", because that panel is closed when the page opens (5O):
    - **Filters:** "Topic Two (4)" ticks its subtopics and gives 4 questions. With the tag `placeholder-numbers` it gives 1, "What does this print?". "Topic Four" with the tag `placeholder-code` gives "No question matches" and a disabled button.
    - **Flags and retry:** on "Topic One", flag the question that gets the right answer, and answer the other one wrong. Then "Only the ones I flagged (1)" starts a quiz of the first, and "Only the ones I got wrong last time (1)" a quiz of the second.

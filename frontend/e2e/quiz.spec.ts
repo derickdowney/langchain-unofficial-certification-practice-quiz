@@ -684,6 +684,48 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
   await expect(third).toBeVisible();
 });
 
+test("a finished quiz is in the history, with the same results, even with the API down", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await pressKeyOf(page.locator("summary"));
+  const history = page.getByRole("link", { name: "Your history" });
+  await expect(history).toBeHidden();
+  await page.getByRole("spinbutton").fill("3");
+  await page.keyboard.press("Enter");
+  for (const number of [1, 2, 3]) {
+    await expect(
+      page.getByRole("heading", { name: `Question ${number} of 3` }),
+    ).toBeVisible();
+    await answer(page, await questionOnScreen(page));
+    await page.getByRole("button", { name: /^(Next|See)/ }).click();
+  }
+
+  // The score, and every question with its choices in the order shown, and how each was answered.
+  const results = async () => {
+    const score = await page.getByText(/^Out of 3 total/).innerText();
+    await page.getByText("Review Questions").click();
+    return [score, ...(await page.getByRole("article").allInnerTexts())];
+  };
+  const before = await results();
+  expect(before).toHaveLength(4);
+
+  await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
+  await pressKeyOf(history);
+  await page.route("**/api/**", (route) => route.abort());
+  await page.reload();
+  await pressKeyOf(page.getByRole("link", { name: /^Practice quiz/ }));
+  await expect(
+    page.getByRole("heading", { name: "Your results" }),
+  ).toBeVisible();
+  await page.reload();
+  expect(await results()).toEqual(before);
+
+  await pressKeyOf(page.getByRole("link", { name: "Back to your history" }));
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+});
+
 test("a visitor deletes both unfinished quizzes, and the page moves up", async ({
   page,
 }) => {

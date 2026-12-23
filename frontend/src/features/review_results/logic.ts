@@ -37,13 +37,31 @@ export function percent({ correct, total }: Score): number {
 }
 
 /**
- * The score for each topic right below `parent` that had a question, in the order of `topics`, with its
- * subtopics. Without a `parent`, these are the courses.
+ * The score for each course that had a question, with its topics below it, in the order of `topics`. In
+ * the history, a question's topic can be missing there, because the course has changed since. It then
+ * comes last.
  */
 export function scoreByTopic(
   answered: readonly AnsweredQuestion[],
   topics: readonly string[][],
-  parent: readonly string[] = [],
+): TopicScore[] {
+  const all = [...topics];
+  for (const { question } of answered) {
+    for (let depth = 1; depth <= question.topic.length; depth++) {
+      const topic = question.topic.slice(0, depth);
+      if (!all.some((other) => samePath(other, topic))) {
+        all.push(topic);
+      }
+    }
+  }
+  return scoresBelow([], answered, all);
+}
+
+/** The score for each topic right below `parent` that had a question. */
+function scoresBelow(
+  parent: readonly string[],
+  answered: readonly AnsweredQuestion[],
+  topics: readonly string[][],
 ): TopicScore[] {
   const depth = parent.length;
   return topics
@@ -51,7 +69,7 @@ export function scoreByTopic(
     .map((topic) => ({
       name: topic[depth],
       ...score(answered.filter((a) => isWithin(a.question.topic, topic))),
-      subtopics: scoreByTopic(answered, topics, topic),
+      subtopics: scoresBelow(topic, answered, topics),
     }))
     .filter(({ total }) => total > 0);
 }
@@ -66,10 +84,14 @@ export function scoreBySection(
   })).filter(({ total }) => total > 0);
 }
 
-/**
- * Whether `path` is `topic` or lies below it. Compares name by name from the top, because names such as
- * "Module 1" appear in several courses.
- */
+// Paths are compared name by name from the top, because names such as "Module 1" appear in several
+// courses.
+
+/** Whether `path` is `topic` or lies below it. */
 function isWithin(path: readonly string[], topic: readonly string[]): boolean {
   return topic.every((name, i) => name === path[i]);
+}
+
+function samePath(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && isWithin(a, b);
 }

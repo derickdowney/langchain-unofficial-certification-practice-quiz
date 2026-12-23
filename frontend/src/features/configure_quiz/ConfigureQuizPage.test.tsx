@@ -1,14 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen, within } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, expect, test, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ConfigureQuizPage } from "@/features/configure_quiz/ConfigureQuizPage";
 import type { QuizRequest } from "@/features/configure_quiz/logic";
+import type { Attempt } from "@/shared/attempts/attempt";
+import { readAttempts } from "@/shared/attempts/store";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
+
+vi.mock(import("@/shared/attempts/store"), () => ({ readAttempts: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(readAttempts).mockReset().mockResolvedValue([]);
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -65,13 +80,21 @@ function renderPage(alongside?: ReactNode) {
   });
   const onStart = vi.fn<(request: QuizRequest) => void>();
   renderHook(useShortcuts); // As App does.
+  const page = (
+    <ConfigureQuizPage
+      onStart={onStart}
+      continueQuiz={<p>Continue the quiz</p>}
+      firstKey={2}
+    />
+  );
   render(
     <QueryClientProvider client={client}>
-      <ConfigureQuizPage
-        onStart={onStart}
-        continueQuiz={<p>Continue the quiz</p>}
-        firstKey={2}
-      />
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={page} />
+          <Route path="/history" element={<main>The history</main>} />
+        </Routes>
+      </MemoryRouter>
       {alongside}
     </QueryClientProvider>,
   );
@@ -498,4 +521,30 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   expect(topic(/^Topic One/)).toBeChecked();
   expect(topic(/^Topic One/)).toBeVisible();
   expect(status()).toHaveTextContent(/^2 questions$/);
+});
+
+test("the last number leads to the history, once there is a finished quiz", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([{} as Attempt]);
+  renderPage();
+  await settings();
+  const history = await screen.findByRole("link", { name: "Your history" });
+  expect(history).toHaveTextContent(/^5/);
+
+  await user.keyboard("2"); // An exam has no options, so their number is free.
+  expect(history).toHaveTextContent(/^4/);
+  await user.keyboard("4");
+  expect(screen.getByText("The history")).toBeInTheDocument();
+});
+
+test("before the first finished quiz, there is no link to the history", async () => {
+  stubBank();
+  renderPage();
+  await settings();
+  await act(async () => {
+    await vi.mocked(readAttempts).mock.results[0].value;
+  });
+
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });

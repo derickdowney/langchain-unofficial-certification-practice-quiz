@@ -9,6 +9,7 @@ import {
   type ToggleEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { Link } from "react-router";
 import {
   describeSettings,
   examQuestions,
@@ -20,6 +21,7 @@ import {
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
 import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
+import { useAttempts } from "@/shared/attempts/useAttempts";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { QuestionBank } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
@@ -107,10 +109,12 @@ function QuizSetup({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
+  const attempts = useAttempts();
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
   const exam = mode === "exam";
+  const historyKey = String(firstKey + (exam ? 2 : 3)); // An exam has no options, whose key is free.
   const chosen = describeSettings(settings);
   const matching = matchingQuestions(bank.questions, settings).length;
   const count = exam
@@ -301,6 +305,15 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
+      {/* Before the first finished quiz, there would be nothing to see. */}
+      {attempts !== undefined && attempts.length > 0 && (
+        <p className="history-link">
+          <Link to="/history" aria-keyshortcuts={historyKey}>
+            <KeyCap name={historyKey} />
+            Your history
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

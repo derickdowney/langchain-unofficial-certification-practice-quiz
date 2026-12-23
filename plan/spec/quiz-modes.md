@@ -47,7 +47,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - **On a phone, nobody has to scroll to go on.** "Submit", "Next question" and "See results" are always on the screen, at the same place at the bottom right. "Correct" or "Incorrect" is next to them.
 - **After an answer, the choices that it marked come into view,** if they were off the screen. The correct ones that the user missed matter most.
 - **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only three kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes and "Practice options", in a question its choices, and on the results the way back, "Score per Topic", "Review Questions" and its checkbox. In multiple select they tick or untick.
+  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Practice options" and "Your history", in a question its choices, on the results the way back, "Score per Topic", "Review Questions" and its checkbox, and in the history the way back and the newest eight quizzes. In multiple select they tick or untick.
   - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question.
   - *← and → look back* in Practice Mode, and forward again.
 - **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz, Enter and Esc keep it, and only 2 deletes it.

@@ -139,7 +139,7 @@ test("the quiz is finished after the last question", () => {
 test("an attempt has every answer in quiz order, graded, with its revision", () => {
   let quiz = startQuiz("quiz-1", STARTED_AT, {
     ...request,
-    // Shuffled choices: the grading goes by the ids, not by the places.
+    // Shuffled choices: the grading goes by the ids, not by the places, which are saved too.
     questions: request.questions.map((question, i) => ({
       ...question,
       revision_id: 10 + i,
@@ -158,9 +158,27 @@ test("an attempt has every answer in quiz order, graded, with its revision", () 
     started_at: STARTED_AT,
     finished_at: "2026-12-16T21:50:00.000Z",
     answers: [
-      { question_id: "three", revision_id: 10, selected: [0], correct: true },
-      { question_id: "two", revision_id: 11, selected: [0], correct: true },
-      { question_id: "one", revision_id: 12, selected: [0, 1], correct: false },
+      {
+        question_id: "three",
+        revision_id: 10,
+        choice_order: [3, 2, 1, 0],
+        selected: [0],
+        correct: true,
+      },
+      {
+        question_id: "two",
+        revision_id: 11,
+        choice_order: [1, 0],
+        selected: [0],
+        correct: true,
+      },
+      {
+        question_id: "one",
+        revision_id: 12,
+        choice_order: [3, 2, 1, 0],
+        selected: [0, 1],
+        correct: false,
+      },
     ],
   });
 });

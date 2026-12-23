@@ -341,7 +341,8 @@ a .key {
 
 /* It only gets the focus so that screen readers announce it. */
 .question-card h1:focus,
-.results h1:focus {
+.results h1:focus,
+.history h1:focus {
   outline: none;
 }
 
@@ -774,6 +775,78 @@ summary .key {
   padding-left: 0;
 }
 
+/* The history (HistoryPage). Each row is one link, so that it's easy to tap: the quiz and its score, and
+   below them when it was and how many answers were right. */
+
+.attempt-list {
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.attempt-list li {
+  border-top: 1px solid var(--line);
+}
+
+/* A little wider than its text, so that the focus ring doesn't touch it. */
+.attempt-list a {
+  display: grid;
+  grid-template: "key title score" "key when count" / 2rem 1fr auto;
+  padding: 0.75rem 0.5rem;
+  margin: 0 -0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.attempt-list .key {
+  grid-area: key;
+}
+
+.attempt-title {
+  grid-area: title;
+  color: LinkText;
+  text-decoration: underline;
+}
+
+.attempt-score {
+  grid-area: score;
+}
+
+.attempt-list time {
+  grid-area: when;
+}
+
+.attempt-count {
+  grid-area: count;
+}
+
+/* On the right, and in one piece if there's little room: the title and the time wrap. */
+.attempt-score,
+.attempt-count {
+  padding-left: 1rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.attempt-list time,
+.attempt-count,
+.attempt-about,
+.history-note {
+  color: var(--faint);
+}
+
+.history-note {
+  font-size: 0.875rem;
+}
+
+/* No keys on a touch screen, so no room for them either. */
+@media (pointer: coarse) {
+  .attempt-list a {
+    grid-template-columns: 0 1fr auto;
+  }
+}
+
 /* The setup screen (ConfigureQuizPage). */
 
 /* A link to an unfinished quiz, and the button that deletes it (ContinueQuiz). */
@@ -969,6 +1042,10 @@ html:has(.setup-start) {
 .setup-start p {
   margin: 0;
   font-weight: bold;
+}
+
+.history-link {
+  margin: 0.75rem 0 0;
 }
 
 .setup-start button {

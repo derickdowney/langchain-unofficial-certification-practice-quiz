@@ -114,6 +114,7 @@ export function toAttempt(quiz: Quiz, finishedAt: string): Attempt {
     answers: answeredQuestions(quiz).map(({ question, selected }) => ({
       question_id: question.id,
       revision_id: question.revision_id,
+      choice_order: question.choices.map(({ id }) => id),
       selected,
       correct: isCorrect(question.choices, selected),
     })),

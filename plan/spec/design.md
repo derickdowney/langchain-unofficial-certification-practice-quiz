@@ -9,7 +9,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
-- **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone.
+- **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone. Only with two unfinished quizzes does the footer come after its end.
 - **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
@@ -34,7 +34,12 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - "LangChain Academy" is in words. The site never uses LangChain's logo (see [disclaimer.md](disclaimer.md)).
 - The links open a new tab, so that a quiz stays where it is.
 
-**Proposed, not built:** the visitor's own things get a line at the top of the page, in plain words: their history (5G), sign-in (6D) and later the study coach. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.
+## The history
+- **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.
+- **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself.
+- **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
+
+**Proposed, not built:** sign-in (6D) and later the study coach get a line at the top of the page, in plain words. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.
 
 ## The browser tab's icon
 The Enter key, ↵, as it looks on "Start quiz": the site is about the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.

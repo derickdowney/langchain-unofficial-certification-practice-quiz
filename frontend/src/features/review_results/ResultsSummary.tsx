@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   percent,
@@ -13,10 +13,19 @@ interface ResultsSummaryProps {
   answered: readonly AnsweredQuestion[];
   /** After an exam: also show the score of each exam section. */
   exam: boolean;
+  /** Which quiz it was. Only for one from the history: right after a quiz, the visitor knows. */
+  about?: ReactNode;
+  /** Where the way back leads. */
+  back: { to: string; text: string };
 }
 
-/** The score, and the way back to the start. */
-export function ResultsSummary({ answered, exam }: ResultsSummaryProps) {
+/** The score, and the way back. */
+export function ResultsSummary({
+  answered,
+  exam,
+  about,
+  back,
+}: ResultsSummaryProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const overall = score(answered);
 
@@ -32,6 +41,7 @@ export function ResultsSummary({ answered, exam }: ResultsSummaryProps) {
       <h1 ref={headingRef} tabIndex={-1}>
         Your results
       </h1>
+      {about}
       <p>Your score: {percent(overall)}%</p>
       <p>
         Out of {overall.total} total questions, you got {overall.correct}{" "}
@@ -39,9 +49,9 @@ export function ResultsSummary({ answered, exam }: ResultsSummaryProps) {
       </p>
       {exam && <SectionTable scores={scoreBySection(answered)} />}
       {/* Not Enter: pressed once too often after the last question, it would skip the results. */}
-      <Link to="/" aria-keyshortcuts="1">
+      <Link to={back.to} aria-keyshortcuts="1">
         <KeyCap name="1" />
-        Back to the start
+        {back.text}
       </Link>
     </div>
   );

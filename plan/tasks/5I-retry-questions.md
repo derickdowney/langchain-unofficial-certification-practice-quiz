@@ -28,7 +28,7 @@ Practice Mode can ask only the questions the visitor flagged, or only the ones t
    - The flagged IDs come in through a new prop, `flagged`. `SetupRoute.tsx` gets them from `useFlags()`, because flags are another slice.
    - The missed ones come from `useAttempts()` in `shared/attempts/`.
 4. In `take_quiz`, add `quiz.only` to `quizAttributes` ("flagged", "missed" or "all"). An unfinished quiz from before this task has no `only`, and must still go on, so `QUIZ_FORMAT` stays as it is (5K). Add `app.quiz.only` to the table in plan/spec/observability.md.
-5. In the history (5G), show the choice with the topics and tags: "flagged questions" or "questions to retry". Attempts saved before this task have no `only`, and must still open.
+5. In the history (5G), show the choice with the topics and tags: "flagged questions" or "questions to retry". `chosen` in `describeAttempt` has these texts. Attempts saved before this task have no `only`, and must still open.
 6. Tests: a question missed and then answered right, missed again later, two attempts in both orders, a retired question, the filter together with a topic, and the disabled option at 0.
 
 ## Out of scope
@@ -38,7 +38,7 @@ Practice Mode can ask only the questions the visitor flagged, or only the ones t
 ## Done when
 - `make check` and `make e2e` pass.
 - In a browser, with the placeholder bank: a first visit shows no "Questions" part. After an exam with 3 wrong answers it offers 3. A retry with 2 of them right leaves 1.
-- The history shows that retry as a Practice Mode quiz of "questions to retry".
+- The history shows that retry as "questions to retry".
 - The owner has tried it. Stop the servers you started.
 
 ## Completion notes

@@ -56,6 +56,7 @@ test.each<QuizMode>(["exam", "practice"])(
     render(<MemoryRouter>{page}</MemoryRouter>);
     const line = (title: string) => screen.getByText(title).closest("summary");
     expect(screen.getByRole("link")).toHaveTextContent(/^1/);
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/");
     expect(line("Score per Topic")).toHaveTextContent(/^2/);
     expect(line("Review Questions")).toHaveTextContent(/^3/);
 

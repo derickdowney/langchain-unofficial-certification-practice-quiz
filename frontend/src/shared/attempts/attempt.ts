@@ -23,6 +23,11 @@ export interface AttemptAnswer {
   question_id: string;
   /** The exact version of the question that the visitor saw. */
   revision_id: number;
+  /**
+   * The ids of all the choices, in the order the quiz showed them. Attempts from before there was a
+   * history page don't have it.
+   */
+  choice_order?: number[];
   /** The ids of the chosen choices. */
   selected: number[];
   /** The browser's own grading. The server grades again and ignores this. */
