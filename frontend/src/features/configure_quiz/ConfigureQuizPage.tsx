@@ -1,6 +1,4 @@
 import {
-  useEffect,
-  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -28,18 +26,25 @@ import {
   type PracticeSettings,
   type QuizMode,
 } from "@/shared/quiz_settings";
+import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ConfigureQuizPageProps {
   /** Starts the quiz and opens it. Quizzes are another slice, so the host passes it in. */
   onStart: (request: QuizRequest) => void;
-  /** Shown above the settings: a way back to an unfinished quiz, if there is one. */
+  /** Shown above the settings: a way back to each unfinished quiz. */
   continueQuiz: ReactNode;
+  /**
+   * The settings' first number key. `continueQuiz` has the ones before it. The settings wait while
+   * it's undefined, or their numbers would change as soon as the visitor sees them.
+   */
+  firstKey: number | undefined;
 }
 
 /** The start page: the mode, and in Practice Mode what to practice, in which order and how many. */
 export function ConfigureQuizPage({
   onStart,
   continueQuiz,
+  firstKey,
 }: ConfigureQuizPageProps) {
   return (
     <main>
@@ -50,8 +55,12 @@ export function ConfigureQuizPage({
           <p className="site-status">{SITE_STATUS}</p>
         </div>
       </header>
+      <p className="keyboard-hint">
+        No mouse needed: press a number to choose, and Enter{" "}
+        <KeyCap name="Enter" /> to go on.
+      </p>
       {continueQuiz}
-      <BankStatus onStart={onStart} />
+      <BankStatus onStart={onStart} firstKey={firstKey} />
     </main>
   );
 }
@@ -71,33 +80,46 @@ function Logo() {
   );
 }
 
-function BankStatus({ onStart }: Pick<ConfigureQuizPageProps, "onStart">) {
+function BankStatus({
+  onStart,
+  firstKey,
+}: Pick<ConfigureQuizPageProps, "onStart" | "firstKey">) {
   const state = useQuestionBank();
-  switch (state.status) {
-    case "loading":
-      return <p>Loading the questions…</p>;
-    case "error":
-      return (
-        <>
-          <p>The questions couldn't be loaded.</p>
-          <button type="button" onClick={state.retry}>
-            Try again
-          </button>
-        </>
-      );
-    case "ready":
-      return state.bank.questions.length === 0 ? (
-        <p>There are no questions yet.</p>
-      ) : (
-        <QuizSetup bank={state.bank} onStart={onStart} />
-      );
+  if (state.status === "loading" || firstKey === undefined) {
+    return <p>Loading the questions…</p>;
   }
+  if (state.status === "error") {
+    return (
+      <>
+        <p>The questions couldn't be loaded.</p>
+        <button
+          type="button"
+          className="primary-button"
+          aria-keyshortcuts="Enter"
+          onClick={state.retry}
+        >
+          <KeyCap name="Enter" />
+          Try again
+        </button>
+      </>
+    );
+  }
+  return state.bank.questions.length === 0 ? (
+    <p>There are no questions yet.</p>
+  ) : (
+    <QuizSetup bank={state.bank} onStart={onStart} firstKey={firstKey} />
+  );
 }
 
 function QuizSetup({
   bank,
   onStart,
-}: Pick<ConfigureQuizPageProps, "onStart"> & { bank: QuestionBank }) {
+  firstKey,
+}: {
+  bank: QuestionBank;
+  onStart: ConfigureQuizPageProps["onStart"];
+  firstKey: number;
+}) {
   const [mode, setMode] = useState<QuizMode>("practice");
   // Kept while Exam Mode is chosen, so switching back loses nothing.
   const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_SETTINGS);
@@ -106,7 +128,6 @@ function QuizSetup({
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const tree = useMemo(() => topicTree(bank), [bank]);
-  const formRef = useRef<HTMLFormElement>(null);
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -134,19 +155,23 @@ function QuizSetup({
     const panel = event.currentTarget;
     const justOpened = panel.open && !optionsOpen; // Not when it's back from Exam Mode.
     setOptionsOpen(panel.open);
+    const firstOptions = panel.querySelector("fieldset");
+    const lastRow = lastRowRef.current;
+    if (!justOpened || !firstOptions || !lastRow) {
+      return;
+    }
     // On a phone, the last row covers what has just opened, as if nothing had happened. Otherwise the
     // page stays put: the browser opens the panel by itself to show a topic that Ctrl+F found.
-    const firstOptions = panel
-      .querySelector("fieldset")
-      ?.getBoundingClientRect();
-    const lastRow = lastRowRef.current?.getBoundingClientRect();
     if (
-      justOpened &&
-      firstOptions &&
-      lastRow &&
-      firstOptions.bottom > lastRow.top
+      firstOptions.getBoundingClientRect().bottom >
+      lastRow.getBoundingClientRect().top
     ) {
       panel.scrollIntoView();
+    }
+    // The line's key and the mouse leave the focus alone (useShortcuts). From here, Tab goes to the
+    // first option.
+    if (document.activeElement === document.body) {
+      firstOptions.focus({ preventScroll: true });
     }
   }
 
@@ -171,33 +196,8 @@ function QuizSetup({
     );
   }
 
-  // Enter or Space starts the quiz, but only while nothing has the focus, which is where it goes
-  // when the disclaimer closes. A focused control keeps its own keys, and keys held with Shift,
-  // Ctrl, Alt or Cmd belong to the browser. The quiz's own keys follow the same rules.
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const focused = document.activeElement;
-    const starts =
-      (event.key === "Enter" || event.key === " ") &&
-      !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) &&
-      !(event.repeat || event.isComposing || event.defaultPrevented) &&
-      (focused === null || focused === document.body) &&
-      !document.querySelector("dialog[open]");
-    if (starts) {
-      event.preventDefault(); // Space would scroll the page.
-      formRef.current?.requestSubmit(); // Which checks the number first, as a click would.
-    }
-  });
-  useEffect(() => {
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   return (
-    <form ref={formRef} className="quiz-setup" onSubmit={submit}>
-      <p className="keyboard-hint">
-        Press Enter to start. Then answer with a choice's number, and press
-        Enter for the next question.
-      </p>
+    <form className="quiz-setup" onSubmit={submit}>
       <fieldset>
         <legend>Mode</legend>
         {(
@@ -213,11 +213,13 @@ function QuizSetup({
               "every question, in four sections: Build, Test, Deploy and Monitor. The answers come at the end.",
             ],
           ] as const
-        ).map(([value, name, description]) => (
+        ).map(([value, name, description], index) => (
           <label key={value} className="setup-option">
+            <KeyCap name={String(firstKey + index)} />
             <input
               type="radio"
               name={`${id}-mode`}
+              aria-keyshortcuts={String(firstKey + index)}
               checked={mode === value}
               onChange={() => setMode(value)}
             />
@@ -233,10 +235,11 @@ function QuizSetup({
           open={optionsOpen}
           onToggle={toggleOptions}
         >
-          <summary>
+          <summary aria-keyshortcuts={String(firstKey + 2)}>
+            <KeyCap name={String(firstKey + 2)} />
             <strong>Practice options</strong>: {describeSettings(settings)}
           </summary>
-          <fieldset>
+          <fieldset tabIndex={-1}>
             <legend>Order</legend>
             {(
               [
@@ -283,7 +286,13 @@ function QuizSetup({
         <p role="status">
           {count} {count === 1 ? "question" : "questions"}
         </p>
-        <button type="submit" className="primary-button">
+        <button
+          type="submit"
+          className="primary-button"
+          // With the options open, the page can be long, and Space scrolls it.
+          aria-keyshortcuts={optionsOpen && !exam ? "Enter" : "Enter Space"}
+        >
+          <KeyCap name="Enter" />
           Start quiz
         </button>
       </div>

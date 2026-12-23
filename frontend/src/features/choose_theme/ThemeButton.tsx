@@ -52,8 +52,6 @@ export function ThemeButton() {
       aria-label={name}
       title={name}
       onClick={change}
-      // A click leaves the focus where it was, so that the quiz's own keys go on working.
-      onMouseDown={(event) => event.preventDefault()}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {ICONS[theme]}

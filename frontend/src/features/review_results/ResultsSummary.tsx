@@ -9,6 +9,7 @@ import {
   type SectionScore,
   type TopicScore,
 } from "@/features/review_results/logic";
+import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ResultsSummaryProps {
   answered: readonly AnsweredQuestion[];
@@ -56,7 +57,11 @@ export function ResultsSummary({
         className="topics-all-correct"
         scores={topicScores.filter(({ correct, total }) => correct === total)}
       />
-      <Link to="/">Back to the start</Link>
+      {/* Not Enter: pressed once too often after the last question, it would skip the results. */}
+      <Link to="/" aria-keyshortcuts="1">
+        <KeyCap name="1" />
+        Back to the start
+      </Link>
     </div>
   );
 }

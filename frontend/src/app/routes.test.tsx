@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import { results } from "@/app/routes";
 import type { Quiz } from "@/features/take_quiz/logic";
 import type { QuizMode } from "@/shared/quiz_settings";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 function finished(mode: QuizMode): Quiz {
   return {
@@ -42,6 +44,20 @@ test("an exam ends with the sections and every question", () => {
   expect(
     screen.getByRole("heading", { name: "Question 1: Incorrect" }),
   ).toBeInTheDocument();
+});
+
+test("after an exam, 1 is for the way back and 2 for the checkbox", async () => {
+  const user = userEvent.setup();
+  renderHook(useShortcuts); // As App does.
+  const page = <main>{results(finished("exam"))}</main>;
+  render(<MemoryRouter>{page}</MemoryRouter>);
+  const checkbox = screen.getByRole("checkbox");
+  expect(screen.getByRole("link")).toHaveTextContent(/^1/);
+  expect(checkbox.closest("label")).toHaveTextContent(/^2/);
+
+  await user.keyboard("2");
+
+  expect(checkbox).toBeChecked();
 });
 
 test("a practice quiz ends with neither, because it has shown each answer", () => {

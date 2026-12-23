@@ -1,19 +1,18 @@
 import {
   useEffect,
-  useEffectEvent,
   useId,
   useRef,
   useState,
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
-import { actionForKey, type Focused } from "@/features/take_quiz/logic";
 import { isCorrect } from "@/shared/grading";
 import {
   EXAM_SECTIONS,
   type BankChoice,
   type BankQuestion,
 } from "@/shared/question_bank/bank";
+import { KeyCap } from "@/shared/ui/KeyCap";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
 /** What an answered question says about a choice. The class `choice-<mark>` gives the color. */
@@ -48,7 +47,6 @@ export function QuestionCard({
 }: QuestionCardProps) {
   // Only for multiple select: the choices ticked so far.
   const [selected, setSelected] = useState<number[]>([]);
-  const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -77,46 +75,6 @@ export function QuestionCard({
     setSelected(checked ? [...others, choiceId] : others);
   }
 
-  // On the whole window, so that the keys also work when nothing has the focus.
-  const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    const focused = formRef.current && focusedHere(formRef.current);
-    if (!focused || event.defaultPrevented) {
-      return;
-    }
-    const action = actionForKey(event, focused, {
-      type: question.type,
-      choiceCount: question.choices.length,
-      answered,
-      tickedCount: selected.length,
-    });
-    if (action === null) {
-      return;
-    }
-    // Otherwise the browser acts on the key as well, once React has moved the focus to "Next
-    // question": the Enter that submits would press that button too. Space would scroll the page.
-    event.preventDefault();
-    switch (action.action) {
-      case "pick":
-        onAnswer([question.choices[action.choice].id]);
-        break;
-      case "toggle": {
-        const choiceId = question.choices[action.choice].id;
-        tick(choiceId, !selected.includes(choiceId));
-        break;
-      }
-      case "submit":
-        onAnswer(selected);
-        break;
-      case "next":
-        onNext();
-        break;
-    }
-  });
-  useEffect(() => {
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (answered) {
@@ -137,7 +95,7 @@ export function QuestionCard({
       : "See results";
 
   return (
-    <form ref={formRef} className="question-card" onSubmit={submit}>
+    <form className="question-card" onSubmit={submit}>
       {exam && <p className="exam-section">Section: {section?.name}</p>}
       <h1 ref={headingRef} tabIndex={-1}>
         Question {number} of {total}
@@ -153,9 +111,6 @@ export function QuestionCard({
       >
         {question.choices.map((choice, index) => {
           const key = String(index + 1);
-          // Hidden from screen readers, which get aria-keyshortcuts instead and keep the
-          // choice's name as it was.
-          const number = <kbd aria-hidden="true">{key}</kbd>;
           const mark = answer && markOf(choice, answer, exam);
           const className = mark ? `choice choice-${mark}` : "choice";
           const content = (
@@ -166,7 +121,7 @@ export function QuestionCard({
           );
           return multiple ? (
             <label key={choice.id} className={className}>
-              {number}
+              <KeyCap name={key} />
               <input
                 type="checkbox"
                 aria-keyshortcuts={key}
@@ -184,7 +139,7 @@ export function QuestionCard({
               aria-keyshortcuts={key}
               onClick={() => onAnswer([choice.id])}
             >
-              {number}
+              <KeyCap name={key} />
               {content}
             </button>
           );
@@ -206,8 +161,9 @@ export function QuestionCard({
         // or the page would jump when "Next question" appears.
         style={{ visibility: multiple || answered ? "visible" : "hidden" }}
         disabled={!answered && selected.length === 0}
-        aria-keyshortcuts="Enter"
+        aria-keyshortcuts={answered ? "Enter Space" : "Enter"}
       >
+        <KeyCap name="Enter" />
         {buttonText}
       </button>
     </form>
@@ -228,30 +184,6 @@ function markOf(
     return choice.correct ? "right" : "wrong";
   }
   return choice.correct ? "missed" : null;
-}
-
-/**
- * What has the focus, or null when the keys must leave the page alone: while a dialog is open, or
- * while the focus is outside this question, such as on the banner's button. Single-key shortcuts
- * that work everywhere get set off by speech input (WCAG 2.1.4). Nothing having the focus counts
- * as here: that's where it goes when the disclaimer closes. The card has no text field, so the
- * keys never act while one has the focus.
- */
-function focusedHere(card: HTMLFormElement): Focused | null {
-  const focused = document.activeElement;
-  if (document.querySelector("dialog[open]")) {
-    return null;
-  }
-  if (focused === null || focused === document.body) {
-    return "other";
-  }
-  if (!card.contains(focused)) {
-    return null;
-  }
-  if (focused.matches("button, a[href]")) {
-    return "button";
-  }
-  return focused.matches("input[type=checkbox]") ? "checkbox" : "other";
 }
 
 /** Up and Down move between the choices. They never pick one, because that could submit it. */

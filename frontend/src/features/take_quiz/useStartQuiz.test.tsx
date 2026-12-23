@@ -16,7 +16,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ContinueQuiz } from "@/features/take_quiz/ContinueQuiz";
 import { startQuiz, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
-import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import {
+  useSavedQuiz,
+  useUnfinishedQuizzes,
+} from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 import type { QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
@@ -75,8 +78,9 @@ function StartPage() {
   const start = useStartQuiz();
   return (
     <>
-      <ContinueQuiz mode="exam" />
-      <ContinueQuiz mode="practice" />
+      {useUnfinishedQuizzes()?.map((quiz, index) => (
+        <ContinueQuiz key={quiz.mode} quiz={quiz} shortcut={index + 1} />
+      ))}
       <button type="button" onClick={() => start(request)}>
         Start
       </button>
@@ -227,8 +231,8 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   });
 
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Continue the exam at question 3 of 3",
-    "Continue the practice quiz at question 1 of 3",
+    "1Continue the exam at question 3 of 3", // Each starts with its key.
+    "2Continue the practice quiz at question 1 of 3",
   ]);
 
   // A new practice quiz leaves the exam alone, without asking.

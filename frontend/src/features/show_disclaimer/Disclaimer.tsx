@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { DISCLAIMER, SHORT_DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
+import { KeyCap } from "@/shared/ui/KeyCap";
 
 const STORAGE_KEY = "disclaimer-accepted";
 
@@ -62,8 +63,8 @@ export function Disclaimer() {
       >
         <h2 id="disclaimer-title">{SITE_NAME}</h2>
         <p>{DISCLAIMER}</p>
-        <button type="button" onClick={accept}>
-          I understand
+        <button type="button" aria-keyshortcuts="Enter" onClick={accept}>
+          <KeyCap name="Enter" />I understand
         </button>
       </dialog>
     </>

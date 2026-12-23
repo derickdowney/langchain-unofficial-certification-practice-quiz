@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -8,6 +8,7 @@ import type { QuizRequest } from "@/features/configure_quiz/logic";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -56,8 +57,7 @@ const bank: QuestionBank = {
 // jsdom has no IndexedDB, so these tests always download the bank.
 const bankResponse = (body: QuestionBank = bank) => Response.json(body);
 
-const HINT =
-  "Press Enter to start. Then answer with a choice's number, and press Enter for the next question.";
+const HINT = "No mouse needed: press a number to choose, and Enter to go on.";
 
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
 function renderPage(alongside?: ReactNode) {
@@ -66,11 +66,13 @@ function renderPage(alongside?: ReactNode) {
     defaultOptions: { queries: { retry: false } },
   });
   const onStart = vi.fn<(request: QuizRequest) => void>();
+  renderHook(useShortcuts); // As App does.
   render(
     <QueryClientProvider client={client}>
       <ConfigureQuizPage
         onStart={onStart}
         continueQuiz={<p>Continue the quiz</p>}
+        firstKey={2}
       />
       {alongside}
     </QueryClientProvider>,
@@ -85,6 +87,8 @@ function stubBank(body: QuestionBank = bank) {
   );
 }
 
+/** Waits until the questions are loaded. */
+const settings = () => screen.findByRole("group", { name: "Mode" });
 const status = () => screen.getByRole("status");
 const topic = (name: RegExp) => screen.getByRole("checkbox", { name });
 const start = () => screen.getByRole("button", { name: "Start quiz" });
@@ -103,9 +107,10 @@ test("by default, a quiz asks every question, shuffled", async () => {
 
   expect(screen.getByRole("heading", { name: SITE_NAME })).toBeInTheDocument();
   expect(screen.getByText(SITE_STATUS)).toBeInTheDocument();
+  expect(screen.getByText(HINT)).toBeInTheDocument();
   expect(screen.getByText("Continue the quiz")).toBeInTheDocument();
   expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
-  expect(await screen.findByText(HINT)).toBeInTheDocument();
+  expect(await settings()).toBeInTheDocument();
   expect(status()).toHaveTextContent(/^4 questions$/);
   expect(screen.getByRole("radio", { name: "Shuffled" })).toBeChecked();
   expect(most()).toHaveValue(null);
@@ -124,7 +129,7 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
-  await screen.findByText(HINT);
+  await settings();
   await user.click(optionsLine());
 
   await user.click(topic(/^Topic One \(2\)$/));
@@ -154,7 +159,7 @@ test("the order and the most questions reach onStart", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
-  await screen.findByText(HINT);
+  await settings();
   await user.click(optionsLine());
 
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
@@ -184,7 +189,7 @@ test("the practice options are closed at first, and their line says what is chos
   const user = userEvent.setup();
   stubBank();
   renderPage();
-  await screen.findByText(HINT);
+  await settings();
   const options = [
     screen.getByRole("group", { name: "Order" }),
     most(),
@@ -192,7 +197,7 @@ test("the practice options are closed at first, and their line says what is chos
   ];
 
   expect(optionsLine()).toHaveTextContent(
-    /^Practice options: every topic, shuffled, all questions$/,
+    /^4Practice options: every topic, shuffled, all questions$/,
   );
   for (const option of options) {
     expect(option).not.toBeVisible();
@@ -210,7 +215,7 @@ test("the practice options are closed at first, and their line says what is chos
 
   expect(most()).not.toBeVisible();
   expect(optionsLine()).toHaveTextContent(
-    /^Practice options: Topic One, in course order, at most 2 questions$/,
+    /^4Practice options: Topic One, in course order, at most 2 questions$/,
   );
 });
 
@@ -218,7 +223,7 @@ test("a number the browser refuses opens the options again, and starts nothing",
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
-  await screen.findByText(HINT);
+  await settings();
   await user.click(optionsLine());
   await user.type(most(), "0");
   await user.click(optionsLine());
@@ -235,7 +240,7 @@ test("the page scrolls to the options only when they open behind the last row", 
   const user = userEvent.setup();
   stubBank();
   renderPage();
-  await screen.findByText(HINT);
+  await settings();
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
 
   // jsdom has no layout: everything is at 0, so nothing covers anything.
@@ -268,8 +273,9 @@ test("offers to try again when the questions can't be loaded", async () => {
   ).toBeInTheDocument();
 
   fetchMock.mockImplementation(async () => bankResponse());
-  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText(HINT)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  expect(await settings()).toBeInTheDocument();
 });
 
 test("says when there are no questions, and offers no start", async () => {
@@ -295,18 +301,78 @@ test("Enter starts the quiz, once the questions are ready", async () => {
   expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
 
   respond(bankResponse());
-  expect(await screen.findByText(HINT)).toBeInTheDocument();
+  expect(await settings()).toBeInTheDocument();
   expect(onStart).not.toHaveBeenCalled();
   await user.keyboard("{Enter}");
   expect(onStart).toHaveBeenCalledOnce();
   expect(ids(onStart.mock.lastCall?.[0])).toEqual(["q1", "q2", "q3", "q4"]);
 });
 
+test("each setting shows its number, which picks it", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await settings();
+  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
+  const exam = screen.getByRole("radio", { name: /^Exam Mode:/ });
+  expect(practice.closest("label")).toHaveTextContent(/^2Practice Mode/);
+  expect(exam.closest("label")).toHaveTextContent(/^3Exam Mode/);
+  expect(optionsLine()).toHaveTextContent(/^4Practice options/);
+
+  await user.keyboard("4");
+  expect(most()).toBeVisible();
+  await user.keyboard("4");
+  expect(most()).not.toBeVisible();
+
+  await user.keyboard("3");
+  expect(exam).toBeChecked();
+  await user.keyboard("4"); // An exam has no options.
+  await user.keyboard("2");
+  expect(practice).toBeChecked();
+  expect(most()).not.toBeVisible();
+
+  await user.keyboard("3{Enter}");
+  expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
+});
+
+test("the settings wait for their first key, so that their numbers don't change", async () => {
+  stubBank();
+  const client = new QueryClient();
+  const page = (firstKey?: number) => (
+    <QueryClientProvider client={client}>
+      <ConfigureQuizPage
+        onStart={vi.fn()}
+        continueQuiz={null}
+        firstKey={firstKey}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(page(1));
+  await settings(); // So the questions are loaded.
+
+  rerender(page(undefined));
+
+  expect(screen.getByText("Loading the questions…")).toBeInTheDocument();
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+});
+
+test("with the options open, Space scrolls the page instead of starting", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await settings();
+
+  await user.keyboard("4 ");
+  expect(onStart).not.toHaveBeenCalled();
+  await user.keyboard("{Enter}");
+  expect(onStart).toHaveBeenCalledOnce();
+});
+
 test("Space starts it too, but not with Shift, Ctrl, Alt or Cmd, nor while a dialog is open", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage(<dialog open>A notice</dialog>);
-  await screen.findByText(HINT);
+  await settings();
 
   await user.keyboard(" ");
   expect(onStart).not.toHaveBeenCalled();
@@ -325,7 +391,7 @@ test("a focused topic keeps its own Space", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
-  await screen.findByText(HINT);
+  await settings();
   await user.click(optionsLine());
 
   topic(/^Topic Four/).focus();
@@ -339,7 +405,7 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
-  await screen.findByText(HINT);
+  await settings();
   const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
   expect(practice).toBeChecked();
 

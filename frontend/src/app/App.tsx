@@ -10,11 +10,13 @@ import {
 import { routes } from "@/app/routes";
 import { SiteFooter } from "@/app/SiteFooter";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 const queryClient = new QueryClient();
 const router = createBrowserRouter([{ element: <Pages />, children: routes }]);
 
 export function App() {
+  useShortcuts();
   return (
     <QueryClientProvider client={queryClient}>
       {/* The banner and the footer are outside the router, whose error pages replace everything

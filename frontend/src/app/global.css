@@ -123,6 +123,10 @@ body {
 }
 
 .disclaimer-dialog button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   padding: 0.75rem;
   font: inherit;
@@ -221,10 +225,69 @@ main {
   color: var(--faint);
 }
 
-/* A finger is the main pointer, so there is most likely no keyboard. */
+/* The key that presses a control, before the control's name (KeyCap). It looks the same on every
+   background: as tall as a line of text, with the lower edge of a real key. */
+.key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 0.25rem;
+}
+
+.key svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Right now, this key does nothing. */
+:disabled .key {
+  opacity: 0.5;
+}
+
+a .key {
+  margin-right: 0.5rem;
+}
+
+.keyboard-hint .key {
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
+  border-bottom-width: 2px;
+}
+
+.keyboard-hint .key svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* A finger is the main pointer, so there is most likely no keyboard. The choices of a question keep
+   their numbers. */
 @media (pointer: coarse) {
-  .keyboard-hint {
+  .keyboard-hint,
+  .key {
     display: none;
+  }
+
+  .choice .key {
+    display: inline-flex;
+    background: none;
+    border-bottom-width: 1px;
+    opacity: 1;
   }
 }
 
@@ -299,10 +362,12 @@ main {
 }
 
 .question-card h1,
-.results h1 {
+.results h1,
+[aria-keyshortcuts] {
   /* Taller than the disclaimer banner, even when its text wraps on a phone. The banner sticks to
-     the top, and would otherwise cover the heading. */
-  scroll-margin-top: 5rem;
+     the top, and would otherwise cover a heading, or the control whose key was pressed. The room
+     below is for the box around a choice's checkbox. */
+  scroll-margin: 5rem 0 1.25rem;
 }
 
 /* It only gets the focus so that screen readers announce it. */
@@ -373,21 +438,6 @@ fieldset:disabled .choice {
   border: 1px dashed var(--missed);
 }
 
-/* The choice's number, which is also its key. As tall as a line of text. */
-.choice kbd {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 1.5rem;
-  height: 1.5rem;
-  font: inherit;
-  font-size: 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-}
-
 .choice input {
   flex: none;
   width: 1.25rem;
@@ -453,7 +503,9 @@ fieldset:disabled .choice {
 }
 
 .primary-button {
-  scroll-margin-bottom: 1rem;
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
   padding: 0.75rem 1.5rem;
   font: inherit;
   font-weight: bold;
@@ -461,6 +513,11 @@ fieldset:disabled .choice {
   cursor: pointer;
   background: var(--ink);
   border: none;
+}
+
+/* In line with the numbers of the choices above it. */
+.primary-button .key {
+  margin-left: -0.75rem;
 }
 
 .primary-button:disabled {
@@ -585,6 +642,11 @@ fieldset:disabled .choice {
   border: none;
 }
 
+/* It only gets the focus so that Tab goes on from there. */
+.quiz-setup fieldset:focus {
+  outline: none;
+}
+
 .quiz-setup legend,
 .setup-length {
   padding: 0;
@@ -618,11 +680,21 @@ fieldset:disabled .choice {
   cursor: pointer;
 }
 
+/* Before the triangle, in line with the keys above it. */
+.practice-options summary .key {
+  float: left;
+  margin-right: 0.5rem;
+}
+
 .setup-option {
   display: flex;
   gap: 0.5rem;
   align-items: baseline;
   padding: 0.25rem 0;
+}
+
+.setup-option .key {
+  align-self: flex-start;
 }
 
 .setup-length {

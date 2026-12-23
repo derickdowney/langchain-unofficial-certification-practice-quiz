@@ -1,4 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  devices,
+  expect,
+  test,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 interface Question {
   /** Part of the prompt, enough to recognize it. */
@@ -70,6 +76,28 @@ async function answer(page: Page, { pick, multiple }: Question) {
   }
 }
 
+/** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
+async function pressKeyOf(control: Locator) {
+  // A radio button and a checkbox have it next to them, in their label.
+  const isInput = await control.evaluate(({ tagName }) => tagName === "INPUT");
+  const cap = (isInput ? control.locator("..") : control).locator("kbd");
+  await expect(cap).toBeVisible();
+  // Enter shows a sign, which has no text.
+  await control.page().keyboard.press((await cap.textContent()) || "Enter");
+}
+
+async function answerWithKeys(page: Page): Promise<Question> {
+  const question = await questionOnScreen(page);
+  const role = question.multiple ? "checkbox" : "button";
+  for (const name of question.pick) {
+    await pressKeyOf(page.getByRole(role, { name, exact: true }));
+  }
+  if (question.multiple) {
+    await pressKeyOf(page.getByRole("button", { name: "Submit" }));
+  }
+  return question;
+}
+
 test("a visitor accepts the disclaimer, takes the quiz and sees the results", async ({
   page,
 }) => {
@@ -136,46 +164,129 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   await expect(page.getByRole("status")).toHaveText("10 questions");
   await expect(page.getByRole("dialog")).toBeVisible();
 
-  await page.keyboard.press("Enter"); // "I understand" has the focus.
+  const button = (name: string) => page.getByRole("button", { name });
+  const heading = (name: string) => page.getByRole("heading", { name });
+  await pressKeyOf(button("I understand"));
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByText(/^Press Enter to start\./)).toBeVisible();
-  await page.keyboard.press("Enter");
+  await pressKeyOf(button("Start quiz"));
 
   for (let number = 1; number <= QUESTIONS.length; number++) {
-    await expect(
-      page.getByRole("heading", { name: `Question ${number} of 10` }),
-    ).toBeVisible();
-    const question = await questionOnScreen(page);
-
-    for (const name of question.pick) {
-      const choice = page.getByRole(question.multiple ? "checkbox" : "button", {
-        name,
-        exact: true,
-      });
-      const key = (await choice.getAttribute("aria-keyshortcuts")) ?? "";
-      expect(key).toMatch(/^[1-9]$/);
-      // The number on screen is the key. A checkbox's number is next to it, in its label.
-      const shown = question.multiple ? choice.locator("..") : choice;
-      await expect(shown.locator("kbd")).toHaveText(key);
-      await page.keyboard.press(key);
-    }
-    if (question.multiple) {
-      await page.keyboard.press("Enter");
-    }
-
+    await expect(heading(`Question ${number} of 10`)).toBeVisible();
+    const question = await answerWithKeys(page);
     await expect(page.getByRole("status")).toHaveText(
       question.wrong ? "Incorrect" : "Correct",
     );
-    await page.keyboard.press(number % 2 === 1 ? "Enter" : "Space");
+    if (number === QUESTIONS.length) {
+      await pressKeyOf(button("See results"));
+    } else if (number % 2 === 1) {
+      await pressKeyOf(button("Next question"));
+    } else {
+      await page.keyboard.press("Space"); // Works too, but isn't shown.
+    }
   }
 
-  await expect(
-    page.getByRole("heading", { name: "Your results" }),
-  ).toBeVisible();
+  await expect(heading("Your results")).toBeVisible();
   await expect(page.getByText("Your score: 80%")).toBeVisible();
   await expect(
     page.getByText("Out of 10 total questions, you got 8 correct and 2 wrong."),
   ).toBeVisible();
+
+  // And on to an exam.
+  await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
+  await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
+  await pressKeyOf(button("Start quiz"));
+  await expect(page.getByText("Section: Build")).toBeVisible();
+  for (let number = 1; number <= QUESTIONS.length; number++) {
+    await expect(heading(`Question ${number} of 10`)).toBeVisible();
+    await answerWithKeys(page);
+    const next = number < QUESTIONS.length ? "Next question" : "See results";
+    await pressKeyOf(button(next));
+  }
+
+  // Its key also works at the end of the list, and then shows what it has done. The window is low,
+  // because two questions are left after that, and they would fit in a higher one.
+  const onlyWrong = page.getByRole("checkbox", { name: /^Only show/ });
+  await expect(onlyWrong).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+  await expect(onlyWrong).not.toBeInViewport();
+  await pressKeyOf(onlyWrong);
+  await expect(onlyWrong).toBeChecked();
+  await expect(onlyWrong).toBeInViewport();
+});
+
+// Only a real browser moves the focus on Tab, and picks with the arrow keys.
+test("the practice options work with the keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await pressKeyOf(page.locator("summary"));
+
+  // Tab goes on from what has just opened, and not from the top of the page.
+  await expect(page.getByRole("group", { name: "Order" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Shuffled" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: /^By topic/ })).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("3"); // A number to type, not Exam Mode or the options.
+  await expect(page.getByRole("spinbutton")).toHaveValue("3");
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 3" }),
+  ).toBeVisible();
+});
+
+// Chromium gives the focus to a button that is clicked, and gives it back when a dialog closes.
+test("after a click with the mouse, the keys still do what the screen says", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Details" }).click();
+  await pressKeyOf(page.getByRole("button", { name: "I understand" }));
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  for (const open of [true, false]) {
+    await page.locator("summary").click();
+    await expect(page.getByRole("spinbutton")).toBeVisible({ visible: open });
+  }
+  await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
+
+  // An answer passes the focus on, but only shows it to a visitor who uses the keyboard.
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
+  await answer(page, await questionOnScreen(page));
+  const next = page.getByRole("button", { name: "Next question" });
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-style", "none");
+});
+
+test("a phone shows no keys, apart from the numbers of the choices", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ ...devices["Pixel 7"], baseURL });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("10 questions");
+  await expect(page.locator("kbd").first()).toBeAttached();
+  await expect(page.locator("kbd").filter({ visible: true })).toHaveCount(0);
+
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
+  const question = await questionOnScreen(page);
+  const choices = page.getByRole("group", { name: question.prompt });
+  await expect(choices.locator("kbd").first()).toBeVisible();
+  await answer(page, question);
+  await expect(
+    page.getByRole("button", { name: "Next question" }).locator("kbd"),
+  ).toBeHidden();
+  await context.close();
 });
 
 // The unit tests don't load the CSS, so only this one sees the colors and the signs.
@@ -403,10 +514,14 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
     question.wrong ? "Incorrect" : "Correct",
   );
 
+  // Its key comes before those of the modes, as on the screen.
   await page.goto("/");
-  await expect(
+  const modes = page.getByRole("group", { name: "Mode" });
+  await expect(modes.locator("kbd")).toHaveText(["2", "3"]);
+  await pressKeyOf(
     page.getByRole("link", {
       name: "Continue the practice quiz at question 3 of 10",
     }),
-  ).toBeVisible();
+  );
+  await expect(third).toBeVisible();
 });

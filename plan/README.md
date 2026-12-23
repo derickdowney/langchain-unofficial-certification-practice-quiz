@@ -99,6 +99,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5R** Settle the look: the plain one the site has, plus a one-letter logo next to its name on the start page, and thin lines in place of the box around the practice options. The owner chose it from five mock-ups (needs 5O, 5P) (added after 5P)
 - [x] **5S** Turn the logo into the browser tab's icon, with a letter that stays sharp at 16 px (needs 5R) (added after 5R)
 - [x] **5T** Add a dark theme, and a footer on every page with a button for it (system, dark or light) and links to GitHub and LangChain Academy (needs 5R) (added after 5S)
+- [x] **5U** Give every control of the quiz a key, and show it next to the control: numbers to choose, and ↵ to go on (needs 5M, 5O, 5T) (added after 5T)
 - [ ] **5G** History screen: past attempts and the details of each (needs 5E, 5F)
 - [ ] **5H** Flag questions during a quiz, in the exam results and in the history (needs 5G)
 - [ ] **5I** Retry: Practice Mode options for flagged questions only and missed questions only (needs 5H)

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { isCorrect } from "@/shared/grading";
 import type { BankChoice } from "@/shared/question_bank/bank";
+import { KeyCap } from "@/shared/ui/KeyCap";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
 /** The same marks as on the question card. The class `choice-<mark>` gives the color. */
@@ -33,8 +34,10 @@ export function QuestionList({ answered }: QuestionListProps) {
     <section className="question-review" aria-labelledby={id}>
       <h2 id={id}>Every Question</h2>
       <label className="only-wrong">
+        <KeyCap name="2" />
         <input
           type="checkbox"
+          aria-keyshortcuts="2" // 1 goes back to the start (ResultsSummary).
           checked={onlyWrong}
           onChange={(event) => setOnlyWrong(event.target.checked)}
         />

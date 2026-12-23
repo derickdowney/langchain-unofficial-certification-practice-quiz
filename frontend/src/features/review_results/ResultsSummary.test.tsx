@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { render, renderHook, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
 import type { ExamSection } from "@/shared/question_bank/bank";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -77,6 +79,26 @@ test("shows the overall score, takes the focus and scrolls into view", () => {
   expect(
     screen.getByRole("link", { name: "Back to the start" }),
   ).toHaveAttribute("href", "/");
+});
+
+test("1 goes back to the start, and one Enter too many stays on the results", async () => {
+  const user = userEvent.setup();
+  renderHook(useShortcuts); // As App does.
+  const results = <ResultsSummary answered={[]} topics={TOPICS} exam={false} />;
+  render(
+    <MemoryRouter initialEntries={["/quiz"]}>
+      <Routes>
+        <Route path="/" element={<p>The start page</p>} />
+        <Route path="/quiz" element={<main>{results}</main>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("link")).toHaveTextContent(/^1Back to the start$/);
+  await user.keyboard("1");
+
+  expect(screen.getByText("The start page")).toBeInTheDocument();
 });
 
 test("separates the topics with a wrong answer, each section in course order", () => {

@@ -1,0 +1,179 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { expect, test, vi } from "vitest";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
+
+function Page({ children }: { children: ReactNode }) {
+  useShortcuts();
+  return children;
+}
+
+const button = (name: string) => screen.getByRole("button", { name });
+
+/** Shows a page with a button for 1, one for Enter and Space, and `more`. */
+function renderPage(more?: ReactNode, alongside?: ReactNode) {
+  const pressed: string[] = [];
+  render(
+    <Page>
+      <main>
+        <button
+          type="button"
+          aria-keyshortcuts="1"
+          onClick={() => pressed.push("One")}
+        >
+          One
+        </button>
+        <button
+          type="button"
+          aria-keyshortcuts="Enter Space"
+          onClick={() => pressed.push("Go")}
+        >
+          Go
+        </button>
+        {more}
+      </main>
+      {alongside}
+    </Page>,
+  );
+  return pressed;
+}
+
+test("a key does what a click on its control does", async () => {
+  const user = userEvent.setup();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const pressed = renderPage(
+    <>
+      <label>
+        <input type="checkbox" aria-keyshortcuts="2" /> Two
+      </label>
+      <button
+        type="button"
+        aria-keyshortcuts="3"
+        disabled
+        onClick={() => pressed.push("Three")}
+      >
+        Three
+      </button>
+    </>,
+  );
+
+  await user.keyboard("1{Enter} ");
+  expect(pressed).toEqual(["One", "Go", "Go"]);
+
+  await user.keyboard("2");
+  expect(screen.getByRole("checkbox")).toBeChecked();
+
+  await user.keyboard("34"); // One is disabled, and the other has no control.
+  expect(pressed).toHaveLength(3);
+
+  // It may be off the screen, so each press also brings it into view.
+  expect(scroll.mock.contexts).toEqual([
+    button("One"),
+    button("Go"),
+    button("Go"),
+    screen.getByRole("checkbox"),
+  ]);
+});
+
+test.each([
+  ["the 1 of the keypad", { key: "1", code: "Numpad1" }, ["One"]],
+  ["the 1 key of a French keyboard", { key: "&", code: "Digit1" }, ["One"]],
+  ["the keypad's 1 without Num Lock", { key: "End", code: "Numpad1" }, []],
+  ["Shift", { key: "Enter", shiftKey: true }, []],
+  ["Ctrl", { key: "1", ctrlKey: true }, []],
+  ["Alt", { key: "1", altKey: true }, []],
+  ["Cmd", { key: "1", metaKey: true }, []],
+  ["a key that is held down", { key: "1", repeat: true }, []],
+  ["a key that types Japanese", { key: "Enter", isComposing: true }, []],
+])("%s", (_name, press, expected) => {
+  const pressed = renderPage();
+
+  // Prevented if the page acts, so that the browser doesn't act as well.
+  expect(fireEvent.keyDown(document.body, press)).toBe(expected.length === 0);
+
+  expect(pressed).toEqual(expected);
+});
+
+test("a key that something else has used does nothing here", () => {
+  const pressed = renderPage();
+  const use = (event: Event) => event.preventDefault();
+  document.body.addEventListener("keydown", use, { once: true });
+
+  fireEvent.keyDown(document.body, { key: "1" });
+
+  expect(pressed).toEqual([]);
+});
+
+test("a focused control keeps the keys that it uses itself", async () => {
+  const user = userEvent.setup();
+  const pressed = renderPage(
+    <>
+      <input type="checkbox" />
+      <input type="number" />
+    </>,
+  );
+
+  button("One").focus();
+  await user.keyboard("{Enter} ");
+  expect(pressed).toEqual(["One", "One"]); // The browser's own doing.
+  await user.keyboard("1");
+  expect(pressed).toHaveLength(3);
+
+  screen.getByRole("checkbox").focus();
+  await user.keyboard(" ");
+  expect(screen.getByRole("checkbox")).toBeChecked();
+  expect(pressed).toHaveLength(3);
+  await user.keyboard("{Enter}");
+  expect(pressed[3]).toBe("Go");
+
+  screen.getByRole("spinbutton").focus();
+  await user.keyboard("1");
+  expect(screen.getByRole("spinbutton")).toHaveValue(1);
+  expect(pressed).toHaveLength(4);
+});
+
+test("the keys rest while a control elsewhere on the page has the focus", async () => {
+  const user = userEvent.setup();
+  const pressed = renderPage(null, <a href="#elsewhere">Elsewhere</a>);
+
+  screen.getByRole("link").focus();
+  await user.keyboard("1{Enter}");
+
+  expect(pressed).toEqual([]);
+});
+
+test("while a dialog is open, only its own keys work", async () => {
+  const user = userEvent.setup();
+  const accept = vi.fn();
+  const pressed = renderPage(
+    null,
+    <dialog open>
+      <button type="button" aria-keyshortcuts="Enter" onClick={accept}>
+        Accept
+      </button>
+    </dialog>,
+  );
+
+  await user.keyboard("1{Enter}");
+
+  expect(pressed).toEqual([]);
+  expect(accept).toHaveBeenCalledOnce();
+});
+
+test("Enter doesn't repeat a click on something without a key", async () => {
+  const user = userEvent.setup();
+  const details = vi.fn();
+  const pressed = renderPage(
+    <button type="button" onClick={details}>
+      Details
+    </button>,
+  );
+
+  await user.click(button("Details"));
+  expect(document.body).toHaveFocus();
+  await user.keyboard("{Enter}");
+
+  expect(details).toHaveBeenCalledOnce();
+  expect(pressed).toEqual(["Go"]);
+});

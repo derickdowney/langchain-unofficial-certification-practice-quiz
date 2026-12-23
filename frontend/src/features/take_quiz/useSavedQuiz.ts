@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Quiz } from "@/features/take_quiz/logic";
+import { isFinished, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import type { QuizMode } from "@/shared/quiz_settings";
 
@@ -35,4 +35,19 @@ export function useSavedQuiz(mode: QuizMode): SavedQuiz {
       void writeQuiz(quiz);
     },
   };
+}
+
+/**
+ * The unfinished quiz of each mode that has one, for the start page to offer. Undefined while the
+ * browser's database is read.
+ */
+export function useUnfinishedQuizzes(): Quiz[] | undefined {
+  const exam = useSavedQuiz("exam").quiz;
+  const practice = useSavedQuiz("practice").quiz;
+  if (exam === undefined || practice === undefined) {
+    return undefined;
+  }
+  return [exam, practice]
+    .filter((quiz) => quiz !== null)
+    .filter((quiz) => !isFinished(quiz));
 }

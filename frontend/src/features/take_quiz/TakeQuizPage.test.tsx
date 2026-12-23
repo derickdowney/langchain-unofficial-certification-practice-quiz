@@ -1,7 +1,7 @@
 // Also defines the other IndexedDB globals, such as IDBDatabase, which idb needs.
 import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { StrictMode, type ReactNode } from "react";
@@ -23,6 +23,7 @@ import type {
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
+import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 /** When the test quizzes start. */
 const STARTED_AT = "2026-12-16T21:43:42.000Z";
@@ -118,6 +119,7 @@ const renderResults = (quiz: Quiz) => (
  */
 function renderPage(alongside?: ReactNode, path = "/quiz") {
   const client = new QueryClient();
+  renderHook(useShortcuts); // As App does.
   return render(
     <StrictMode>
       <QueryClientProvider client={client}>
