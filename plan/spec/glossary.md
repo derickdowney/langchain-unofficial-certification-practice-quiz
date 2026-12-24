@@ -10,6 +10,8 @@
 - **Exam section**: one of the four parts of the real exam: Build, Test, Deploy or Monitor. Every question belongs to one.
 - **Exam Mode**: a quiz of every question in the topics the user chooses, shuffled together, with feedback only at the end.
 - **Nightmare Mode**: an exam of every topic, so of every published question.
+- **Gold star**: what a topic gets for an exam in which every answer in that topic was right. Clearing the history takes it away.
+- **Pass**: what a topic gets for an exam with at least 80% in that topic: a yellow one, or a green one from 90%. It says nothing about the real exam.
 - **Practice Mode**: a quiz of questions the user chooses by topic and tag, in the order and length they choose, with feedback after each answer.
 - **Attempt**: one run through a quiz: its mode, settings, questions, answers and score.
 - **Missed question**: a question whose most recent answer, in any attempt, was wrong.

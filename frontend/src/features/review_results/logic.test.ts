@@ -3,23 +3,18 @@ import {
   onlyWrong,
   resultsByTopic,
   score,
-  scoreBySection,
+  topicsWithQuestions,
   type AnsweredQuestion,
   type TopicResult,
 } from "@/features/review_results/logic";
-import type { ExamSection } from "@/shared/question_bank/bank";
 
-function answered(
-  topic: string[],
-  right: boolean,
-  section: ExamSection = "build",
-): AnsweredQuestion {
+function answered(topic: string[], right: boolean): AnsweredQuestion {
   return {
     question: {
       id: "q",
       revision_id: 1,
       type: "true_false",
-      section,
+      section: "build",
       topic,
       prompt: "True?",
       choices: [
@@ -141,18 +136,16 @@ test("only the wrong answers: without the topics that had none, and with the sam
   ]);
 });
 
-test("sections are in the exam's order, without those that had no questions", () => {
+test("the topics with questions, one after the other, without those above them", () => {
   const quiz = [
-    answered(["A"], true, "monitor"),
-    answered(["A"], false, "deploy"),
-    answered(["A"], true, "build"),
-    answered(["A"], true, "deploy"),
-    answered(["A"], true, "deploy"),
+    answered(["E"], true),
+    answered(["A", "B", "C"], true),
+    answered(["A", "Z"], false),
+    answered(["A", "B", "D"], true),
+    answered(["A", "B", "C"], false),
   ];
-  expect(scoreBySection(quiz)).toEqual([
-    { name: "Build", correct: 1, total: 1 },
-    { name: "Deploy", correct: 2, total: 3 },
-    { name: "Monitor", correct: 1, total: 1 },
-  ]);
-  expect(scoreBySection([])).toEqual([]);
+  const topics = topicsWithQuestions(resultsByTopic(quiz, TOPICS));
+  expect(
+    topics.map(({ name, correct, total }) => `${name} ${correct}/${total}`),
+  ).toEqual(["Z 0/1", "D 1/1", "C 1/2", "E 1/1"]);
 });

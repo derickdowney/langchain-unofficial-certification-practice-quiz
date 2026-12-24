@@ -7,7 +7,7 @@ import {
   questionOnScreen,
 } from "./helpers.ts";
 
-test("a visitor takes Nightmare Mode, sees the score of each section, and finds it in the history", async ({
+test("a visitor takes Nightmare Mode, sees the score of each topic, and finds it in the history", async ({
   page,
 }) => {
   await page.goto("/");
@@ -44,22 +44,21 @@ test("a visitor takes Nightmare Mode, sees the score of each section, and finds 
   }
   expect(asked.size).toBe(QUESTIONS.length);
 
-  const score = page.getByRole("table", { name: "Score per Section" });
+  const score = page.getByRole("table", { name: "Score per Topic" });
   const reviewed = page.getByRole("article");
   const results = async () => {
     await expect(page.getByText("Your score: 80%")).toBeVisible();
-    await expect(score.getByRole("rowheader")).toHaveText([
-      "Build",
-      "Test",
-      "Deploy",
-      "Monitor",
-    ]);
-    await expect(score.getByRole("cell")).toHaveText([
-      "3 of 3 (100%)",
-      "1 of 2 (50%)",
-      "2 of 3 (66%)",
-      "2 of 2 (100%)",
-    ]);
+    await expect(score.getByRole("row")).toHaveText(
+      [
+        "Topic One 1 of 2 ✗ 50%",
+        "Subtopic Alpha 2 of 2",
+        "Subtopic Beta 2 of 2",
+        "Topic Three 2 of 2",
+        "Topic Four 1 of 2 ✗ 50%",
+      ],
+      { useInnerText: true }, // With spaces between the cells.
+    );
+    await expect(score.getByRole("img", { name: "gold star" })).toHaveCount(3);
     await page.getByText("Review Results").click();
     await expect(reviewed).toHaveCount(QUESTIONS.length);
     return reviewed.allTextContents();
@@ -72,6 +71,9 @@ test("a visitor takes Nightmare Mode, sees the score of each section, and finds 
   await expect(page.getByText("more than 5,000 °C")).toBeVisible();
 
   await page.getByRole("link", { name: "Back to the start" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: /^Nightmare Mode.* passed with 80%$/ }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Your history" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page
@@ -81,10 +83,12 @@ test("a visitor takes Nightmare Mode, sees the score of each section, and finds 
 });
 
 // Only a real browser moves the focus on Tab.
-test("an exam of two topics, chosen with the keyboard, asks only their questions", async ({
+test("with the keyboard alone, an exam of two topics gives each its mark, and leads to the next one", async ({
   page,
 }) => {
   const status = page.getByRole("status");
+  const topic = (name: string) =>
+    page.getByRole("checkbox", { name: new RegExp(`^${name}`) });
   await page.goto("/");
   await acceptDisclaimer(page);
   await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
@@ -99,9 +103,7 @@ test("an exam of two topics, chosen with the keyboard, asks only their questions
     ["Topic Three", 7], // The only topic in its module.
   ] as const) {
     for (let stop = 1; stop <= stops; stop++) await page.keyboard.press("Tab");
-    await expect(
-      page.getByRole("checkbox", { name: new RegExp(`^${name}`) }),
-    ).toBeFocused();
+    await expect(topic(name)).toBeFocused();
     if (stops > 1) await page.keyboard.press("Space");
   }
   await expect(status).toHaveText("4 questions");
@@ -124,8 +126,31 @@ test("an exam of two topics, chosen with the keyboard, asks only their questions
     "What color is a clear daytime sky?",
   ]);
 
+  await expect(
+    page.getByRole("table", { name: "Score per Topic" }).getByRole("row"),
+  ).toHaveText(["Topic One 1 of 2 ✗ 50%", "Topic Three 2 of 2"], {
+    useInnerText: true,
+  });
+
   await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
-  await pressKeyOf(page.getByRole("link", { name: "Your history" }));
+  await expect(status).toHaveText("Choose a topic");
+  await expect(page.getByText("1 of 5")).toBeVisible();
+  await expect(topic("Topic One")).toHaveAccessibleName(
+    "Topic One (2) not passed, 50%",
+  );
+  await expect(topic("Topic Three")).toHaveAccessibleName(
+    "Topic Three (2) gold star",
+  );
+  await expect(topic("Topic Four")).toHaveAccessibleName("Topic Four (2)");
+  await expect(topic("Nightmare Mode")).toHaveAccessibleName(
+    "Nightmare Mode: every question (10)",
+  );
+  for (const key of ["Tab", "Space", "Enter"]) await page.keyboard.press(key);
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 8" }),
+  ).toBeVisible();
+
+  await page.goto("/history");
   await expect(page.getByRole("listitem")).toHaveText(
     /Exam: Topic One, Topic Three.*75%.*3 of 4/s,
   );

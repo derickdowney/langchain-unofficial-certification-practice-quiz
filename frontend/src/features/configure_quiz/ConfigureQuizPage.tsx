@@ -32,11 +32,14 @@ import {
   type QuizSettings,
   type QuizMode,
 } from "@/shared/quiz_settings";
+import { bestExams } from "@/shared/ranks";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ConfigureQuizPageProps {
   /** Starts the quiz and opens it. Quizzes are another slice, so the host passes it in. */
   onStart: (request: QuizRequest) => void;
+  /** The mode that is chosen at first. */
+  firstMode?: QuizMode;
   /** Shown above the settings: each unfinished quiz, to continue or delete. */
   continueQuiz: ReactNode;
   /**
@@ -49,6 +52,7 @@ interface ConfigureQuizPageProps {
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
   onStart,
+  firstMode,
   continueQuiz,
   firstKey,
 }: ConfigureQuizPageProps) {
@@ -57,15 +61,16 @@ export function ConfigureQuizPage({
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
       {continueQuiz}
-      <BankStatus onStart={onStart} firstKey={firstKey} />
+      <BankStatus onStart={onStart} firstMode={firstMode} firstKey={firstKey} />
     </main>
   );
 }
 
 function BankStatus({
   onStart,
+  firstMode,
   firstKey,
-}: Pick<ConfigureQuizPageProps, "onStart" | "firstKey">) {
+}: Omit<ConfigureQuizPageProps, "continueQuiz">) {
   const state = useQuestionBank();
   if (state.status === "loading" || firstKey === undefined) {
     return <p>Loading the questions…</p>;
@@ -89,7 +94,12 @@ function BankStatus({
   return state.bank.questions.length === 0 ? (
     <p>There are no questions yet.</p>
   ) : (
-    <QuizSetup bank={state.bank} onStart={onStart} firstKey={firstKey} />
+    <QuizSetup
+      bank={state.bank}
+      onStart={onStart}
+      firstMode={firstMode}
+      firstKey={firstKey}
+    />
   );
 }
 
@@ -99,13 +109,13 @@ const SECTIONS = ["Limit", "Order", "Tags", "Topics"];
 function QuizSetup({
   bank,
   onStart,
+  firstMode = "practice",
   firstKey,
-}: {
+}: Pick<ConfigureQuizPageProps, "onStart" | "firstMode"> & {
   bank: QuestionBank;
-  onStart: ConfigureQuizPageProps["onStart"];
   firstKey: number;
 }) {
-  const [mode, setMode] = useState<QuizMode>("practice");
+  const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [examTopics, setExamTopics] = useState<string[][]>([]);
@@ -123,6 +133,7 @@ function QuizSetup({
     () => missedQuestions(bank.questions, attempts ?? []),
     [bank, attempts],
   );
+  const best = useMemo(() => bestExams(bank, attempts ?? []), [bank, attempts]);
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -267,6 +278,7 @@ function QuizSetup({
           closed={closed}
           onToggle={toggle}
           questionCount={bank.questions.length}
+          best={best}
           nightmareKey={String(firstKey + 2)}
         />
       ) : (

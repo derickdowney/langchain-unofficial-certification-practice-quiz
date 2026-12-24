@@ -1,5 +1,6 @@
 import type { Attempt } from "@/shared/attempts/attempt";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
+import { isWithin, samePath } from "@/shared/question_bank/topics";
 import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
 
 /**
@@ -26,20 +27,6 @@ export function shuffle<T>(items: readonly T[], random: Random): T[] {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
-}
-
-// Paths are compared name by name, never as joined text: "Module 1" must not match "Module 10",
-// and several courses have a "Module 1".
-
-function samePath(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((name, i) => name === b[i]);
-}
-
-/** Whether `path` is `topic` or lies below it. */
-function isWithin(path: readonly string[], topic: readonly string[]): boolean {
-  return (
-    topic.length <= path.length && topic.every((name, i) => name === path[i])
-  );
 }
 
 /** The questions that match both filters, in the bank's order. An empty filter matches every question. */

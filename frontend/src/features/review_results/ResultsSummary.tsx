@@ -1,27 +1,32 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
+  resultsByTopic,
   score,
-  scoreBySection,
+  topicsWithQuestions,
   type AnsweredQuestion,
-  type SectionScore,
+  type TopicResult,
 } from "@/features/review_results/logic";
 import { percent } from "@/shared/grading";
 import { KeyCap } from "@/shared/ui/KeyCap";
+import { RankMark } from "@/shared/ui/RankMark";
 
 interface ResultsSummaryProps {
   answered: readonly AnsweredQuestion[];
-  /** After an exam: also show the score of each exam section. */
+  /** Every topic's path, parents included, in course order. */
+  topics: readonly string[][];
+  /** After an exam: also show the score of each topic, and what it has won there. */
   exam: boolean;
   /** Which quiz it was. Only for one from the history: right after a quiz, the visitor knows. */
   about?: ReactNode;
-  /** Where the way back leads. */
-  back: { to: string; text: string };
+  /** Where the way back leads, with the `state` that the next page gets. */
+  back: { to: string; text: string; state?: unknown };
 }
 
 /** The score, and the way back. */
 export function ResultsSummary({
   answered,
+  topics,
   exam,
   about,
   back,
@@ -47,9 +52,13 @@ export function ResultsSummary({
         Out of {overall.total} total questions, you got {overall.correct}{" "}
         correct and {overall.total - overall.correct} wrong.
       </p>
-      {exam && <SectionTable scores={scoreBySection(answered)} />}
+      {exam && (
+        <TopicTable
+          results={topicsWithQuestions(resultsByTopic(answered, topics))}
+        />
+      )}
       {/* Not Enter: pressed once too often after the last question, it would skip the results. */}
-      <Link to={back.to} aria-keyshortcuts="1">
+      <Link to={back.to} state={back.state} aria-keyshortcuts="1">
         <KeyCap name="1" />
         {back.text}
       </Link>
@@ -57,26 +66,22 @@ export function ResultsSummary({
   );
 }
 
-/** In the exam's order, which people know by heart. */
-function SectionTable({ scores }: { scores: readonly SectionScore[] }) {
+/** What the exam has won, topic by topic, in course order. */
+function TopicTable({ results }: { results: readonly TopicResult[] }) {
   const id = useId();
   return (
     <>
-      <h2 id={id}>Score per Section</h2>
+      <h2 id={id}>Score per Topic</h2>
       <table aria-labelledby={id}>
         <tbody>
-          {scores.map((section) => (
-            <tr
-              key={section.name}
-              className={
-                section.correct === section.total
-                  ? "section-all-correct"
-                  : "section-missed"
-              }
-            >
-              <th scope="row">{section.name}</th>
+          {results.map((topic) => (
+            <tr key={topic.id}>
+              <th scope="row">{topic.name}</th>
               <td>
-                {section.correct} of {section.total} ({percent(section)}%)
+                {topic.correct} of {topic.total}
+              </td>
+              <td>
+                <RankMark percentage={percent(topic)} />
               </td>
             </tr>
           ))}

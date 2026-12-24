@@ -1,5 +1,6 @@
 import { isCorrect } from "@/shared/grading";
-import { EXAM_SECTIONS, type BankQuestion } from "@/shared/question_bank/bank";
+import type { BankQuestion } from "@/shared/question_bank/bank";
+import { isWithin, samePath } from "@/shared/question_bank/topics";
 
 export interface AnsweredQuestion {
   question: BankQuestion;
@@ -27,11 +28,6 @@ export interface TopicResult extends Score {
   questions: QuestionResult[];
   /** Their questions count in this topic's score as well. */
   subtopics: TopicResult[];
-}
-
-export interface SectionScore extends Score {
-  /** The section's name, e.g. "Build". */
-  name: string;
 }
 
 export function score(answered: readonly AnsweredQuestion[]): Score {
@@ -105,24 +101,12 @@ export function onlyWrong(results: readonly TopicResult[]): TopicResult[] {
   }));
 }
 
-/** The score for each exam section that had a question, in the exam's order. */
-export function scoreBySection(
-  answered: readonly AnsweredQuestion[],
-): SectionScore[] {
-  return EXAM_SECTIONS.map(({ id, name }) => ({
-    name,
-    ...score(answered.filter((a) => a.question.section === id)),
-  })).filter(({ total }) => total > 0);
-}
-
-// Paths are compared name by name from the top, because names such as "Module 1" appear in several
-// courses.
-
-/** Whether `path` is `topic` or lies below it. */
-function isWithin(path: readonly string[], topic: readonly string[]): boolean {
-  return topic.every((name, i) => name === path[i]);
-}
-
-function samePath(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && isWithin(a, b);
+/** The topics that have questions right in them, one after the other. Only they are levels to win in an exam. */
+export function topicsWithQuestions(
+  results: readonly TopicResult[],
+): TopicResult[] {
+  return results.flatMap((topic) => [
+    ...(topic.questions.length > 0 ? [topic] : []),
+    ...topicsWithQuestions(topic.subtopics),
+  ]);
 }

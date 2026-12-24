@@ -39,7 +39,7 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
           Back to the start
         </Link>
         {attempts !== undefined && attempts.length > 0 && (
-          <ClearHistory count={attempts.length} onClear={() => void clear()} />
+          <ClearHistory attempts={attempts} onClear={() => void clear()} />
         )}
       </div>
       {attempts?.length === 0 && <p>Your history is empty.</p>}

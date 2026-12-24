@@ -85,4 +85,13 @@ Three styles were drawn, and this one was the clearest: small rounded labels, an
 - The owner has seen it.
 
 ## Completion notes
-_Not started._
+- **`bestExams` gives `{ topics: [{ path, best }], stars, nightmare }`,** with percentages, or `null` where there was no exam. Every topic has a gold star when `stars` is as large as `topics`.
+- **`samePath` and `isWithin` are in `shared/question_bank/topics.ts` now,** because `ranks.ts` is their third user. Two slices each had a copy.
+- **The link from the results brings its quiz's mode along,** after both modes. So after a practice quiz, the start page still begins with Practice Mode. To practice the wrong answers of an exam, a visitor now has to pick Practice Mode first.
+- **The question before "Clear history" only mentions the stars if there was an exam.** Otherwise there are none to lose.
+- **In the results, the star stands alone too,** without a "100%": "11 of 11" is right next to it. The marks in "Review Results" are the same ones as in the table.
+- **Step 8 has no test of its own.** The two end-to-end tests of exams check the marks: one for a red mark and a star, and the way to the next exam with the keyboard alone, and one for Nightmare Mode, which is yellow there (80%).
+- **Checked with the real questions in Chromium, Firefox and WebKit:** everything under *Done when*. The owner approved it on 2026-12-24. For 52 random histories, all 520 marks and 203 rows of results were what a script worked out by itself. The topic with 6 questions went from red (3 of 6) to yellow (5) to gold (6), and a worse exam after that (0) changed nothing.
+- **A label can need a second line,** though a star doesn't make any line higher. In a window of 390 px, "Managed Agents Overview", "LangSmith Agent Server" and "Nightmare Mode" have no room for a label next to them, so their rows are higher with one. A star fits there.
+- 230 of 252 pictures of the pages that this task shouldn't change are identical to those of 5AK. 18 are of an exam's results, and the other 4 differ in one or two pixels, which happens between two runs of the same version as well.
+- The unit tests noticed 59 of 59 deliberate mistakes.

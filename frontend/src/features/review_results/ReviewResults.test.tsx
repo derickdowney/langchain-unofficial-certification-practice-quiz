@@ -76,9 +76,9 @@ const QUIZ = [
 ];
 
 /** The results, opened as by a visitor who wants more than the score. */
-async function renderOpened(quiz: AnsweredQuestion[] = QUIZ) {
+async function renderOpened(quiz: AnsweredQuestion[] = QUIZ, exam = false) {
   const user = userEvent.setup();
-  render(<ReviewResults answered={quiz} topics={TOPICS} />);
+  render(<ReviewResults answered={quiz} topics={TOPICS} exam={exam} />);
   await user.click(screen.getByText("Review Results"));
   return user;
 }
@@ -137,7 +137,7 @@ function choicesOf(prompt: string): [string | null, string][] {
 
 test("the results stay away until a visitor opens them, and then show every topic and every question", async () => {
   const user = userEvent.setup();
-  render(<ReviewResults answered={QUIZ} topics={TOPICS} />);
+  render(<ReviewResults answered={QUIZ} topics={TOPICS} exam={false} />);
   expect(screen.getByRole("heading", { name: "Review Results" })).toBeVisible();
   expect(linesOnScreen()).toEqual([]);
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -157,6 +157,26 @@ test("the results stay away until a visitor opens them, and then show every topi
 
   await user.click(screen.getByText("Review Results"));
   expect(linesOnScreen()).toEqual([]);
+});
+
+test("after an exam, each topic shows what that has won, and those above them have no mark", async () => {
+  const user = await renderOpened(QUIZ, true);
+  await user.click(button("Collapse all"));
+  const lines = [
+    "Module 1 1 of 3",
+    "  Context 0 of 1 ✗ 0%",
+    "  Tools 1 of 2",
+    "    MCP 1 of 2 ✗ 50%",
+    "Module 2 1 of 1",
+    "  Server 1 of 1 ", // With a star.
+  ];
+  expect(linesOnScreen()).toEqual(lines);
+  const [server] = screen.getAllByRole("img", { name: "gold star" });
+  expect(topic("Server")).toContainElement(server);
+  expect(document.querySelector("[class^=topic-]:not(ul)")).toBeNull(); // The colors after a practice quiz.
+
+  await user.click(checkbox());
+  expect(linesOnScreen()).toEqual(lines.slice(0, 4));
 });
 
 test("a topic closes with everything in it, and opens again as it was", async () => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   tickOf,
   toggleTopic,
@@ -12,6 +13,8 @@ export interface TopicPickerProps {
   closed: readonly string[];
   /** Called when the visitor has opened or closed a topic, and at other times too. */
   onToggle: (id: string, details: HTMLDetailsElement) => void;
+  /** Shown at the end of a topic's line. */
+  markOf?: (path: string[]) => ReactNode;
 }
 
 /**
@@ -29,6 +32,7 @@ function TopicList({
   onChange,
   closed,
   onToggle,
+  markOf,
 }: TopicPickerProps & { nodes: TopicNode[] }) {
   return (
     <ul className="topic-list">
@@ -50,7 +54,8 @@ function TopicList({
               />
               <span>
                 {name}{" "}
-                <span className="question-count">({node.questionCount})</span>
+                <span className="question-count">({node.questionCount})</span>{" "}
+                {markOf?.(node.path)}
               </span>
             </label>
             {node.children.length > 0 && (
@@ -67,6 +72,7 @@ function TopicList({
                   onChange={onChange}
                   closed={closed}
                   onToggle={onToggle}
+                  markOf={markOf}
                 />
               </details>
             )}

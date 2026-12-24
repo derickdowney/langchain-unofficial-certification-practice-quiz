@@ -2,7 +2,7 @@
 
 ## Not planned for now
 - A time limit for Exam Mode
-- A passing score, i.e. a "ready for the exam" mark, overall or for each exam section (the owner decided against it in task 5E)
+- A mark that says "ready for the exam", overall or for each exam section (the owner decided against it in task 5E). The passes and gold stars of Exam Mode are only about a topic of this quiz (task 5AL).
 - A web screen for editing questions (content files are used instead)
 - Stopping users from looking up answers (see [bank-loading.md](bank-loading.md))
 - Flagging questions to come back to later (the owner decided against it in task 5H, after trying it)

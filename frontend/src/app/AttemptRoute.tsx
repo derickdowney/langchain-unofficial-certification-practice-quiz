@@ -14,19 +14,22 @@ export function AttemptRoute() {
     <AttemptPage
       renderResults={({ attempt, questions }, about) => {
         const explained = withLatestExplanations(questions, bank);
-        const answered = attempt.answers.map(({ selected }, i) => ({
-          question: explained[i],
-          selected,
-        }));
+        const results = {
+          answered: attempt.answers.map(({ selected }, i) => ({
+            question: explained[i],
+            selected,
+          })),
+          topics: bank?.topics ?? [],
+          exam: attempt.mode === "exam",
+        };
         return (
           <>
             <ResultsSummary
-              answered={answered}
-              exam={attempt.mode === "exam"}
+              {...results}
               about={about}
               back={{ to: "/history", text: "Back to your history" }}
             />
-            <ReviewResults answered={answered} topics={bank?.topics ?? []} />
+            <ReviewResults {...results} />
           </>
         );
       }}

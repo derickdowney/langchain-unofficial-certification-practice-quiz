@@ -211,7 +211,9 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   await page.setViewportSize({ width: 1280, height: 400 });
   await expect(heading("Review Results")).not.toBeInViewport();
   await pressKeyOf(page.locator("summary", { hasText: "Review Results" }));
-  await expect(page.getByText("Topic One")).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.locator("summary", { hasText: "Topic One" }),
+  ).toBeInViewport({ ratio: 1 });
   await pressKeyOf(button("Collapse all"));
   await expect(page.getByRole("article").first()).toBeHidden();
   await pressKeyOf(button("Expand all"));
@@ -799,6 +801,8 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await pressKeyOf(back);
 
   await expect(history).toBeVisible(); // The page has read the finished quizzes.
+  // After an exam, the start page still has Exam Mode chosen.
+  await pressKeyOf(page.getByRole("radio", { name: /^Practice Mode/ }));
   await pressKeyOf(options);
   await expect(
     page.getByRole("group", { name: "Practice options" }),

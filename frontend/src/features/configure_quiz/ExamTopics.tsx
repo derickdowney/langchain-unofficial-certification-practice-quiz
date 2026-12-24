@@ -4,18 +4,26 @@ import {
   TopicPicker,
   type TopicPickerProps,
 } from "@/features/configure_quiz/TopicPicker";
+import { samePath } from "@/shared/question_bank/topics";
+import type { BestExams } from "@/shared/ranks";
 import { KeyCap } from "@/shared/ui/KeyCap";
+import { GoldStar, RankMark } from "@/shared/ui/RankMark";
 
-interface ExamTopicsProps extends TopicPickerProps {
+interface ExamTopicsProps extends Omit<TopicPickerProps, "markOf"> {
   /** How many questions there are in all. */
   questionCount: number;
+  best: BestExams;
   /** The number key of "Nightmare Mode". */
   nightmareKey: string;
 }
 
-/** What an exam asks about: the topics, and below them "Nightmare Mode", which ticks every one. */
+/**
+ * What an exam asks about: the topics, and below them "Nightmare Mode", which ticks every one. Each shows
+ * what its best exam has won.
+ */
 export function ExamTopics({
   questionCount,
+  best,
   nightmareKey,
   ...picker
 }: ExamTopicsProps) {
@@ -31,6 +39,9 @@ export function ExamTopics({
     }
   }, []);
 
+  const mark = (percentage: number | null | undefined) =>
+    percentage != null && <RankMark percentage={percentage} />;
+
   return (
     <fieldset
       ref={groupRef}
@@ -38,8 +49,18 @@ export function ExamTopics({
       tabIndex={-1}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId}>Exam topics</h2>
-      <TopicPicker {...picker} />
+      <div className="exam-topics-title">
+        <h2 id={titleId}>Exam topics</h2>
+        <span>
+          <GoldStar name="Gold stars:" /> {best.stars} of {best.topics.length}
+        </span>
+      </div>
+      <TopicPicker
+        {...picker}
+        markOf={(path) =>
+          mark(best.topics.find((topic) => samePath(topic.path, path))?.best)
+        }
+      />
       <label className="setup-option">
         <KeyCap name={nightmareKey} />
         <input
@@ -52,7 +73,8 @@ export function ExamTopics({
         />
         <span>
           <strong>Nightmare Mode</strong>: every question{" "}
-          <span className="question-count">({questionCount})</span>
+          <span className="question-count">({questionCount})</span>{" "}
+          {mark(best.nightmare)}
         </span>
       </label>
     </fieldset>

@@ -14,15 +14,20 @@ import { ProgressPage } from "@/features/view_progress/ProgressPage";
 
 // The score, and a closed panel with the results of each topic and each question.
 export const results = (quiz: Quiz) => {
-  const answered = answeredQuestions(quiz);
+  const quizResults = {
+    answered: answeredQuestions(quiz),
+    topics: quiz.topics,
+    exam: quiz.mode === "exam",
+  };
+  // The start page then has the same mode chosen (SetupRoute). After an exam, it shows what that has won.
+  const state = { mode: quiz.mode };
   return (
     <>
       <ResultsSummary
-        answered={answered}
-        exam={quiz.mode === "exam"}
-        back={{ to: "/", text: "Back to the start" }}
+        {...quizResults}
+        back={{ to: "/", text: "Back to the start", state }}
       />
-      <ReviewResults answered={answered} topics={quiz.topics} />
+      <ReviewResults {...quizResults} />
     </>
   );
 };

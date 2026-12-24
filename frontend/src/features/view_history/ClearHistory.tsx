@@ -1,15 +1,17 @@
 import { useId, useRef } from "react";
+import type { Attempt } from "@/shared/attempts/attempt";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ClearHistoryProps {
-  /** How many quizzes there are to delete. */
-  count: number;
+  /** The quizzes to delete. */
+  attempts: readonly Attempt[];
   /** Deletes them. */
   onClear: () => void;
 }
 
 /** A button that deletes every finished quiz, but asks first. */
-export function ClearHistory({ count, onClear }: ClearHistoryProps) {
+export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
+  const count = attempts.length;
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -45,8 +47,9 @@ export function ClearHistory({ count, onClear }: ClearHistoryProps) {
           Are you sure you want to clear your history?
         </h2>
         <p id={`${id}-content`}>
-          It has {count} {count === 1 ? "quiz" : "quizzes"}, and the questions
-          you got wrong.
+          It has {count} {count === 1 ? "quiz" : "quizzes"}
+          {attempts.some(({ mode }) => mode === "exam") && ", your stars"}, and
+          the questions you got wrong.
         </p>
         <button
           type="button"

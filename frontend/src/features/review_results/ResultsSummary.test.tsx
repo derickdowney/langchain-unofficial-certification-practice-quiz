@@ -4,24 +4,33 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AnsweredQuestion } from "@/features/review_results/logic";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
-import type { ExamSection } from "@/shared/question_bank/bank";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const TOPICS = [
+  ["Course"],
+  ["Course", "Module 1"],
+  ["Course", "Module 1", "Tools"],
+  ["Course", "Module 1", "MCP"],
+  ["Course", "Module 1", "Skills"],
+  ["Course", "Module 2"],
+  ["Course", "Module 2", "Server"],
+];
+
 function answered(
   right: boolean,
-  section: ExamSection = "build",
+  topic: string[] = TOPICS[2],
 ): AnsweredQuestion {
   return {
     question: {
       id: "q",
       revision_id: 1,
       type: "true_false",
-      section,
-      topic: ["Course"],
+      section: "build",
+      topic,
       prompt: "True?",
       choices: [
         { id: 0, text: "True", correct: true },
@@ -33,12 +42,21 @@ function answered(
   };
 }
 
+/** So many questions of a topic, of which so many are right. */
+const results = (topic: string[], right: number, total: number) =>
+  Array.from({ length: total }, (_, i) => answered(i < right, topic));
+
 const START = { to: "/", text: "Back to the start" };
 
 function renderResults(quiz: AnsweredQuestion[], exam: boolean) {
   render(
     <MemoryRouter>
-      <ResultsSummary answered={quiz} exam={exam} back={START} />
+      <ResultsSummary
+        answered={quiz}
+        topics={TOPICS}
+        exam={exam}
+        back={START}
+      />
     </MemoryRouter>,
   );
 }
@@ -64,12 +82,14 @@ test("shows the overall score, takes the focus and scrolls into view", () => {
 test("1 goes back to the start, and one Enter too many stays on the results", async () => {
   const user = userEvent.setup();
   renderHook(useShortcuts); // As App does.
-  const results = <ResultsSummary answered={[]} exam={false} back={START} />;
+  const summary = (
+    <ResultsSummary answered={[]} topics={[]} exam={false} back={START} />
+  );
   render(
     <MemoryRouter initialEntries={["/quiz"]}>
       <Routes>
         <Route path="/" element={<p>The start page</p>} />
-        <Route path="/quiz" element={<main>{results}</main>} />
+        <Route path="/quiz" element={<main>{summary}</main>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -81,31 +101,39 @@ test("1 goes back to the start, and one Enter too many stays on the results", as
   expect(screen.getByText("The start page")).toBeInTheDocument();
 });
 
-test("after an exam, shows each section's score in the exam's order", () => {
-  const quiz = [
-    answered(true, "test"),
-    answered(true, "build"),
-    answered(false, "deploy"),
-    answered(true, "deploy"),
-    answered(true, "deploy"),
-  ];
-  renderResults(quiz, true);
+test("after an exam, shows each topic's score and what that has won, in course order", () => {
+  const server = ["Course", "Module 2", "Server"];
+  renderResults(
+    [
+      answered(true, server),
+      ...results(["Course", "Module 1", "MCP"], 9, 11),
+      ...results(["Course", "Module 1", "Tools"], 10, 11),
+      ...results(["Course", "Module 1", "Skills"], 7, 9),
+      answered(true, server),
+    ],
+    true,
+  );
 
-  const table = screen.getByRole("table", { name: "Score per Section" });
+  const table = screen.getByRole("table", { name: "Score per Topic" });
   expect(
     within(table)
       .getAllByRole("row")
-      .map((row) => [row.textContent, row.className]),
+      .map((row) => [
+        ...[...row.children].map((cell) => cell.textContent),
+        within(row).getByRole("img").getAttribute("aria-label"),
+      ]),
   ).toEqual([
-    ["Build1 of 1 (100%)", "section-all-correct"],
-    ["Test1 of 1 (100%)", "section-all-correct"],
-    ["Deploy2 of 3 (66%)", "section-missed"],
+    ["Tools", "10 of 11", "✓ 90%", "passed with 90%"],
+    ["MCP", "9 of 11", "✓ 81%", "passed with 81%"],
+    ["Skills", "7 of 9", "✗ 77%", "not passed, 77%"],
+    ["Server", "2 of 2", "", "gold star"],
   ]);
 });
 
-test("after a practice quiz, shows no sections", () => {
+test("after a practice quiz, shows no topics, and nothing is won", () => {
   renderResults([answered(true)], false);
 
-  expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
+  expect(screen.queryByText("Score per Topic")).not.toBeInTheDocument();
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(screen.queryByRole("img")).not.toBeInTheDocument();
 });

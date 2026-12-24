@@ -145,7 +145,7 @@ test("clearing the history asks first, and then says that it's empty", async () 
     name: "Are you sure you want to clear your history?",
   });
   expect(dialog).toHaveAccessibleDescription(
-    "It has 2 quizzes, and the questions you got wrong.",
+    "It has 2 quizzes, your stars, and the questions you got wrong.",
   );
   const [keep, clear] = within(dialog).getAllByRole("button");
   expect(keep).toHaveTextContent("1No, keep it");
@@ -185,11 +185,16 @@ test("the numbers of the question do nothing before it's asked, nor after it's c
 
 test("a quiz that the browser didn't delete is still there", async () => {
   const user = userEvent.setup();
-  vi.mocked(readAttempts).mockResolvedValue([attempt("a")]);
+  vi.mocked(readAttempts).mockResolvedValue([
+    attempt("a", { mode: "practice", settings: DEFAULT_SETTINGS }),
+  ]);
   renderPage();
   await screen.findByRole("list");
   await user.click(clearButton()!);
-  expect(screen.getByRole("dialog")).toHaveTextContent("It has 1 quiz, and");
+  // Only exams win stars.
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+    "It has 1 quiz, and the questions you got wrong.",
+  );
   await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
 
   await vi.waitFor(() => expect(readAttempts).toHaveBeenCalledTimes(2));

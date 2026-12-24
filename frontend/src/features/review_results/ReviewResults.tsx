@@ -3,22 +3,27 @@ import {
   hasWrong,
   onlyWrong,
   resultsByTopic,
+  topicsWithQuestions,
   type AnsweredQuestion,
   type TopicResult,
 } from "@/features/review_results/logic";
 import { ResultsPanel } from "@/features/review_results/ResultsPanel";
 import { ReviewedQuestion } from "@/features/review_results/ReviewedQuestion";
+import { percent } from "@/shared/grading";
 import { KeyCap } from "@/shared/ui/KeyCap";
+import { RankMark } from "@/shared/ui/RankMark";
 
 interface ReviewResultsProps {
   /** In quiz order, each with its choices in the order shown. */
   answered: readonly AnsweredQuestion[];
   /** Every topic's path, parents included, in course order. */
   topics: readonly string[][];
+  /** After an exam: show what it has won in each topic. */
+  exam: boolean;
 }
 
 /** The topics, nested as in the course, each with its score and its questions. */
-export function ReviewResults({ answered, topics }: ReviewResultsProps) {
+export function ReviewResults({ answered, topics, exam }: ReviewResultsProps) {
   const [filtered, setFiltered] = useState(false);
   // The ids of the closed topics. All are open at first, so that every question is there to skim.
   const [closed, setClosed] = useState<readonly string[]>([]);
@@ -53,7 +58,11 @@ export function ReviewResults({ answered, topics }: ReviewResultsProps) {
         className="collapse-all"
         aria-keyshortcuts="3"
         onClick={() =>
-          setClosed(collapsed ? [] : [...closed, ...idsWithQuestions(all)])
+          setClosed(
+            collapsed
+              ? []
+              : [...closed, ...topicsWithQuestions(all).map(({ id }) => id)],
+          )
         }
       >
         <KeyCap name="3" />
@@ -72,19 +81,25 @@ export function ReviewResults({ answered, topics }: ReviewResultsProps) {
           Only show the ones I got wrong
         </label>
       )}
-      <TopicList results={shown} closed={closed} onToggle={toggle} />
+      <TopicList
+        results={shown}
+        exam={exam}
+        closed={closed}
+        onToggle={toggle}
+      />
     </ResultsPanel>
   );
 }
 
 interface TopicListProps {
   results: readonly TopicResult[];
+  exam: boolean;
   closed: readonly string[];
   /** Called when the visitor has opened or closed a topic, and at other times too. */
   onToggle: (id: string, details: HTMLDetailsElement) => void;
 }
 
-function TopicList({ results, closed, onToggle }: TopicListProps) {
+function TopicList({ results, exam, closed, onToggle }: TopicListProps) {
   return (
     <ul className="topic-results">
       {results.map((topic) => (
@@ -95,8 +110,14 @@ function TopicList({ results, closed, onToggle }: TopicListProps) {
           >
             <summary>
               {topic.name}{" "}
-              <span className={colorOf(topic)}>
+              <span className={exam ? undefined : colorOf(topic)}>
                 {topic.correct} of {topic.total}
+                {exam && topic.questions.length > 0 && (
+                  <>
+                    {" "}
+                    <RankMark percentage={percent(topic)} />
+                  </>
+                )}
               </span>
             </summary>
             {topic.questions.map((result) => (
@@ -105,6 +126,7 @@ function TopicList({ results, closed, onToggle }: TopicListProps) {
             {topic.subtopics.length > 0 && (
               <TopicList
                 results={topic.subtopics}
+                exam={exam}
                 closed={closed}
                 onToggle={onToggle}
               />
@@ -116,7 +138,7 @@ function TopicList({ results, closed, onToggle }: TopicListProps) {
   );
 }
 
-/** Only where the questions are. Above them, nearly every score would be red. */
+/** After a practice quiz. Only where the questions are: above them, nearly every score would be red. */
 function colorOf(topic: TopicResult): string | undefined {
   if (topic.questions.length === 0) {
     return undefined;
@@ -134,11 +156,4 @@ function showsQuestions(
       !closed.includes(id) &&
       (questions.length > 0 || showsQuestions(subtopics, closed)),
   );
-}
-
-function idsWithQuestions(results: readonly TopicResult[]): string[] {
-  return results.flatMap(({ id, questions, subtopics }) => [
-    ...(questions.length > 0 ? [id] : []),
-    ...idsWithQuestions(subtopics),
-  ]);
 }

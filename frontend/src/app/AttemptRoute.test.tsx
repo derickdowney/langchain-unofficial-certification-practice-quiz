@@ -89,8 +89,11 @@ async function open(path: string, answer: () => Promise<Response>) {
   return userEvent.setup();
 }
 
+/** The topics in the review. */
 const topics = () =>
-  screen.getAllByText(/^(MCP|Old name)/).map((line) => line.textContent);
+  screen
+    .getAllByText(/^(MCP|Old name)/, { selector: "summary" })
+    .map((line) => line.textContent);
 
 test("a quiz from the history shows its results as they were, though the questions have changed since", async () => {
   await saveAttempt(attempt("exam"), QUESTIONS);
@@ -104,17 +107,20 @@ test("a quiz from the history shows its results as they were, though the questio
     "2026-12-16T21:50:00.000Z",
   );
   expect(screen.getByText("Your score: 50%")).toBeVisible();
-  expect(
-    screen.getByRole("table", { name: "Score per Section" }),
-  ).toHaveTextContent("Deploy1 of 2 (50%)");
-
-  await user.keyboard("2");
+  const table = screen.getByRole("table", { name: "Score per Topic" });
+  const rows = () =>
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.textContent);
   await vi.waitFor(() =>
-    expect(topics()).toEqual([
-      "MCP 0 of 1", // First, as in the bank, although it was asked last.
-      "Old name 1 of 1",
+    expect(rows()).toEqual([
+      "MCP0 of 1✗ 0%", // First, as in the bank, although it was asked last.
+      "Old name1 of 1", // With a star.
     ]),
   );
+
+  await user.keyboard("2");
+  expect(topics()).toEqual(["MCP 0 of 1 ✗ 0%", "Old name 1 of 1 "]);
   const [two, one] = screen.getAllByRole("article");
   expect(one).toHaveTextContent("The question one");
   expect(two).toHaveTextContent("The question two");
@@ -155,14 +161,14 @@ test("a quiz from before there were explanations shows those that its questions 
   expect(screen.queryByText("Why it's new.")).not.toBeInTheDocument();
 });
 
-test("it opens offline and without the question bank as well, and only an exam has sections", async () => {
+test("it opens offline and without the question bank as well, and only an exam wins something", async () => {
   onlineManager.setOnline(false);
   await saveAttempt(attempt("practice"), QUESTIONS);
   const user = await open("/history/practice", () => Promise.reject(Error()));
 
   await screen.findByRole("heading", { name: "Your results" });
   expect(screen.getByText(/^Practice quiz: MCP, Course/)).toBeVisible();
-  expect(screen.queryByText("Score per Section")).not.toBeInTheDocument();
+  expect(screen.queryByText("Score per Topic")).not.toBeInTheDocument();
   await user.keyboard("2");
   expect(topics()).toEqual(["Old name 1 of 1", "MCP 0 of 1"]);
 

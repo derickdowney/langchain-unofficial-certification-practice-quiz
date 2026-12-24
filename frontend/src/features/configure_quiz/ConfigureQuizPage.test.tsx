@@ -123,6 +123,13 @@ const attemptMissing = (...missed: string[]) =>
     })),
   }) as Attempt;
 
+/** A finished exam of every topic, in which these questions were wrong. */
+const nightmareMissing = (...missed: string[]): Attempt => ({
+  ...attemptMissing(...missed),
+  mode: "exam",
+  settings: DEFAULT_SETTINGS,
+});
+
 /** Waits until the questions are loaded. */
 const settings = () => screen.findByRole("group", { name: "Mode" });
 const status = () => screen.getByRole("status");
@@ -645,6 +652,70 @@ test("each setting shows its number, which picks it", async () => {
   expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
   await user.keyboard("4");
   expect(nightmare()).not.toBeChecked();
+});
+
+test.each([
+  {
+    name: "without an exam, no topic has a mark",
+    attempts: [{ ...nightmareMissing(), mode: "practice" as const }],
+    stars: "0 of 3",
+    lines: {
+      "Topic One (2)": [],
+      "Topic Two (1)": [],
+      "Topic Four (1)": [],
+      "Nightmare Mode: every question (4)": [],
+    },
+  },
+  {
+    name: "after an exam, each topic shows what it has won there",
+    attempts: [nightmareMissing("q1", "q4")],
+    stars: "1 of 3",
+    lines: {
+      "Topic One (2) not passed, 50%": ["✗ 50%"],
+      "Topic Two (1) gold star": [""],
+      "Topic Four (1) not passed, 0%": ["✗ 0%"],
+      "Nightmare Mode: every question (4) not passed, 50%": ["✗ 50%"],
+    },
+  },
+  {
+    name: "in the end, every topic has a star, and so has Nightmare Mode",
+    attempts: [nightmareMissing(), nightmareMissing("q1")],
+    stars: "3 of 3",
+    lines: {
+      "Topic One (2) gold star": [""],
+      "Topic Two (1) gold star": [""],
+      "Topic Four (1) gold star": [""],
+      "Nightmare Mode: every question (4) gold star": [""],
+    },
+  },
+])("$name", async ({ attempts, stars, lines }) => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue(attempts);
+  renderPage();
+  await settings();
+  await screen.findByRole("link", { name: "Your history" }); // So the quizzes are read, too.
+  await user.click(mode("Exam Mode"));
+
+  const count = screen.getByRole("img", { name: "Gold stars:" }).parentElement!;
+  expect(count.textContent.trim()).toBe(stars);
+  const marksIn = (element: HTMLElement) =>
+    within(element)
+      .queryAllByRole("img")
+      .map((mark) => mark.textContent);
+  for (const [name, marks] of Object.entries(lines)) {
+    const line = screen.getByRole("checkbox", { name }).closest("label")!;
+    expect(marksIn(line)).toEqual(marks);
+  }
+  // None for a course or a module.
+  expect(marksIn(group("Exam topics"))).toHaveLength(
+    1 + Object.values(lines).flat().length,
+  );
+
+  await user.click(mode("Practice Mode"));
+  await openEverything(user);
+  expect(topic(/^Topic One \(2\)$/)).toBeVisible();
+  expect(screen.queryByRole("img")).toBeNull();
 });
 
 test("after its number, Tab goes to the first topic of the exam", async () => {

@@ -11,7 +11,7 @@ Users never have to sign in.
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
 - **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in Module 2 would be called "Exam: Module 2". Only practice quizzes from before task 5AK can still have a module's name.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
-- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, and the results of the last quiz. An unfinished quiz stays. Signed in, it clears the history in the account.
+- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account.
 - Not signed in, the page says that the history is kept in this browser only, and that Safari deletes it after about a week without a visit. Safari does that to every site's data.
 - Each attempt records:
   - when it started and finished
@@ -19,7 +19,7 @@ Users never have to sign in.
   - every question shown, by its revision, the order of its choices, and the answer or answers chosen
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
-- The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)).
+- The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)). Neither are the gold stars and passes of Exam Mode ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)), so exams from before there were any count too.
 - When a visitor signs in, the app offers to move the history stored in their browser into their account.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.

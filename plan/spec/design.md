@@ -6,7 +6,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **Plain:** dark text on white, or light text on near-black in the dark theme, in the visitor's own system font. Thin gray lines separate the parts of a page, and the main button is a solid block in the color of the text.
 - **Few words.** Each choice on the start page is one short line, with only what a visitor needs to make it. The rest is in a panel, or shows later in the quiz. A list of topics is nested as in the course, so that no name is there twice.
 - **What only some visitors want stays closed,** behind one line with a triangle: "Practice options" on the start page, "Explanation" below an answered question, and "Review Results" on the results. In "Practice options", the sections are closed at first too, so that the visitor sees all of them at once. In "Review Results", the topics are open at first, but the questions and their explanations aren't, so that the visitor skims the questions without their choices. One button in each panel, "Collapse all" or "Expand all", closes or opens them together. They all work the same way. Opening one moves the page only if the visitor wouldn't see what has opened.
-- **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
+- **A color always means something.** In a quiz, blue, green, red and amber show how each choice was answered. Yellow belongs to the disclaimer and to "Under construction", and in Exam Mode to a pass and the gold star.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
 - **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone, until the visitor opens the options or picks Exam Mode with its topics. Only with two unfinished quizzes does the footer come after its end. Held sideways, every text keeps its size.
@@ -23,6 +23,13 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the topics of an exam, the options and their sections in the "Practice options" panel, and the topics, questions and explanations in "Review Results", because there can be hundreds. Nor has the slider in the progress, which the arrow keys move. Tab reaches all of them, and Enter opens a line.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
 - **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
+
+## The marks of an exam
+What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) looks the same next to a topic on the start page and in the results.
+- **A gold star stands alone, and the others are small rounded labels** in green, yellow or red. So a star is what stands out in a list of them. Three styles were drawn, and this one was the clearest.
+- **Color is never the only difference:** a label also has ✓ or ✗ and its percentage. Screen readers get words, e.g. "passed with 83%".
+- **The star is drawn, not a character,** because not every font has one. In the light theme it has a dark outline, because gold on white has almost no contrast.
+- **A mark is as high as a line of text,** so that the topics stay where they are when they win something. In a narrow window, one that no longer fits next to a long name goes to a second line.
 
 ## Light and dark
 - **At first the page follows the device's setting.** One button in the footer changes that, and the browser remembers the choice.
