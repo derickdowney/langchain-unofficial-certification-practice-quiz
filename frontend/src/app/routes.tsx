@@ -1,7 +1,9 @@
 import type { RouteObject } from "react-router";
 import { AttemptRoute } from "@/app/AttemptRoute";
 import { HistoryRoute } from "@/app/HistoryRoute";
+import { MinigameNews } from "@/app/MinigameNews";
 import { SetupRoute } from "@/app/SetupRoute";
+import { MinigamePage } from "@/features/play_minigame/MinigamePage";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
 import { ReviewResults } from "@/features/review_results/ReviewResults";
 import {
@@ -25,6 +27,7 @@ export const results = (quiz: Quiz) => {
     <>
       <ResultsSummary
         {...quizResults}
+        news={quizResults.exam && <MinigameNews quiz={quiz} />}
         back={{ to: "/", text: "Back to the start", state }}
       />
       <ReviewResults {...quizResults} />
@@ -46,4 +49,5 @@ export const routes: RouteObject[] = [
   { path: "/history", element: <HistoryRoute /> },
   { path: "/history/:id", element: <AttemptRoute /> },
   { path: "/progress", element: <ProgressPage /> },
+  { path: "/game", element: <MinigamePage /> },
 ];

@@ -1,0 +1,31 @@
+import { toAttempt, type Quiz } from "@/features/take_quiz/logic";
+import type { Attempt } from "@/shared/attempts/attempt";
+import { useAttempts } from "@/shared/attempts/useAttempts";
+import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
+import { bestExams, hasEveryStar } from "@/shared/ranks";
+
+/**
+ * Says where the minigame is, below the scores of the exam that won the last gold star. On a phone, its row on
+ * the start page is out of sight, so nobody would find it otherwise.
+ */
+export function MinigameNews({ quiz }: { quiz: Quiz }) {
+  const attempts = useAttempts();
+  const state = useQuestionBank();
+  if (!attempts || state.status !== "ready") {
+    return null;
+  }
+  // The browser may still be saving this quiz. After a refresh, it's among the others.
+  const others = attempts.filter(({ id }) => id !== quiz.id);
+  const all = [...others, toAttempt(quiz, quiz.startedAt)]; // No matter when it ended.
+  const isComplete = (exams: readonly Attempt[]) =>
+    hasEveryStar(bestExams(state.bank, exams));
+  if (isComplete(others) || !isComplete(all)) {
+    return null;
+  }
+  return (
+    <p className="minigame-news">
+      <strong>Every topic has a gold star.</strong> There's now a minigame at
+      the bottom of Exam Mode.
+    </p>
+  );
+}

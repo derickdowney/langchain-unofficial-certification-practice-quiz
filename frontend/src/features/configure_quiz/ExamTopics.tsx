@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { isEverything } from "@/features/configure_quiz/logic";
 import {
   TopicPicker,
@@ -15,6 +15,8 @@ interface ExamTopicsProps extends Omit<TopicPickerProps, "markOf"> {
   best: BestExams;
   /** The number key of "Nightmare Mode". */
   nightmareKey: string;
+  /** The rows below it. */
+  children: ReactNode;
 }
 
 /**
@@ -25,6 +27,7 @@ export function ExamTopics({
   questionCount,
   best,
   nightmareKey,
+  children,
   ...picker
 }: ExamTopicsProps) {
   const { tree, chosen, onChange } = picker;
@@ -77,6 +80,7 @@ export function ExamTopics({
           {mark(best.nightmare)}
         </span>
       </label>
+      {children}
     </fieldset>
   );
 }

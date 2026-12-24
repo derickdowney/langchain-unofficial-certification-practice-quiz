@@ -32,12 +32,14 @@ import {
   type QuizSettings,
   type QuizMode,
 } from "@/shared/quiz_settings";
-import { bestExams } from "@/shared/ranks";
+import { bestExams, hasEveryStar } from "@/shared/ranks";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ConfigureQuizPageProps {
   /** Starts the quiz and opens it. Quizzes are another slice, so the host passes it in. */
   onStart: (request: QuizRequest) => void;
+  /** For those who have a gold star for every topic. It's another slice as well. */
+  minigame: { bestScore: number | null; onStart: () => void };
   /** The mode that is chosen at first. */
   firstMode?: QuizMode;
   /** Shown above the settings: each unfinished quiz, to continue or delete. */
@@ -51,26 +53,22 @@ interface ConfigureQuizPageProps {
 
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
-  onStart,
-  firstMode,
   continueQuiz,
-  firstKey,
+  ...setup
 }: ConfigureQuizPageProps) {
   return (
     <main>
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
       {continueQuiz}
-      <BankStatus onStart={onStart} firstMode={firstMode} firstKey={firstKey} />
+      <BankStatus {...setup} />
     </main>
   );
 }
 
-function BankStatus({
-  onStart,
-  firstMode,
-  firstKey,
-}: Omit<ConfigureQuizPageProps, "continueQuiz">) {
+type SetupProps = Omit<ConfigureQuizPageProps, "continueQuiz">;
+
+function BankStatus({ firstKey, ...setup }: SetupProps) {
   const state = useQuestionBank();
   if (state.status === "loading" || firstKey === undefined) {
     return <p>Loading the questions…</p>;
@@ -94,12 +92,7 @@ function BankStatus({
   return state.bank.questions.length === 0 ? (
     <p>There are no questions yet.</p>
   ) : (
-    <QuizSetup
-      bank={state.bank}
-      onStart={onStart}
-      firstMode={firstMode}
-      firstKey={firstKey}
-    />
+    <QuizSetup {...setup} bank={state.bank} firstKey={firstKey} />
   );
 }
 
@@ -109,16 +102,16 @@ const SECTIONS = ["Limit", "Order", "Tags", "Topics"];
 function QuizSetup({
   bank,
   onStart,
+  minigame,
   firstMode = "practice",
   firstKey,
-}: Pick<ConfigureQuizPageProps, "onStart" | "firstMode"> & {
-  bank: QuestionBank;
-  firstKey: number;
-}) {
+}: SetupProps & { bank: QuestionBank; firstKey: number }) {
   const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [examTopics, setExamTopics] = useState<string[][]>([]);
+  // Instead of an exam, so never together with one of its topics.
+  const [playing, setPlaying] = useState(false);
   // As typed, so that the field can hold "" or a number the browser won't accept.
   const [lengthText, setLengthText] = useState("");
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
@@ -139,9 +132,12 @@ function QuizSetup({
 
   const exam = mode === "exam";
   const collapseKey = String(firstKey + 3);
-  // The keys count what is on the screen: only the open options have a "Collapse all".
-  const historyKey = firstKey + (optionsOpen && !exam ? 4 : 3);
-  // With two unfinished quizzes and the options open, all nine are taken.
+  const hasMinigame = exam && hasEveryStar(best);
+  const startsGame = hasMinigame && playing;
+  // The keys count what is on the screen: only the open options have a "Collapse all", and only an exam can
+  // have a minigame.
+  const historyKey = firstKey + (hasMinigame || (optionsOpen && !exam) ? 4 : 3);
+  // With two unfinished quizzes and one of those, all nine are taken.
   const progressKey = historyKey < 9 ? String(historyKey + 1) : undefined;
   const chosen = describeSettings(settings);
   const sections = SECTIONS.filter(
@@ -238,6 +234,10 @@ function QuizSetup({
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
+    if (startsGame) {
+      minigame.onStart();
+      return;
+    }
     onStart({
       mode,
       bank,
@@ -274,13 +274,32 @@ function QuizSetup({
         <ExamTopics
           tree={tree}
           chosen={examTopics}
-          onChange={setExamTopics}
+          onChange={(topics) => {
+            setExamTopics(topics);
+            setPlaying(false);
+          }}
           closed={closed}
           onToggle={toggle}
           questionCount={bank.questions.length}
           best={best}
           nightmareKey={String(firstKey + 2)}
-        />
+        >
+          {hasMinigame && (
+            <label className="setup-option">
+              <KeyCap name={String(firstKey + 3)} />
+              <input
+                type="checkbox"
+                aria-keyshortcuts={String(firstKey + 3)}
+                checked={playing}
+                onChange={() => {
+                  setPlaying(!playing);
+                  setExamTopics([]);
+                }}
+              />
+              <strong>Minigame</strong>
+            </label>
+          )}
+        </ExamTopics>
       ) : (
         <details
           className="practice-options"
@@ -407,16 +426,18 @@ function QuizSetup({
       )}
       <div ref={lastRowRef} className="setup-start">
         <p role="status">
-          {count > 0
-            ? inWords(count)
-            : exam
-              ? "Choose a topic"
-              : "No question matches"}
+          {startsGame
+            ? minigame.bestScore !== null && `Best score: ${minigame.bestScore}`
+            : count > 0
+              ? inWords(count)
+              : exam
+                ? "Choose a topic"
+                : "No question matches"}
         </p>
         <button
           type="submit"
           className="primary-button"
-          disabled={count === 0}
+          disabled={count === 0 && !startsGame}
           // With the topics or the options, the page can be long, and Space scrolls it.
           aria-keyshortcuts={exam || optionsOpen ? "Enter" : "Enter Space"}
         >

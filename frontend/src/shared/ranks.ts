@@ -23,6 +23,11 @@ export interface BestExams {
   nightmare: number | null;
 }
 
+/** Whether every topic has a gold star, which wins the minigame. */
+export function hasEveryStar({ stars, topics }: BestExams): boolean {
+  return stars === topics.length;
+}
+
 /**
  * Nothing of this is stored. It always follows from the finished quizzes and from the questions that
  * there are now. An exam of several topics counts for each of them, by its score in that topic alone.

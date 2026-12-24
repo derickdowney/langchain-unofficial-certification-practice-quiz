@@ -68,7 +68,7 @@ test("a visitor accepts the disclaimer, takes the quiz and sees the results", as
     await answer(page, question);
 
     await expect(page.getByRole("status")).toHaveText(
-      question.wrong ? "Incorrect" : "Correct",
+      question.right ? "Incorrect" : "Correct",
     );
     await expect(explanation).toBeVisible();
     await expect(sources).toBeHidden(); // Closed again after each answer.
@@ -173,7 +173,7 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
     await expect(heading(`Question ${number} of 10`)).toBeVisible();
     const question = await answerWithKeys(page);
     await expect(page.getByRole("status")).toHaveText(
-      question.wrong ? "Incorrect" : "Correct",
+      question.right ? "Incorrect" : "Correct",
     );
     // The focus stays on the button, so that the next Enter or Space still goes on.
     await expect(sources).toBeHidden();
@@ -417,7 +417,7 @@ test("a phone always shows the button that goes on, without scrolling", async ({
     await expect(next).toBeInViewport(WHOLE);
     await expect(back).toBeInViewport(WHOLE);
     await expectApart(back, verdict, next);
-    if (question.wrong) {
+    if (question.right) {
       await expect(missed).toBeInViewport({ ratio: 1 });
       await expectApart(missed, verdict, next);
     }
@@ -717,7 +717,7 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
   await expect(choices).toHaveText(order);
   await answer(page, question);
   await expect(page.getByRole("status")).toHaveText(
-    question.wrong ? "Incorrect" : "Correct",
+    question.right ? "Incorrect" : "Correct",
   );
 
   // Its keys come before those of the modes, as on the screen.
@@ -816,7 +816,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   for (const number of [1, 2]) {
     await questionNumber(number, 2);
     const question = await questionOnScreen(page);
-    expect(question.wrong).toBe(true);
+    expect(question.right).toBeDefined();
     // One of them is right this time.
     const pick = question.multiple ? ["2", "4"] : question.pick;
     await answer(page, { ...question, pick });

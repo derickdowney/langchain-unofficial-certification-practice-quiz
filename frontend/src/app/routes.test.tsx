@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
-import { expect, test, vi } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { beforeEach, expect, test, vi } from "vitest";
 import { results, routes } from "@/app/routes";
 import type { Quiz } from "@/features/take_quiz/logic";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
@@ -40,11 +41,40 @@ function finished(mode: QuizMode): Quiz {
   };
 }
 
+beforeEach(() => {
+  vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
+});
+
+/** Shows the results of a quiz that has just ended. The site's other pages are there as well. */
+function renderResults(quiz: Quiz) {
+  const bank: QuestionBank = {
+    format: BANK_FORMAT,
+    version: quiz.bankVersion,
+    topics: quiz.topics,
+    questions: quiz.questions,
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json(bank)),
+  );
+  renderHook(useShortcuts); // As App does.
+  const page = <main>{results(quiz)}</main>;
+  const router = createMemoryRouter(
+    [...routes, { path: "/results", element: page }],
+    { initialEntries: ["/results"] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
 test.each<[QuizMode, string[]]>([
   ["exam", ["Score per Topic", "Review Results"]],
   ["practice", ["Review Results"]],
 ])("only an exam ends with a table of the topics (%s)", (mode, parts) => {
-  render(<MemoryRouter>{results(finished(mode))}</MemoryRouter>);
+  renderResults(finished(mode));
 
   expect(screen.getByRole("heading", { name: "Your results" })).toBeVisible();
   expect(
@@ -59,7 +89,7 @@ test("the topics are in course order, however they were asked", () => {
     ["Course", "Skills"],
     ["Course", "MCP"],
   ];
-  const page = results({
+  renderResults({
     ...quiz,
     topics: [["Course"], ...topics],
     questions: topics
@@ -67,7 +97,6 @@ test("the topics are in course order, however they were asked", () => {
       .map((topic, i) => ({ ...question, id: `q${i}`, topic })),
     answers: [[0], [1]],
   });
-  render(<MemoryRouter>{page}</MemoryRouter>);
 
   expect(
     screen.getAllByRole("rowheader").map(({ textContent }) => textContent),
@@ -78,7 +107,7 @@ test.each<QuizMode>(["exam", "practice"])(
   "the results explain each answer in both modes (%s)",
   async (mode) => {
     const user = userEvent.setup();
-    render(<MemoryRouter>{results(finished(mode))}</MemoryRouter>);
+    renderResults(finished(mode));
     await user.click(screen.getByText("Review Results"));
     expect(screen.getByText("It just is.")).not.toBeVisible();
 
@@ -97,9 +126,7 @@ test.each<QuizMode>(["exam", "practice"])(
   "after both modes (%s), 1 goes back, 2 opens the results, 3 collapses them, and 4 is for the checkbox",
   async (mode) => {
     const user = userEvent.setup();
-    renderHook(useShortcuts); // As App does.
-    const page = <main>{results(finished(mode))}</main>;
-    render(<MemoryRouter>{page}</MemoryRouter>);
+    renderResults(finished(mode));
     const line = screen.getByText("Review Results").closest("summary");
     const topic = () => screen.queryByText("Course", { selector: "summary" });
     expect(screen.getByRole("link")).toHaveTextContent(/^1/);
@@ -137,29 +164,8 @@ test.each<[QuizMode, RegExp]>([
 ])(
   "back at the start, the mode is still the same (%s), and nothing else is chosen",
   async (mode, name) => {
-    const { bankVersion: version, topics, questions } = finished(mode);
-    const bank: QuestionBank = {
-      format: BANK_FORMAT,
-      version,
-      topics,
-      questions,
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json(bank)),
-    );
     const user = userEvent.setup();
-    renderHook(useShortcuts); // As App does.
-    const page = <main>{results(finished(mode))}</main>;
-    const router = createMemoryRouter(
-      [...routes, { path: "/results", element: page }],
-      { initialEntries: ["/results"] },
-    );
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
+    renderResults(finished(mode));
 
     await user.keyboard("1");
     expect(await screen.findByRole("radio", { name })).toBeChecked();

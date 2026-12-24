@@ -19,6 +19,8 @@ interface ResultsSummaryProps {
   exam: boolean;
   /** Which quiz it was. Only for one from the history: right after a quiz, the visitor knows. */
   about?: ReactNode;
+  /** Shown below the scores. */
+  news?: ReactNode;
   /** Where the way back leads, with the `state` that the next page gets. */
   back: { to: string; text: string; state?: unknown };
 }
@@ -29,6 +31,7 @@ export function ResultsSummary({
   topics,
   exam,
   about,
+  news,
   back,
 }: ResultsSummaryProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -57,6 +60,7 @@ export function ResultsSummary({
           results={topicsWithQuestions(resultsByTopic(answered, topics))}
         />
       )}
+      {news}
       {/* Not Enter: pressed once too often after the last question, it would skip the results. */}
       <Link to={back.to} state={back.state} aria-keyshortcuts="1">
         <KeyCap name="1" />

@@ -6,8 +6,8 @@ export interface Question {
   /** The choices to pick. */
   pick: string[];
   multiple?: boolean;
-  /** Answered wrong on purpose. */
-  wrong?: boolean;
+  /** The right choices, where `pick` is wrong on purpose. */
+  right?: string[];
 }
 
 /** The questions in e2e/content/, which every quiz shuffles. */
@@ -15,9 +15,9 @@ export const QUESTIONS: Question[] = [
   { prompt: "What color is a clear daytime sky?", pick: ["Blue"] },
   {
     prompt: "Select all the even numbers.",
-    pick: ["2"], // Without 4, so it's only partly right.
+    pick: ["2"], // Only partly right.
     multiple: true,
-    wrong: true,
+    right: ["2", "4"],
   },
   { prompt: "What does this print?", pick: ["5"] },
   { prompt: "Water is wet.", pick: ["True"] },
@@ -32,7 +32,7 @@ export const QUESTIONS: Question[] = [
     multiple: true,
   },
   { prompt: "How many apples are left?", pick: ["5"] },
-  { prompt: "The sun is cold.", pick: ["True"], wrong: true },
+  { prompt: "The sun is cold.", pick: ["True"], right: ["False"] },
   {
     prompt: "Select all the weekend days.",
     pick: ["Saturday", "Sunday"],

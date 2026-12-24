@@ -323,6 +323,13 @@ a .key {
   stroke-linejoin: round;
 }
 
+/* Below the scores of the exam that won the last gold star (MinigameNews). */
+.minigame-news {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--gold-edge);
+  border-radius: 0.25rem;
+}
+
 /* Prompts and choices (MarkdownText). */
 
 /* So that a one-line choice lines up with its radio button. */
@@ -387,7 +394,8 @@ a .key {
 .question-card h1:focus,
 .results h1:focus,
 .history h1:focus,
-.progress h1:focus {
+.progress h1:focus,
+.minigame h1:focus {
   outline: none;
 }
 
@@ -1469,4 +1477,118 @@ html:has(.setup-start) {
 .setup-start button {
   flex: none; /* If the row is too narrow, as for "No question matches", the text next to it wraps. */
   scroll-margin-bottom: -6rem; /* Always in view, so the page doesn't move for it. */
+}
+
+/* The minigame (MinigamePage). Nothing else on the site moves by itself, or is drawn only for fun. */
+.minigame-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums; /* So that nothing moves while the score counts up. */
+}
+
+/* A finger that jumps never moves the page, zooms in or selects anything. */
+.minigame-field {
+  margin-top: 1rem;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* On a phone, the thumb is near the bottom of the window. So it can jump from anywhere above the footer. */
+@media (pointer: coarse) {
+  .minigame {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .minigame-field {
+    flex: 1;
+  }
+}
+
+/* As wide as the page, or less, so that everything above it and the row below it are in view with it. */
+.minigame-field > svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc((100svh - 15rem) * 8 / 3);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+.minigame-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.minigame-row p {
+  margin: 0;
+  font-weight: bold;
+  text-wrap: balance;
+}
+
+.minigame-row .primary-button {
+  flex: none;
+}
+
+/* In a low window, as on a phone held sideways, all of it moves closer together. */
+@media (max-height: 30rem) {
+  .minigame h1 {
+    margin: 0.5rem 0;
+    font-size: 1.25rem;
+  }
+
+  .minigame-field,
+  .minigame-row {
+    margin-top: 0.5rem;
+  }
+
+  .minigame-field > svg {
+    max-width: max(15rem, calc((100svh - 12rem) * 8 / 3));
+  }
+}
+
+.minigame-ground,
+.minigame-stones {
+  stroke: var(--border);
+}
+
+/* Small stones below the ground, which move with it. */
+.minigame-stones {
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 37 1 21 5 43;
+}
+
+.minigame-cross {
+  fill: none;
+  stroke: var(--wrong);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.minigame-key-edge {
+  fill: var(--border);
+}
+
+.minigame-key {
+  fill: var(--paper);
+}
+
+.minigame-key-sign {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

@@ -46,5 +46,8 @@ The quiz runs in the browser without calling the API, so the frontend records th
 - `app.quiz.only` is `missed` if the quiz asks only questions that the visitor got wrong before, and `all` otherwise.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
 
+### The minigame
+`game.finish` is recorded at the end of each game, with `app.game.score`. It has no quiz attributes, because the game isn't a quiz. Each jump also sends the `click` spans that the SDK records for every click, and for every key that presses a control.
+
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

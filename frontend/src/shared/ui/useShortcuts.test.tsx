@@ -89,7 +89,6 @@ test.each([
   ["Ctrl", { key: "1", ctrlKey: true }, []],
   ["Alt", { key: "1", altKey: true }, []],
   ["Cmd", { key: "1", metaKey: true }, []],
-  ["a key that is held down", { key: "1", repeat: true }, []],
   ["a key that types Japanese", { key: "Enter", isComposing: true }, []],
 ])("%s", (_name, press, expected) => {
   const pressed = renderPage(
@@ -106,6 +105,18 @@ test.each([
   expect(fireEvent.keyDown(document.body, press)).toBe(expected.length === 0);
 
   expect(pressed).toEqual(expected);
+});
+
+test("a key that is held down presses once, and the browser doesn't scroll with it either", () => {
+  const pressed = renderPage();
+  const press = (key: string, repeat: boolean) =>
+    fireEvent.keyDown(document.body, { key, repeat });
+
+  expect(press(" ", false)).toBe(false);
+  expect(press(" ", true)).toBe(false);
+  expect(press(" ", true)).toBe(false);
+  expect(pressed).toEqual(["Go"]);
+  expect(press("2", true)).toBe(true); // It has no control here.
 });
 
 test("a key that something else has used does nothing here", () => {

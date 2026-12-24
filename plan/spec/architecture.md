@@ -42,6 +42,7 @@ frontend/src/
     review_results/
     view_history/
     view_progress/            # how many questions the user knew after each quiz
+    play_minigame/            # the game that a gold star for every topic wins
     sign_in/
   shared/                     # question bank cache (IndexedDB), API client, telemetry, UI building blocks
   app/                        # router and providers; they only register features

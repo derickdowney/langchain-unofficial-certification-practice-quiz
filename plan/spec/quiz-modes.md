@@ -39,6 +39,14 @@ Each topic shows how well its best exam went:
 - **Nothing is locked, and nothing is chosen for the user.** They pick any topics, in any order.
 - A mark is about this quiz only. Nothing says what it means for the real exam ([disclaimer.md](disclaimer.md)).
 
+### The minigame
+A gold star for every topic wins a small game, "Jump over the wrong answers".
+- **"Minigame" is then the last row of Exam Mode,** below "Nightmare Mode". It takes the place of an exam: ticking it unticks the topics, and ticking a topic unticks it. "Start quiz" plays it, and next to that is the best score. A new topic in the course hides the row until it has its star too.
+- **The results say so once,** after the exam that won the last star: "Every topic has a gold star. There's now a minigame at the bottom of Exam Mode."
+- **One press is all it takes:** the site's Enter key runs along a line, and red ✗ come towards it. Enter, Space, a click or a tap makes it jump, and each ✗ behind it is a point. Nothing moves before the first jump. After the end, the next press plays again, but only after a moment, so that a jump that came too late doesn't hide the score.
+- **The whole game slowly speeds up,** the ✗ as well as the jumps and the gaps between the ✗. After half a minute, everything is twice as fast. That goes on until the player misses one, so no game lasts forever.
+- **It isn't a quiz.** It isn't in the history, and an unfinished exam stays as it is. Its page, `/game`, isn't protected: whoever finds it may play.
+
 ## Practice Mode
 - **Its topics are its own.** Each mode keeps its choice while the other one is picked.
 - **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. While it's closed, its line also says what they have changed, e.g. "MCP, at most 20 questions".
@@ -76,10 +84,11 @@ Each topic shows how well its best exam went:
 - **After an answer, the page moves just far enough to show what is new:** the line "Explanation", and the choices that were marked. If not all of it fits, the choices matter more, and most of all the correct ones that the user missed. The question's text may leave the screen, because the user has just read it.
 - **An older quiz gets the explanations too.** A quiz keeps its questions as they were when it started. But its explanations and sources are always the latest ones, unless the question itself has changed since.
 - **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only four kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Nightmare Mode" in an exam, or "Practice options" and their "Collapse all" while they're open, "Your history" and "Your progress", in a question its choices, on the results the way back, "Review Results", "Collapse all" and the checkbox, in the history the way back and the newest seven quizzes, and in the progress the way back and the chosen quiz. If all nine are taken, as with two unfinished quizzes and the options open, "Your progress" has none. In multiple select they tick or untick. One number is always the same: 9 clears the history.
-  - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question.
+  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Nightmare Mode" and "Minigame" in an exam, or "Practice options" and their "Collapse all" while they're open, "Your history" and "Your progress", in a question its choices, on the results the way back, "Review Results", "Collapse all" and the checkbox, in the history the way back and the newest seven quizzes, in the progress the way back and the chosen quiz, and in the minigame the way back. If all nine are taken, as with two unfinished quizzes and the options open, "Your progress" has none. In multiple select they tick or untick. One number is always the same: 9 clears the history.
+  - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question. In the minigame, it jumps.
   - *← and → look back* in Practice Mode, and forward again. In the progress, they move the slider while it has the focus.
   - *E opens the explanation* of an answered question, and closes it. It's the only letter, because the choices can take up all nine numbers.
 - **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz or the history, Enter and Esc keep it, and only 2 deletes it. No key deletes anything if it's pressed twice in the history, because 9 asks and 2 deletes.
 - **Enter doesn't leave the results.** Pressed once too often after the last question, it would skip them. 1 goes back to the start.
-- Space also goes on from an answered question, and starts the quiz while the start page is short: with the topics of an exam or the practice options, it scrolls. Nothing shows it, because one key for each control is enough.
+- Space also goes on from an answered question, jumps in the minigame, and starts the quiz while the start page is short: with the topics of an exam or the practice options, it scrolls. Nothing shows it, because one key for each control is enough.
+- **A key that is held down counts once.** It doesn't scroll the page either, if it has a control there.

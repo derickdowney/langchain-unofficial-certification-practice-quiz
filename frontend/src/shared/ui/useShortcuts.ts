@@ -43,6 +43,9 @@ function pressControl(event: KeyboardEvent): void {
     // Otherwise the browser acts on the key as well. After the Enter that submits an answer, it
     // would also press "Next question", which has the focus by then. Space would scroll the page.
     event.preventDefault();
+    if (event.repeat) {
+      return; // A key that is held down counts once.
+    }
     // Nothing would seem to happen if it's off the screen, as at the end of an exam's long list.
     control.scrollIntoView({ block: "nearest" });
     control.click();
@@ -51,10 +54,10 @@ function pressControl(event: KeyboardEvent): void {
 
 /** The key's name in `aria-keyshortcuts`, or null if the page has no use for it. */
 function keyOf(event: KeyboardEvent): string | null {
-  // Keys held with Shift, Ctrl, Alt or Cmd belong to the browser. A key that is held down counts
-  // once, and one that is part of typing a character, as for Japanese, doesn't count.
-  const { shiftKey, ctrlKey, altKey, metaKey, repeat, isComposing } = event;
-  if (shiftKey || ctrlKey || altKey || metaKey || repeat || isComposing) {
+  // Keys held with Shift, Ctrl, Alt or Cmd belong to the browser. One that is part of typing a character,
+  // as for Japanese, doesn't count.
+  const { shiftKey, ctrlKey, altKey, metaKey, isComposing } = event;
+  if (shiftKey || ctrlKey || altKey || metaKey || isComposing) {
     return null;
   }
   if (event.key === "Enter") {

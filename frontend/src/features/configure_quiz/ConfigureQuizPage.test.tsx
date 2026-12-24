@@ -28,6 +28,7 @@ vi.mock(import("@/shared/attempts/store"), () => ({ readAttempts: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(readAttempts).mockReset().mockResolvedValue([]);
+  minigame.onStart.mockReset();
 });
 
 afterEach(() => {
@@ -77,8 +78,13 @@ const bank: QuestionBank = {
 // jsdom has no IndexedDB, so these tests always download the bank.
 const bankResponse = (body: QuestionBank = bank) => Response.json(body);
 
+const minigame = {
+  bestScore: 14 as number | null,
+  onStart: vi.fn<() => void>(),
+};
+
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
-function renderPage(alongside?: ReactNode, firstKey = 2) {
+function renderPage(alongside?: ReactNode, firstKey = 2, game = minigame) {
   // retry: false, because the default retries would outlast the test's timeout.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -88,6 +94,7 @@ function renderPage(alongside?: ReactNode, firstKey = 2) {
   const page = (
     <ConfigureQuizPage
       onStart={onStart}
+      minigame={game}
       continueQuiz={<p>Continue the quiz</p>}
       firstKey={firstKey}
     />
@@ -707,6 +714,10 @@ test.each([
     const line = screen.getByRole("checkbox", { name }).closest("label")!;
     expect(marksIn(line)).toEqual(marks);
   }
+  // The minigame is only for those who have them all.
+  expect(screen.queryAllByRole("checkbox", { name: "Minigame" })).toHaveLength(
+    stars === "3 of 3" ? 1 : 0,
+  );
   // None for a course or a module.
   expect(marksIn(group("Exam topics"))).toHaveLength(
     1 + Object.values(lines).flat().length,
@@ -716,6 +727,90 @@ test.each([
   await openEverything(user);
   expect(topic(/^Topic One \(2\)$/)).toBeVisible();
   expect(screen.queryByRole("img")).toBeNull();
+});
+
+/** The start page in Exam Mode, of someone who has every star. */
+async function renderWithEveryStar(firstKey = 2, game = minigame) {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([nightmareMissing()]);
+  const onStart = renderPage(undefined, firstKey, game);
+  await settings();
+  await screen.findByRole("link", { name: "Your history" });
+  await user.click(mode("Exam Mode"));
+  return { user, onStart, game: () => topic(/^Minigame$/) };
+}
+
+test("the minigame is a choice instead of the topics, and Start quiz plays it", async () => {
+  const { user, onStart, game } = await renderWithEveryStar();
+  expect(status()).toHaveTextContent(/^Choose a topic$/);
+  await user.click(topic(/^Topic One/));
+  expect(game().closest("label")).toHaveTextContent(/^5Minigame$/);
+  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
+    /^6/,
+  );
+  expect(screen.getByRole("link", { name: "Your progress" })).toHaveTextContent(
+    /^7/,
+  );
+
+  await user.keyboard("5");
+  expect(ticked()).toEqual([game()]);
+  expect(status()).toHaveTextContent(/^Best score: 14$/);
+
+  for (const other of [/^Topic One/, /^Nightmare Mode/]) {
+    await user.click(topic(other));
+    expect(game()).not.toBeChecked();
+    expect(status()).toHaveTextContent(/questions$/);
+    await user.click(game());
+    expect(ticked()).toEqual([game()]);
+  }
+
+  await user.keyboard("5");
+  expect(ticked()).toEqual([]);
+  expect(status()).toHaveTextContent(/^Choose a topic$/);
+  expect(start()).toBeDisabled();
+
+  await user.keyboard("5{Enter}");
+  expect(minigame.onStart).toHaveBeenCalledOnce();
+  expect(onStart).not.toHaveBeenCalled();
+});
+
+test("before the first game, there is no best score to show", async () => {
+  const { user } = await renderWithEveryStar(2, {
+    ...minigame,
+    bestScore: null,
+  });
+  await user.keyboard("5");
+  expect(status()).toBeEmptyDOMElement();
+  expect(start()).toBeEnabled();
+});
+
+test("in Practice Mode, there is no minigame, even if it's still ticked in the other one", async () => {
+  const { user, onStart, game } = await renderWithEveryStar();
+  await user.click(game());
+  await user.click(mode("Practice Mode"));
+  expect(screen.queryByRole("checkbox", { name: "Minigame" })).toBeNull();
+  expect(status()).toHaveTextContent(/^4 questions$/);
+  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
+    /^5/,
+  );
+  await user.click(start());
+  expect(onStart).toHaveBeenCalledOnce();
+  expect(minigame.onStart).not.toHaveBeenCalled();
+
+  await user.click(mode("Exam Mode"));
+  expect(game()).toBeChecked();
+});
+
+test("below two unfinished quizzes, the minigame takes the 8, and the progress has no key", async () => {
+  const { game } = await renderWithEveryStar(5);
+  expect(game()).toHaveAttribute("aria-keyshortcuts", "8");
+  const [history, progress] = ["Your history", "Your progress"].map((name) =>
+    screen.getByRole("link", { name }),
+  );
+  expect(history).toHaveTextContent(/^9Your history$/);
+  expect(progress).toHaveTextContent(/^Your progress$/);
+  expect(progress).not.toHaveAttribute("aria-keyshortcuts");
 });
 
 test("after its number, Tab goes to the first topic of the exam", async () => {
@@ -745,6 +840,7 @@ test("the settings wait for their first key, so that their numbers don't change"
     <QueryClientProvider client={client}>
       <ConfigureQuizPage
         onStart={vi.fn()}
+        minigame={minigame}
         continueQuiz={null}
         firstKey={firstKey}
       />

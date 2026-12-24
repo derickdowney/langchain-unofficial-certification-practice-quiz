@@ -14,6 +14,7 @@ Whoever has a gold star for every topic has earned some fun. A new checkbox, "Mi
 ## The owner's decisions
 - **"Minigame" appears once every topic has a gold star.** Nightmare Mode doesn't need one, but a perfect Nightmare Mode wins all of them at once.
 - **The game is "Jump over the wrong answers":** the site's Enter key runs along a line, and jumps over red ✗. One button is enough, so it works the same on a phone. The other two ideas were falling number keys and snake.
+- **The game slowly speeds up.** The owner played the first version on 2026-12-24, and found it too easy.
 
 ## Other decisions
 The owner can change any of these.
@@ -29,16 +30,18 @@ The owner can change any of these.
 - **The page:** the heading "Jump over the wrong answers", `1` "Back to the start", the score and the best score, the field, and the key `↵` "Jump". Enter, Space, a click and a tap all jump.
 - **It waits for the first jump** before anything moves. After the end, it says the score, and Enter plays again.
 - **A pure function moves it:** `step(game, seconds, jump, random)` in `logic.ts`. `requestAnimationFrame` calls it with the time that has really passed, and at most 1/20 of a second. So it's equally fast on a 120 Hz screen, and nothing jumps after a while in another tab.
-- **These numbers are fair.** In 400 simulated games, a perfect player always lasted three minutes. Someone who is off by 50 ms nearly always did too, but off by 100 ms, half of the games were over after 12 seconds. If the owner finds that too easy, make it faster and the gaps shorter.
+- **All of it speeds up:** the ✗, the jumps and the gaps between the ✗. In the first version, only the ✗ got faster. That even makes the game easier, because each of them passes under a jump in less time.
+- **These numbers are fair.** In 400 simulated games, a perfect player always lasted three minutes, although everything is 7 times as fast by then. If the owner still finds it too easy or too hard, change `paceAt`: it decides how soon everything is twice as fast.
 
-  | What | Value |
+  | What | Value at the beginning |
   |---|---|
   | Field | 400 × 150 units, as wide as the page |
   | Player | 24 units, 40 from the left |
   | Jump | starts with 620 units per second, and gravity takes 2200 per second from that: 87 units high, 0.56 seconds long |
-  | Speed | 190 units per second, and 5 more with each second, up to 420 |
+  | Speed | 240 units per second |
   | Each ✗ | 18 wide, and 18 to 36 high |
-  | Between two ✗ | the length of a jump, 0.3 seconds, and up to 0.9 more at random |
+  | Between two ✗ | the length of a jump, 0.3 seconds, and up to 0.6 more at random |
+  | Pace | all of this is twice as fast after 30 seconds, 3 times after 60, and so on without an end |
   | Forgiven | touching an ✗ by less than 4 units |
   | Score | 1 for each ✗ that is behind the player |
 
@@ -76,4 +79,33 @@ Found with the site's real `useShortcuts` in a drawing of the game:
 - The owner has played it, and finds it fun.
 
 ## Completion notes
-_Not started._
+- **Nobody has played it on a real phone yet.** Everything under *Done when* is checked, and the owner approved the faster game on 2026-12-24.
+- **Where things are:** the rules in `play_minigame/logic.ts`, the best score in `store.ts` next to it (`minigame-best-score` in `localStorage`), and the words in the results in `app/MinigameNews.tsx`. `hasEveryStar` in `shared/ranks.ts` decides about the row and the words.
+- **`useShortcuts` changed for the whole site:** a held key still presses its control only once, but now the browser doesn't get the repeats either. Before, a held Space jumped once and then scrolled the field out of the window.
+- **Added to the plan,** and easy to take back:
+  - *For 0.6 seconds after the end, a press does nothing* (`PAUSE`). Otherwise a jump that came a little too late would start the next game, and nobody would see their score.
+  - *The first ✗ is on the field from the start,* so that the still picture explains the game.
+  - *The best score counts up along with the score,* once that is higher. At the end, "Your score: 11, a new best" says so.
+  - *On a touch screen, a tap anywhere between the field and the footer jumps,* because the thumb is down there.
+  - *In a low window, everything is smaller and closer together.* On a phone held sideways, the ground with the player was out of sight at first, and a tap never scrolls.
+- **"Jump" is a `<div role="button">`.** With the focus on it, a real button would keep Enter and Space to itself: Space would jump only on release, and a held Enter again and again.
+- **The gap between two ✗ uses the product of two random numbers,** as in the simulation. So short gaps are more common than long ones.
+- **How hard it is,** simulated with the real code: 400 games for each kind of player, who also slips up now and then. This is how long half of the games last at least, and their points:
+
+  | A press is typically off by | First version | Now |
+  |---|---|---|
+  | 20 ms | more than 3 minutes | 78 seconds, 177 points |
+  | 30 ms | more than 3 minutes | 48 seconds, 82 points |
+  | 40 ms | 146 seconds, 135 points | 32 seconds, 47 points |
+  | 50 ms | 144 seconds, 135 points | 23 seconds, 30 points |
+  | 70 ms | 44 seconds, 40 points | 13 seconds, 14 points |
+  | 100 ms | 8 seconds, 6 points | 6 seconds, 5 points |
+
+  So it's as easy to begin as before, but now every game ends.
+- **Checked in Chromium, Firefox and WebKit:**
+  - It runs smoothly: at least 98% of the frames came on time, also at 120 per second. In Chromium all of them did, even with the processor slowed down 6 times.
+  - Two quick presses, a held key, a long press with a finger, and a click are one jump each. Swipes, double taps and a pinch neither scroll nor zoom.
+  - The whole way with the keyboard alone: the last star, the words, the game, a best score, and "Clear history", which takes the stars and leaves the best score.
+  - With a star missing, 252 of 252 pictures of the site's pages are identical to those of 5AL.
+- **The span is only checked on this computer,** where the browser's requests to Honeycomb were caught. After the deploy, look for `game.finish` there. Each jump also sends two or three `click` spans, as every click on the site does.
+- The unit tests noticed 99 of 99 deliberate mistakes.
