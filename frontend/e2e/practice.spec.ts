@@ -10,6 +10,7 @@ test("a visitor practices only the topics and tags they choose", async ({
   page,
 }) => {
   const options = page.getByText("Practice options");
+  const expandAll = page.getByRole("button", { name: "Expand all" });
   const option = (name: string) => page.getByRole("checkbox", { name });
   const count = page.getByRole("status");
   const start = page.getByRole("button", { name: "Start quiz" });
@@ -19,6 +20,7 @@ test("a visitor practices only the topics and tags they choose", async ({
   await page.goto("/");
   await acceptDisclaimer(page);
   await options.click();
+  await expandAll.click();
   await expect(count).toHaveText("10 questions");
 
   // The triangle of a topic hides its subtopics and ticks nothing. A tick counts for them all the same.
@@ -68,6 +70,7 @@ test("a visitor practices only the topics and tags they choose", async ({
   // With a tag as well, only one of them is left.
   await page.getByRole("link", { name: "Back to the start" }).click();
   await options.click();
+  await expandAll.click();
   await option("Topic Two (4)").check();
   await option("placeholder-numbers (4)").check();
   await expect(count).toHaveText("1 question");

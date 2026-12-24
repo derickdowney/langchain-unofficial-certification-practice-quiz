@@ -92,6 +92,9 @@ function BankStatus({
   );
 }
 
+/** The groups of practice options, in the order on the page. */
+const SECTIONS = ["Limit", "Order", "Tags", "Topics"];
+
 function QuizSetup({
   bank,
   onStart,
@@ -108,8 +111,8 @@ function QuizSetup({
   const [lengthText, setLengthText] = useState("");
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  // What the visitor has closed in there: the names of sections, and the ids of topics. All are open at first.
-  const [closed, setClosed] = useState<readonly string[]>([]);
+  // What is closed in there: the names of sections, and the ids of topics. At first, only the sections are.
+  const [closed, setClosed] = useState<readonly string[]>(SECTIONS);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
   const attempts = useAttempts();
@@ -125,12 +128,9 @@ function QuizSetup({
   // The keys count what is on the screen: an exam has no options, and closed ones have no "Collapse all".
   const historyKey = String(firstKey + (exam ? 2 : optionsOpen ? 4 : 3));
   const chosen = describeSettings(settings);
-  const sections = [
-    "Limit",
-    "Order",
-    ...(tags.length > 0 ? ["Tags"] : []),
-    "Topics",
-  ];
+  const sections = SECTIONS.filter(
+    (name) => name !== "Tags" || tags.length > 0,
+  );
   const collapsed = sections.every((name) => closed.includes(name));
   const onlyMissed = settings.only === "missed";
   const source = onlyMissed ? { ...bank, questions: missed } : bank;

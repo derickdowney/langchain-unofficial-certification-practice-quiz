@@ -7,7 +7,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -138,6 +138,11 @@ const sectionLine = (name: string) =>
   screen.getByText(new RegExp(`^${name}(:|$)`), { selector: "summary" });
 const group = (name: string) => screen.getByRole("group", { name });
 const button = (name: string) => screen.getByRole("button", { name });
+/** Opens the practice options and everything in them: at first, their sections are closed. */
+async function openEverything(user: UserEvent) {
+  await user.click(optionsLine());
+  await user.click(button("Expand all"));
+}
 const ids = (request: QuizRequest | undefined) =>
   request?.questions.map(({ id }) => id).toSorted();
 
@@ -170,7 +175,7 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   expect(group("Topics")).toHaveAccessibleDescription(
     "Leave all empty to practice every topic.",
   );
@@ -212,7 +217,7 @@ test("chosen tags change the number, the lines and the quiz", async () => {
   stubBank(taggedBank);
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   const tags = within(group("Tags"));
   expect(
     tags.getAllByRole("listitem").map(({ textContent }) => textContent),
@@ -253,7 +258,7 @@ test("nothing can start while no question matches", async () => {
   stubBank(taggedBank);
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   await user.click(tag(/^skills/));
   await user.click(topic(/^Topic Four/));
 
@@ -273,7 +278,7 @@ test("without tags in the bank, there is no such choice", async () => {
   stubBank();
   renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   expect(group("Topics")).toBeVisible();
   expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
 
@@ -290,7 +295,7 @@ test("the order and the most questions reach onStart", async () => {
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
 
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
   await user.type(most(), "3");
@@ -328,10 +333,20 @@ test("the practice options are closed at first, and their line says what was cha
   }
   expect(start()).toBeVisible();
 
+  // Only the lines of the sections are there at first.
   await user.click(optionsLine());
+  for (const name of ["Limit", "Order", "Topics"]) {
+    expect(sectionLine(name)).toBeVisible();
+  }
+  for (const option of options) {
+    expect(option).not.toBeVisible();
+  }
+
+  await user.click(button("Expand all"));
   for (const option of options) {
     expect(option).toBeVisible();
   }
+  expect(topic(/^Topic One/)).toBeVisible();
   await user.click(topic(/^Topic One/));
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
   await user.type(most(), "2");
@@ -348,7 +363,7 @@ test("each section closes by itself, and then says what is chosen in it", async 
   stubBank(taggedBank);
   renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
 
   for (const name of ["Limit", "Order", "Tags", "Topics"]) {
     expect(sectionLine(name)).toHaveTextContent(new RegExp(`^${name}$`));
@@ -393,7 +408,7 @@ test("a topic hides the ones below it, and keeps its checkbox", async () => {
   stubBank();
   renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   const [moduleA, moduleB] = screen.getAllByLabelText("Module 1"); // The triangles.
 
   await user.click(moduleA);
@@ -422,7 +437,7 @@ test("one button leaves only the lines of the sections, and another click opens 
   renderPage();
   await settings();
   await screen.findByRole("link", { name: "Your history" });
-  await user.click(optionsLine());
+  await openEverything(user);
   await user.click(screen.getAllByLabelText("Module 1")[0]);
 
   await user.click(button("Collapse all"));
@@ -452,7 +467,7 @@ test("the page moves only to show a section or a topic that the visitor has open
   renderPage();
   await settings();
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-  await user.click(optionsLine());
+  await openEverything(user);
   await user.click(button("Collapse all"));
   await user.click(button("Expand all"));
   await user.click(sectionLine("Topics"));
@@ -476,7 +491,7 @@ test("a number the browser refuses is in view again, and starts nothing", async 
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
   await user.type(most(), "0");
   await user.click(sectionLine("Order"));
 
@@ -530,7 +545,7 @@ test("the page scrolls to the options only when they open behind the last row", 
   // Back from Exam Mode they are still open, but the visitor is looking at the modes.
   await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
   await user.click(screen.getByRole("radio", { name: /^Practice Mode:/ }));
-  expect(most()).toBeVisible();
+  expect(sectionLine("Limit")).toBeVisible();
   expect(scroll).toHaveBeenCalledOnce();
 });
 
@@ -591,16 +606,16 @@ test("each setting shows its number, which picks it", async () => {
   expect(optionsLine()).toHaveTextContent(/^4Practice options/);
 
   await user.keyboard("4");
-  expect(most()).toBeVisible();
+  expect(sectionLine("Limit")).toBeVisible();
   await user.keyboard("4");
-  expect(most()).not.toBeVisible();
+  expect(sectionLine("Limit")).not.toBeVisible();
 
   await user.keyboard("2");
   expect(exam).toBeChecked();
   await user.keyboard("4"); // An exam has no options.
   await user.keyboard("3");
   expect(practice).toBeChecked();
-  expect(most()).not.toBeVisible();
+  expect(sectionLine("Limit")).not.toBeVisible();
 
   await user.keyboard("2{Enter}");
   expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
@@ -663,7 +678,7 @@ test("a focused topic keeps its own Space", async () => {
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(optionsLine());
+  await openEverything(user);
 
   topic(/^Topic Four/).focus();
   await user.keyboard(" ");
@@ -680,7 +695,7 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
   expect(practice).toBeChecked();
 
-  await user.click(optionsLine());
+  await openEverything(user);
   await user.click(topic(/^Topic One/));
   expect(status()).toHaveTextContent(/^2 questions$/);
   await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
@@ -715,10 +730,10 @@ test("the last number leads to the history, once there is a finished quiz", asyn
 
   // While the options are open, 5 is for the button in there.
   await user.keyboard("4");
-  expect(button("Collapse all")).toHaveTextContent(/^5/);
+  expect(button("Expand all")).toHaveTextContent(/^5/);
   expect(history).toHaveTextContent(/^6/);
   await user.keyboard("5");
-  expect(group("Order")).not.toBeVisible();
+  expect(group("Order")).toBeVisible();
   await user.keyboard("54");
   expect(history).toHaveTextContent(/^5/);
 
@@ -762,6 +777,7 @@ test("the questions of the last quiz that were wrong can be practiced on their o
   await user.click(optionsLine());
 
   // With a topic as well, a question must match both.
+  await user.click(sectionLine("Topics"));
   await user.click(topic(/^Course B/));
   expect(status()).toHaveTextContent(/^No question matches$/);
   await user.click(topic(/^Course B/));

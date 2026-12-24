@@ -19,7 +19,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 
 ## Practice Mode
 - **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. While it's closed, its line also says what they have changed, e.g. "MCP, at most 20 questions".
-- **Inside it, everything is open at first, and the visitor closes what they don't need:** the sections "Limit", "Order", "Tags" and "Topics", and each topic with subtopics. A closed section says what is chosen in it, e.g. "Tags: 2 chosen". "Collapse all" leaves only the lines of the sections, and "Expand all" brings everything back. Only the choice to practice just the questions that were wrong is above the sections and always there.
+- **Inside it, the sections "Limit", "Order", "Tags" and "Topics" are closed at first, and the visitor opens what they need.** Each topic with subtopics opens and closes too, and is open at first. A closed section says what is chosen in it, e.g. "Tags: 2 chosen". "Collapse all" leaves only the lines of the sections, and "Expand all" opens everything. Only the choice to practice just the questions that were wrong is above the sections and always there.
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
 - **Filter by tag:** pick one or more tags to get the questions that have at least one of them. With both filters set, a question must match both: one of the chosen topics and one of the chosen tags. Only tags that a published question uses are offered.
 - **If no question matches,** the start page says so, and "Start quiz" can't be pressed.

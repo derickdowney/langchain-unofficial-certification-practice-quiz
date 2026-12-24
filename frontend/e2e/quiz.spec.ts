@@ -265,16 +265,18 @@ test("the practice options work with the keyboard alone", async ({ page }) => {
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator("summary:focus")).toHaveText("Limit");
+  await page.keyboard.press("Enter"); // At first, the sections are closed.
   await page.keyboard.press("Tab");
   await page.keyboard.press("3"); // A number to type, not Exam Mode or the options.
   await expect(page.getByRole("spinbutton")).toHaveValue("3");
 
-  // On the line of a section, Enter closes and opens it, and doesn't start the quiz.
+  // On the line of a section, Enter opens and closes it, and doesn't start the quiz.
   await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
   await expect(order).toBeHidden();
-  await page.keyboard.press("Enter");
-  await expect(order).toBeVisible();
+  for (const open of [true, false, true]) {
+    await page.keyboard.press("Enter");
+    await expect(order).toBeVisible({ visible: open });
+  }
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Shuffled" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -302,11 +304,13 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await expect(page.getByRole("dialog")).toBeHidden();
 
   const options = page.getByText("Practice options");
+  const limit = page.getByText("Limit", { exact: true });
   for (const open of [true, false]) {
     await options.click();
-    await expect(page.getByRole("spinbutton")).toBeVisible({ visible: open });
+    await expect(limit).toBeVisible({ visible: open });
   }
   await options.click();
+  await page.getByRole("button", { name: "Expand all" }).click();
   for (const control of [
     page.getByText("Order", { exact: true }),
     page.getByLabel("Placeholder Course A", { exact: true }), // Its triangle.
@@ -639,14 +643,15 @@ test("the practice options stay hidden until a visitor opens them", async ({
   await expect(topic).toBeHidden();
   await expect(most).toBeHidden();
 
+  // Then only the lines of its sections are there.
+  const limit = page.getByText("Limit", { exact: true });
   await line.click();
-  await isAboveLastRow(most);
-  await page.getByRole("button", { name: "Collapse all" }).click();
+  await isAboveLastRow(limit);
   await expect(topic).toBeHidden();
+  await expect(most).toBeHidden();
   await page.getByText("Topics", { exact: true }).click();
   await isAboveLastRow(page.getByRole("checkbox", { name: /^Subtopic Alpha/ }));
 
-  const limit = page.getByText("Limit", { exact: true });
   await limit.click();
   await isAboveLastRow(most);
   await most.fill("0");
@@ -744,6 +749,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
   await pressKeyOf(page.getByText("Practice options"));
   const history = page.getByRole("link", { name: "Your history" });
   await expect(history).toBeHidden();
+  await page.getByText("Limit", { exact: true }).click();
   await page.getByRole("spinbutton").fill("3");
   await page.keyboard.press("Enter");
   for (const number of [1, 2, 3]) {
@@ -849,6 +855,7 @@ test("a visitor clears the history, and only the unfinished quiz stays", async (
   await expect(page.getByText("Section: Build")).toBeVisible();
   await page.goto("/");
   await page.getByText("Practice options").click();
+  await page.getByText("Limit", { exact: true }).click();
   await page.getByRole("spinbutton").fill("1");
   await start.click();
   await expect(
