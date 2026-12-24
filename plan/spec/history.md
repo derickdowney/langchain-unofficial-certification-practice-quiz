@@ -10,7 +10,7 @@ Users never have to sign in.
 
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
-- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions and the results of the last quiz. An unfinished quiz stays. Signed in, it clears the history in the account.
+- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, and the results of the last quiz. An unfinished quiz stays. Signed in, it clears the history in the account.
 - Not signed in, the page says that the history is kept in this browser only, and that Safari deletes it after about a week without a visit. Safari does that to every site's data.
 - Each attempt records:
   - when it started and finished
@@ -22,6 +22,14 @@ Users never have to sign in.
 - When a visitor signs in, the app offers to move the history stored in their browser into their account.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
+
+## The progress
+"Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI).
+
+- **What counts is how many questions they know.** A question is known if the most recent answer to it, in any finished quiz of either mode, was right. That's the opposite of a missed one ([quiz-modes.md](quiz-modes.md)). So every question is known, missed, or not asked yet. The scores alone wouldn't show progress, because they jump up and down with the topics of each quiz.
+- **There is one step for each quiz, and one before the first.** The visitor can go back to any of them. It shows the numbers right after that quiz, its score, and a link to its results.
+- **Only the questions that are published now count,** also in the past. A retired one is left out, and a new one was "not asked yet" in every earlier step.
+- **Nothing is stored for it.** It is worked out from the history and the question bank, both of which the browser has. So it also works offline.
 
 ## The attempt format
 

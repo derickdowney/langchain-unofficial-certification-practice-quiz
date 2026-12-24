@@ -41,6 +41,7 @@ frontend/src/
     take_quiz/
     review_results/
     view_history/
+    view_progress/            # how many questions the user knew after each quiz
     sign_in/
   shared/                     # question bank cache (IndexedDB), API client, telemetry, UI building blocks
   app/                        # router and providers; they only register features

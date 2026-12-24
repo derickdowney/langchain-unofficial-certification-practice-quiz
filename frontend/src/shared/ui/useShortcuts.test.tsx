@@ -146,15 +146,16 @@ test("a focused control keeps the keys that it uses itself", async () => {
   expect(pressed).toHaveLength(4);
 });
 
-test("the arrow keys work, except on a code block, which scrolls sideways", async () => {
+test("the arrow keys work, except on a code block, which scrolls sideways, and on a slider", async () => {
   const user = userEvent.setup();
   const back = vi.fn();
-  renderPage(
+  const pressed = renderPage(
     <>
       <button type="button" aria-keyshortcuts="ArrowLeft" onClick={back}>
         Back
       </button>
       <pre tabIndex={0}>A long line of code</pre>
+      <input type="range" />
     </>,
   );
 
@@ -162,8 +163,11 @@ test("the arrow keys work, except on a code block, which scrolls sideways", asyn
   expect(back).toHaveBeenCalledOnce();
 
   screen.getByText("A long line of code").focus();
-  await user.keyboard("{ArrowLeft}");
+  await user.keyboard("{ArrowLeft}1{Enter}");
+  screen.getByRole("slider").focus();
+  await user.keyboard("{ArrowLeft}1{Enter}");
   expect(back).toHaveBeenCalledOnce();
+  expect(pressed).toEqual(["One", "Go", "One", "Go"]); // Neither uses the other keys.
 });
 
 test("the keys rest while a control elsewhere on the page has the focus", async () => {
@@ -290,6 +294,7 @@ test("a click on a line or a button ends typing, and the keys work again", async
       <details open>
         <summary>Options</summary>
         <input type="number" />
+        <input type="range" />
         <button type="button">Reset</button>
       </details>
     </form>,
@@ -303,6 +308,11 @@ test("a click on a line or a button ends typing, and the keys work again", async
   }
   expect(number).toHaveValue(55);
   expect(pressed).toEqual(["One", "One"]);
+
+  // Nobody types in a slider. It keeps the focus, so that the arrow keys go on moving it.
+  screen.getByRole("slider").focus();
+  await user.click(button("Reset"));
+  expect(screen.getByRole("slider")).toHaveFocus();
 });
 
 test("Enter doesn't repeat a click on something without a key", async () => {

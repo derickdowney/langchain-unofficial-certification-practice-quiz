@@ -14,7 +14,7 @@ import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { saveAttempt } from "@/shared/attempts/store";
-import { isCorrect } from "@/shared/grading";
+import { isCorrect, percent } from "@/shared/grading";
 import { withLatestExplanations } from "@/shared/question_bank/explanations";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import type { QuizMode } from "@/shared/quiz_settings";
@@ -107,10 +107,10 @@ function QuizInProgress({
       recordAction("quiz.finish", {
         ...quizAttributes(moved),
         "quiz.correct_count": correct,
-        // Rounded down, as on the results page.
-        "quiz.score_percent": Math.floor(
-          (100 * correct) / moved.questions.length,
-        ),
+        "quiz.score_percent": percent({
+          correct,
+          total: moved.questions.length,
+        }),
       });
     }
   }

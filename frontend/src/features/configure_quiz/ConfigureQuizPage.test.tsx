@@ -78,7 +78,7 @@ const bank: QuestionBank = {
 const bankResponse = (body: QuestionBank = bank) => Response.json(body);
 
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
-function renderPage(alongside?: ReactNode) {
+function renderPage(alongside?: ReactNode, firstKey = 2) {
   // retry: false, because the default retries would outlast the test's timeout.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -89,7 +89,7 @@ function renderPage(alongside?: ReactNode) {
     <ConfigureQuizPage
       onStart={onStart}
       continueQuiz={<p>Continue the quiz</p>}
-      firstKey={2}
+      firstKey={firstKey}
     />
   );
   render(
@@ -98,6 +98,7 @@ function renderPage(alongside?: ReactNode) {
         <Routes>
           <Route path="/" element={page} />
           <Route path="/history" element={<main>The history</main>} />
+          <Route path="/progress" element={<main>The progress</main>} />
         </Routes>
       </MemoryRouter>
       {alongside}
@@ -719,19 +720,22 @@ test("Exam Mode hides the practice options, and asks every question", async () =
   expect(status()).toHaveTextContent(/^2 questions$/);
 });
 
-test("the last number leads to the history, once there is a finished quiz", async () => {
+test("the last two numbers lead to the history and the progress, once there is a finished quiz", async () => {
   const user = userEvent.setup();
   stubBank();
   vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
   renderPage();
   await settings();
   const history = await screen.findByRole("link", { name: "Your history" });
+  const progress = screen.getByRole("link", { name: "Your progress" });
   expect(history).toHaveTextContent(/^5/);
+  expect(progress).toHaveTextContent(/^6/);
 
   // While the options are open, 5 is for the button in there.
   await user.keyboard("4");
   expect(button("Expand all")).toHaveTextContent(/^5/);
   expect(history).toHaveTextContent(/^6/);
+  expect(progress).toHaveTextContent(/^7/);
   await user.keyboard("5");
   expect(group("Order")).toBeVisible();
   await user.keyboard("54");
@@ -739,8 +743,30 @@ test("the last number leads to the history, once there is a finished quiz", asyn
 
   await user.keyboard("2"); // An exam has no options, so their number is free.
   expect(history).toHaveTextContent(/^4/);
+  expect(progress).toHaveTextContent(/^5/);
   await user.keyboard("4");
   expect(screen.getByText("The history")).toBeInTheDocument();
+});
+
+test("the progress has no number when there is none left", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
+  renderPage(undefined, 5); // Two unfinished quizzes have the first four.
+  await settings();
+  const progress = await screen.findByRole("link", { name: "Your progress" });
+  expect(progress).toHaveTextContent(/^9/);
+
+  await user.keyboard("7");
+  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
+    /^9/,
+  );
+  expect(progress).toHaveTextContent(/^Your progress$/);
+  expect(progress).not.toHaveAttribute("aria-keyshortcuts");
+
+  await user.keyboard("7");
+  await user.keyboard("9");
+  expect(screen.getByText("The progress")).toBeInTheDocument();
 });
 
 test("the number of the history doesn't press the button in the closed options", async () => {
@@ -833,7 +859,7 @@ test("while it's ticked, the choice stays, even if a quiz in another tab leaves 
   expect(status()).toHaveTextContent(/^4 questions$/);
 });
 
-test("before the first finished quiz, there is no link to the history", async () => {
+test("before the first finished quiz, there is no link to the history or the progress", async () => {
   stubBank();
   renderPage();
   await settings();

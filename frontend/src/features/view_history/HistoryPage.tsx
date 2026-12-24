@@ -1,9 +1,9 @@
 import { type FocusEvent, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ClearHistory } from "@/features/view_history/ClearHistory";
-import { FinishedAt } from "@/features/view_history/FinishedAt";
-import { describeAttempt } from "@/features/view_history/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
+import { describeAttempt } from "@/shared/attempts/describe";
+import { FinishedAt } from "@/shared/attempts/FinishedAt";
 import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
 import { KeyCap } from "@/shared/ui/KeyCap";
 

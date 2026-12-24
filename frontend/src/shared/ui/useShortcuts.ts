@@ -20,7 +20,8 @@ export function useShortcuts(): void {
 const CLOSED = "details:not([open]) > :not(summary)";
 
 /** What a visitor types in, such as the number of questions. */
-const TYPED_IN = "input:not([type=checkbox], [type=radio]), select, textarea";
+const TYPED_IN =
+  "input:not([type=checkbox], [type=radio], [type=range]), select, textarea";
 
 function pressControl(event: KeyboardEvent): void {
   if (event.defaultPrevented) {
@@ -95,8 +96,8 @@ function isFree(key: string, here: Element): boolean {
   if (focused.matches("[type=checkbox], [type=radio]")) {
     return key !== "Space";
   }
-  if (focused.matches("pre")) {
-    return !key.startsWith("Arrow"); // A long line of code scrolls sideways.
+  if (focused.matches("pre, [type=range]")) {
+    return !key.startsWith("Arrow"); // A long line of code scrolls sideways, and a slider moves.
   }
   return !focused.matches(TYPED_IN);
 }

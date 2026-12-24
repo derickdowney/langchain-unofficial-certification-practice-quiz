@@ -54,7 +54,7 @@ export function ContinueQuiz({ quiz, firstKey }: ContinueQuizProps) {
         aria-describedby={`${id}-place`}
       >
         <h2 id={`${id}-question`}>
-          Are you sure you want to delete your progress?
+          Are you sure you want to delete this quiz?
         </h2>
         <p id={`${id}-place`}>
           The {name} is at question {place}.

@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import {
   onlyWrong,
-  percent,
   resultsByTopic,
   score,
   scoreBySection,
@@ -37,15 +36,6 @@ test("the overall score counts the right answers", () => {
   const quiz = [answered(["A"], true), answered(["A"], false)];
   expect(score(quiz)).toEqual({ correct: 1, total: 2 });
   expect(score([])).toEqual({ correct: 0, total: 0 });
-});
-
-test.each([
-  [8, 10, 80],
-  [199, 200, 99],
-  [200, 200, 100],
-  [0, 0, 0],
-])("%i of %i is %i%%", (correct, total, expected) => {
-  expect(percent({ correct, total })).toBe(expected);
 });
 
 /** One line for each topic, with an indent for its level: its score, and the numbers of its questions. */

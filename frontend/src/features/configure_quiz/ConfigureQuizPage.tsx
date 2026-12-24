@@ -126,7 +126,9 @@ function QuizSetup({
   const exam = mode === "exam";
   const collapseKey = String(firstKey + 3);
   // The keys count what is on the screen: an exam has no options, and closed ones have no "Collapse all".
-  const historyKey = String(firstKey + (exam ? 2 : optionsOpen ? 4 : 3));
+  const historyKey = firstKey + (exam ? 2 : optionsOpen ? 4 : 3);
+  // With two unfinished quizzes and the options open, all nine are taken.
+  const progressKey = historyKey < 9 ? String(historyKey + 1) : undefined;
   const chosen = describeSettings(settings);
   const sections = SECTIONS.filter(
     (name) => name !== "Tags" || tags.length > 0,
@@ -389,10 +391,14 @@ function QuizSetup({
       </div>
       {/* Before the first finished quiz, there would be nothing to see. */}
       {attempts !== undefined && attempts.length > 0 && (
-        <p className="history-link">
-          <Link to="/history" aria-keyshortcuts={historyKey}>
-            <KeyCap name={historyKey} />
+        <p className="history-links">
+          <Link to="/history" aria-keyshortcuts={String(historyKey)}>
+            <KeyCap name={String(historyKey)} />
             Your history
+          </Link>
+          <Link to="/progress" aria-keyshortcuts={progressKey}>
+            {progressKey && <KeyCap name={progressKey} />}
+            Your progress
           </Link>
         </p>
       )}

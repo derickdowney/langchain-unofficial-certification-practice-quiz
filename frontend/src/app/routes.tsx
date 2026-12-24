@@ -10,6 +10,7 @@ import {
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { TakeQuizPage } from "@/features/take_quiz/TakeQuizPage";
+import { ProgressPage } from "@/features/view_progress/ProgressPage";
 
 // The score, and a closed panel with the results of each topic and each question.
 export const results = (quiz: Quiz) => {
@@ -39,4 +40,5 @@ export const routes: RouteObject[] = [
   },
   { path: "/history", element: <HistoryRoute /> },
   { path: "/history/:id", element: <AttemptRoute /> },
+  { path: "/progress", element: <ProgressPage /> },
 ];

@@ -348,7 +348,8 @@ a .key {
 /* It only gets the focus so that screen readers announce it. */
 .question-card h1:focus,
 .results h1:focus,
-.history h1:focus {
+.history h1:focus,
+.progress h1:focus {
   outline: none;
 }
 
@@ -972,6 +973,186 @@ summary .key {
   }
 }
 
+/* The progress (ProgressPage): how many questions the visitor knows, two charts, and a slider that goes
+   from quiz to quiz. */
+.progress {
+  --thumb: 1.25rem; /* The width of the slider's handle. */
+
+  /* So that nothing moves while the numbers change. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* In one line down to a window of 320 px, or the charts would move when the number gets shorter. */
+.progress h2 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: clamp(1rem, (100vw - 2rem) / 16, 1.25rem);
+}
+
+/* In columns, so that no longer number moves the ones after it, or the charts. */
+.progress-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: 0 1rem;
+  padding: 0;
+  margin: 0 0 0.5rem;
+  color: var(--faint);
+  list-style: none;
+}
+
+/* What its line looks like in the chart. */
+.progress-numbers .answer-right::after,
+.progress-numbers .answer-wrong::after {
+  display: inline-block;
+  width: 1.5rem;
+  margin-left: 0.375rem;
+  vertical-align: 0.3em;
+  content: "";
+  border-top: 2px solid;
+}
+
+.progress-numbers .answer-wrong::after {
+  border-top-style: dashed;
+}
+
+/* As wide as the slider, so that the first and the last quiz are easy to hit. The charts themselves are
+   as wide as the text. */
+.progress-charts {
+  padding: 0 calc(var(--thumb) / 2);
+  margin: 0 calc(var(--thumb) / -2);
+  touch-action: pan-y pinch-zoom; /* Up and down, a finger scrolls the page, and two can zoom in. */
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.progress-charts > svg {
+  display: block;
+  width: 100%;
+  overflow: visible; /* Half of the first and of the last dot. */
+}
+
+.progress-charts text {
+  font-size: 0.75rem;
+  fill: var(--faint);
+}
+
+.progress-charts p {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--faint);
+}
+
+.progress-charts p svg {
+  margin: 0 0.25rem 0 0.75rem;
+}
+
+.chart-line {
+  stroke: var(--line);
+}
+
+.chart-now {
+  stroke: var(--faint);
+}
+
+.chart-known-area {
+  fill: var(--right);
+  opacity: 0.22;
+}
+
+.chart-missed-area {
+  fill: var(--wrong-tint);
+}
+
+/* One is solid and the other dashed, because green and red look the same to some people. */
+.chart-known,
+.chart-missed {
+  fill: none;
+  stroke: var(--right);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke; /* The picture around them is stretched. */
+}
+
+.chart-missed {
+  stroke: var(--wrong);
+  stroke-dasharray: 5 3;
+}
+
+.chart-dot {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.chart-dot.exam {
+  fill: var(--ink);
+}
+
+.chart-dot.now {
+  stroke: var(--picked);
+}
+
+.chart-dot.exam.now {
+  fill: var(--picked);
+}
+
+/* The same in every browser, because the middle of its handle must be right below the upright line in the
+   charts. A handle stops half its width before each end, so the slider is that much wider than they are. */
+.progress input {
+  display: block;
+  width: calc(100% + var(--thumb));
+  height: 2rem;
+  margin: 0 calc(var(--thumb) / -2);
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(var(--border), var(--border)) center /
+    calc(100% - var(--thumb)) 2px no-repeat;
+}
+
+.progress input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  appearance: none;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+}
+
+.progress input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+}
+
+/* A ring around the handle only. It also shows after a click on a chart, which gives the slider the focus. */
+.progress input:focus-visible {
+  outline: none;
+}
+
+.progress input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--picked);
+}
+
+.progress input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--picked);
+}
+
+.progress-dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--faint);
+}
+
+/* Room for two lines, so that the page keeps its height from quiz to quiz. */
+.progress-quiz {
+  min-height: 3rem;
+  margin: 0.75rem 0 0;
+}
+
 /* The setup screen (ConfigureQuizPage). */
 
 /* A link to an unfinished quiz, and the button that deletes it (ContinueQuiz). */
@@ -1210,7 +1391,10 @@ html:has(.setup-start) {
   font-weight: bold;
 }
 
-.history-link {
+.history-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
   margin: 0.75rem 0 0;
 }
 

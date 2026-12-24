@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { FinishedAt } from "@/features/view_history/FinishedAt";
-import { describeAttempt } from "@/features/view_history/logic";
+import { describeAttempt } from "@/shared/attempts/describe";
+import { FinishedAt } from "@/shared/attempts/FinishedAt";
 import type { AttemptDetails } from "@/shared/attempts/store";
 import { useAttempt } from "@/shared/attempts/useAttempts";
 import { KeyCap } from "@/shared/ui/KeyCap";
@@ -32,10 +32,9 @@ export function AttemptPage({ renderResults }: AttemptPageProps) {
       </main>
     );
   }
-  const { name, chosen } = describeAttempt(details.attempt);
   const about = (
     <p className="attempt-about">
-      {chosen ? `${name}: ${chosen}` : name}
+      {describeAttempt(details.attempt).title}
       <br />
       <FinishedAt attempt={details.attempt} />
     </p>

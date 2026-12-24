@@ -284,7 +284,7 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
     screen.getByRole("button", { name: "Delete the practice quiz" }),
   );
   const dialog = screen.getByRole("dialog", {
-    name: "Are you sure you want to delete your progress?",
+    name: "Are you sure you want to delete this quiz?",
   });
   expect(dialog).toHaveAccessibleDescription(
     "The practice quiz is at question 2 of 3.",

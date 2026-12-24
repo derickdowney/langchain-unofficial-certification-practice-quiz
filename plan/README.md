@@ -117,7 +117,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5J** Playwright tests for both modes: an exam from start to history, and the topic and tag filters (needs 3H, 5I, 5K)
 - [x] **5AG** The sections of "Practice options", and the topics with subtopics, open and close, with "Collapse all" as in "Review Results" (needs 5K, 5O, 5AF) (added after 5J)
 - [x] **5AH** Explain the right answer of a question and link to its sources, behind a line that opens: after each answer in Practice Mode, and in the results of both modes. The texts themselves are 8O, 8P and 8Q (needs 2F, 5W, 5AF) (added after 5AG)
-- [ ] **5AI** "Your progress": a page with charts of how many questions the visitor knows, and of each quiz's score, over time (needs 5G, 5I, 5AC) (added after 8Q)
+- [x] **5AI** "Your progress": a page with charts of how many questions the visitor knows, and of each quiz's score, over time (needs 5G, 5I, 5AC) (added after 8Q)
 - [ ] **5AJ** On that page, choose a topic, and see every question with all its answers over time: which have improved, and which slipped back (needs 5AI) (added after 8Q)
 - [ ] **5AK** Choose the topics of an exam, as in Practice Mode, all shuffled together. "Nightmare Mode" at the bottom selects every topic (needs 5D, 5E, 5G, 5AG) (added after 8Q)
 - [ ] **5AL** Each topic is a level: its best exam gives it a gold star, a green or a yellow pass, or a red mark, on the start page and in the results (needs 5AK) (added after 8Q)

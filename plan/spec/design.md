@@ -20,7 +20,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
-- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the options and their sections in the "Practice options" panel and the topics, questions and explanations in "Review Results", because there can be hundreds. Tab reaches all of them, and Enter opens a line.
+- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the options and their sections in the "Practice options" panel and the topics, questions and explanations in "Review Results", because there can be hundreds. Nor has the slider in the progress, which the arrow keys move. Tab reaches all of them, and Enter opens a line.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
 - **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
 
@@ -42,6 +42,16 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
 
 **Proposed, not built:** sign-in (6D) and later the study coach get a line at the top of the page, in plain words. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.
+
+## The progress
+Its link is next to the one to the history. The page has two charts, one above the other, and a slider below them. What they show is in [history.md](history.md#the-progress).
+- **All three have the same steps, right below each other.** A thin upright line marks the chosen step in both charts, and the slider's handle is at its end.
+- **In the first chart, the questions that were wrong are on top of the known ones.** The line at the top stands for all questions, so what is still empty hasn't been asked yet.
+- **In the second one, each quiz is a dot:** a filled one for an exam, and a hollow one for a practice quiz.
+- **Green and red are never the only difference,** because many people can hardly tell them apart. One line is solid and the other one dashed, and their numbers above the charts have ✓ and ✗.
+- **Pointing at a chart only shows a step.** A click or a drag chooses it. Otherwise the mouse would choose other quizzes on its way to the link below.
+- **Nothing jumps while the slider moves.** Each number has a place of its own.
+- **The page's words say everything that the charts show,** so screen readers skip the charts, and get it all from the slider.
 
 ## The browser tab's icon
 The Enter key, ↵, as it looks on "Start quiz": the site is about the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.

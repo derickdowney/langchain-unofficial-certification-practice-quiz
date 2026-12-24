@@ -41,11 +41,6 @@ export function score(answered: readonly AnsweredQuestion[]): Score {
   return { correct: correct.length, total: answered.length };
 }
 
-/** Rounded down, so that 100% always means every answer was right. */
-export function percent({ correct, total }: Score): number {
-  return total === 0 ? 0 : Math.floor((100 * correct) / total);
-}
-
 /**
  * The topics that had a question, nested as in the course and in the order of `topics`, each with its
  * score and its questions. In the history, a question's topic can be missing there, because the course

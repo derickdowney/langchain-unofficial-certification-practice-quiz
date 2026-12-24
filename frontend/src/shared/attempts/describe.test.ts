@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { describeAttempt } from "@/features/view_history/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
+import { describeAttempt } from "@/shared/attempts/describe";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
 /** An attempt with one answer for each entry: whether it was right. */
@@ -29,6 +29,7 @@ test("the score is rounded down, as on the results", () => {
   expect(describeAttempt(attempt(null, answers))).toEqual({
     name: "Exam",
     chosen: "",
+    title: "Exam",
     percent: 66,
     correct: 2,
     total: 3,
@@ -55,5 +56,9 @@ test("a practice quiz says which questions it was about", () => {
     "The ones I got wrong",
     "The ones I got wrong, MCP, Course B",
     "MCP, Course B",
+  ]);
+  expect(chosen.slice(0, 2).map(({ title }) => title)).toEqual([
+    "Practice quiz",
+    "Practice quiz: MCP, Course B, cli, models",
   ]);
 });

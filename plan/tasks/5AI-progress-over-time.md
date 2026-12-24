@@ -71,4 +71,19 @@ The owner can change any of these. They were tried in a throwaway drawing, in Ch
 - The owner has seen it.
 
 ## Completion notes
-_Not started._
+- Names as in the steps. `knownOverTime` gives a list of `Step`s: `{ attempt, known, missed, unasked }`. `describeAttempt` now also gives `title`, e.g. "Practice quiz: MCP". `FinishedAt.tsx` moved to `shared/attempts/` as well, because three pages use it now.
+- **A click on a chart also gives the slider the focus.** With many quizzes, a click is easily one off, and ← and → then go on from there. In Firefox, Tab would otherwise start again at the top of the page.
+- **The slider has no key of its own.** Tab or a click on a chart reaches it. The owner was asked whether ← and → should work right away, and said no.
+- Decided while looking at it:
+  - A piece of each line, solid or dashed, comes after its number, and says which line is which.
+  - The first chart is 144 px high. So the slider is still in the window of an iPhone 15 when the page opens, and just below it on an iPhone SE.
+  - With 60 quizzes or more, the dots are smaller.
+  - Two fingers can zoom in on the charts (`pinch-zoom`).
+- **Known limit:** after the link to a quiz and the browser's Back button, the slider is at the latest quiz again.
+- **The ✕ next to an unfinished quiz now asks "Are you sure you want to delete this quiz?"** instead of "… your progress?". That sounded as if it deleted everything on the new page. The owner chose the new words.
+- For 5AJ: `chosen` in `ProgressPage.tsx` is a place in the steps. Another topic has other steps, so it must start again at the latest one.
+- Compared with the version before, in Chromium, Firefox and WebKit, at 320, 390 and 720 px and in both themes: the start page, the history and its quizzes look the same, apart from the new link.
+- Everything under *Done when* was tried in the three engines, with made-up quizzes for the 194 real questions. So were the mouse, a drag beyond the ends of the charts, and the page while the API is down. A finger was only tried in Chromium (tap, swipe, zoom) and WebKit (tap).
+- With 200 quizzes, a step of the slider takes about 8 ms, and 50 ms on a CPU six times slower, even in Vite's development build.
+- The unit tests catch 40 of 41 deliberate mistakes. The last one makes no difference to a visitor.
+- Checked in Playwright's builds of the three engines, not on an iPhone or with a screen reader.

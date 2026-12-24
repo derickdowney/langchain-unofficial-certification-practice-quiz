@@ -12,6 +12,7 @@
 - **Practice Mode**: a quiz of questions the user chooses by topic and tag, in the order and length they choose, with feedback after each answer.
 - **Attempt**: one run through a quiz: its mode, settings, questions, answers and score.
 - **Missed question**: a question whose most recent answer, in any attempt, was wrong.
+- **Known question**: a question whose most recent answer, in any attempt, was right.
 - **Slice**: one feature folder (see the vertical-slice rules in [plan/CONVENTIONS.md](../CONVENTIONS.md#architecture-vertical-slices)).
 - **On call**: being the person who responds when the live site breaks.
 - **Page**: an urgent alert that PagerDuty sends to the person on call.

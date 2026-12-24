@@ -784,7 +784,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
   await expect(page.getByRole("listitem")).toHaveCount(1);
 });
 
-test("after an exam, the questions that were wrong can be practiced until they're right", async ({
+test("after an exam, the questions that were wrong can be practiced until they're right, and the progress shows it", async ({
   page,
 }) => {
   const options = page.getByText("Practice options");
@@ -839,6 +839,25 @@ test("after an exam, the questions that were wrong can be practiced until they'r
     /The ones I got wrong.*50%/s,
     /Exam.*80%/s,
   ]);
+
+  await pressKeyOf(back);
+  await pressKeyOf(page.getByRole("link", { name: "Your progress" }));
+  await page.route("**/api/**", (route) => route.abort());
+  await page.reload();
+  const known = page.getByRole("heading", { name: /^You kn[eo]w/ });
+  await expect(known).toHaveText("You know 9 of 10 questions");
+  await expect(page.getByRole("listitem")).toHaveText([
+    "9 right last time",
+    "1 wrong last time", // As many as on the start page.
+    "0 not asked yet",
+  ]);
+  // The left end of the charts is before the exam, and the arrow keys go on from there.
+  await page.locator(".progress-charts").click({ position: { x: 5, y: 80 } });
+  await expect(known).toHaveText("You knew 0 of 10 questions");
+  await page.keyboard.press("ArrowRight");
+  await expect(known).toHaveText("You knew 8 of 10 questions");
+  await pressKeyOf(page.getByRole("link", { name: "Exam" }));
+  await expect(page.getByText("Your score: 80%")).toBeVisible();
 });
 
 test("a visitor clears the history, and only the unfinished quiz stays", async ({

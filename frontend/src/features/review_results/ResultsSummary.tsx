@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
-  percent,
   score,
   scoreBySection,
   type AnsweredQuestion,
   type SectionScore,
 } from "@/features/review_results/logic";
+import { percent } from "@/shared/grading";
 import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ResultsSummaryProps {

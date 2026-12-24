@@ -18,3 +18,14 @@ export function isCorrect(
     [...selectedIds].every((id) => correctIds.has(id))
   );
 }
+
+/** Rounded down, so that 100% always means every answer was right. */
+export function percent({
+  correct,
+  total,
+}: {
+  correct: number;
+  total: number;
+}): number {
+  return total === 0 ? 0 : Math.floor((100 * correct) / total);
+}
