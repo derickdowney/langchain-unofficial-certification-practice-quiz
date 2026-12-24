@@ -191,7 +191,7 @@ test("the start page has the best score, and Start quiz opens the game", async (
     screen.getByRole("heading", { name: "Jump over the wrong answers" }),
   ).toBeVisible();
 
-  await user.keyboard("1");
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
   expect(
     await screen.findByRole("radio", { name: /^Exam Mode/ }),
   ).toBeChecked();

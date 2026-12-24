@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 
 /**
- * Makes the keys on screen work, on every page. A control names its keys in `aria-keyshortcuts`,
- * and shows the first one with a `KeyCap`. The key then does what a click on the control does.
+ * Makes the keys on screen work. Only taking a quiz has them, and starting one. A control names its keys
+ * in `aria-keyshortcuts`, and shows the first one with a `KeyCap`. The key then does what a click on the
+ * control does.
  */
 export function useShortcuts(): void {
   useEffect(() => {
@@ -15,9 +16,6 @@ export function useShortcuts(): void {
     };
   }, []);
 }
-
-/** What a closed panel hides: everything but its line. */
-const CLOSED = "details:not([open]) > :not(summary)";
 
 /** What a visitor types in, such as the number of questions. */
 const TYPED_IN =
@@ -34,10 +32,8 @@ function pressControl(event: KeyboardEvent): void {
   if (key === null || !here || !isFree(key, here)) {
     return;
   }
-  // What is in a closed dialog or panel is part of the page too. Its controls don't count, or the key of
-  // something on screen could press "Yes, delete it" without a question.
   const control = here.querySelector<HTMLElement>(
-    `[aria-keyshortcuts~="${key}"]:not(:disabled, dialog:not([open]) *, ${CLOSED}, ${CLOSED} *)`,
+    `[aria-keyshortcuts~="${key}"]:not(:disabled)`,
   );
   if (control) {
     // Otherwise the browser acts on the key as well. After the Enter that submits an answer, it
@@ -111,9 +107,7 @@ function isFree(key: string, here: Element): boolean {
  * without the browser's own action, nobody could select their text.
  */
 const HOLDS_FOCUS = [
-  "summary[aria-keyshortcuts]",
-  "form details :is(summary, button)", // What opens and closes the practice options. Enter starts the quiz.
-  "[aria-haspopup]",
+  "form summary", // What opens the practice options, or an explanation. Enter starts the quiz, or goes on.
   ":is(a, button):not([aria-keyshortcuts])",
 ].join();
 

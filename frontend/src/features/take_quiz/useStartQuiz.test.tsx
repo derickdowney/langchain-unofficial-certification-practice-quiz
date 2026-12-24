@@ -24,7 +24,6 @@ import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 /** When the test quizzes start. */
 const STARTED_AT = "2026-12-16T21:43:42.000Z";
@@ -88,11 +87,10 @@ const exam: Quiz = {
 
 function StartPage() {
   const start = useStartQuiz();
-  useShortcuts(); // As App does.
   return (
     <main>
-      {useUnfinishedQuizzes()?.map((quiz, index) => (
-        <ContinueQuiz key={quiz.mode} quiz={quiz} firstKey={2 * index + 1} />
+      {useUnfinishedQuizzes()?.map((quiz) => (
+        <ContinueQuiz key={quiz.mode} quiz={quiz} />
       ))}
       <button type="button" onClick={() => start(request)}>
         Start
@@ -239,8 +237,8 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   });
 
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "1Continue exam (3 of 3)", // Each starts with its key.
-    "3Continue practice quiz (1 of 3)",
+    "Continue exam (3 of 3)",
+    "Continue practice quiz (1 of 3)",
   ]);
 
   // A new practice quiz leaves the exam alone, without asking.
@@ -281,7 +279,7 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
   await writeQuiz(exam);
   await writeQuiz(earlier);
   await renderStartAndRead();
-  const both = ["1Continue exam (3 of 3)", "3Continue practice quiz (2 of 3)"];
+  const both = ["Continue exam (3 of 3)", "Continue practice quiz (2 of 3)"];
   expect(links()).toEqual(both);
 
   await user.click(
@@ -308,28 +306,6 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
   expect(await readQuiz("exam")).toEqual(exam);
 });
 
-test("the keys delete an unfinished quiz, and the numbers below it move up", async () => {
-  const user = userEvent.setup();
-  await writeQuiz(exam);
-  await writeQuiz(earlier);
-  await renderStartAndRead();
-
-  await user.keyboard("2");
-  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-    "The exam is at question 3 of 3.",
-  );
-  await user.keyboard("1");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(links()).toHaveLength(2);
-
-  await user.keyboard("22");
-  expect(links()).toEqual(["1Continue practice quiz (2 of 3)"]);
-  await user.keyboard("22");
-  expect(links()).toEqual([]);
-  expect(await readQuiz("exam")).toBeNull();
-  expect(await readQuiz("practice")).toBeNull();
-});
-
 test("after a deletion, a new quiz starts without a question", async () => {
   const user = userEvent.setup();
   const confirm = vi.fn(() => false);
@@ -337,7 +313,10 @@ test("after a deletion, a new quiz starts without a question", async () => {
   await writeQuiz(earlier);
   await renderStartAndRead();
 
-  await user.keyboard("22");
+  await user.click(
+    screen.getByRole("button", { name: "Delete the practice quiz" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
   await user.click(screen.getByRole("button", { name: "Start" }));
 
   expect(confirm).not.toHaveBeenCalled();

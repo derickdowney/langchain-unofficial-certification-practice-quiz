@@ -87,8 +87,7 @@ export function MinigamePage() {
       </h1>
       <div className="minigame-top">
         {/* The start page then has Exam Mode chosen, where the game is (SetupRoute). */}
-        <Link to="/" state={{ mode: "exam" }} aria-keyshortcuts="1">
-          <KeyCap name="1" />
+        <Link to="/" state={{ mode: "exam" }}>
           Back to the start
         </Link>
         <span>

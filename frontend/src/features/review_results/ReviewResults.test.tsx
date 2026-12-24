@@ -348,7 +348,7 @@ test("an explanation has its own line below the choices, and the page moves only
   expect(screen.getByText("It just is.")).not.toBeVisible();
   scroll.mockClear();
 
-  // Without a key, because each question has such a line.
+  // Without a key, unlike in the quiz.
   const line = screen.getByText("Explanation");
   expect(line.closest("summary")).not.toHaveAttribute("aria-keyshortcuts");
   await user.click(line);

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { KeyCap } from "@/shared/ui/KeyCap";
 
 /** What must be in view once the panel is open: the checkbox and the first topic. In pixels. */
 const FIRST_LINES = 100;
@@ -9,8 +8,6 @@ const ARROWS_HEIGHT = 64;
 
 interface ResultsPanelProps {
   title: string;
-  /** The number key that opens and closes it. */
-  shortcut: string;
   children: ReactNode;
 }
 
@@ -18,7 +15,7 @@ interface ResultsPanelProps {
  * The part of the results for visitors who want more than the score. It's closed at first, and its content
  * is only there while it's open: an exam's hundreds of questions take a moment.
  */
-export function ResultsPanel({ title, shortcut, children }: ResultsPanelProps) {
+export function ResultsPanel({ title, children }: ResultsPanelProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDetailsElement>(null);
   const lineRef = useRef<HTMLElement>(null);
@@ -37,13 +34,11 @@ export function ResultsPanel({ title, shortcut, children }: ResultsPanelProps) {
     <details ref={panelRef} className="results-panel" open={open}>
       <summary
         ref={lineRef}
-        aria-keyshortcuts={shortcut}
         onClick={(event) => {
           event.preventDefault(); // Otherwise the browser toggles it too, which closes it again.
           setOpen(!open);
         }}
       >
-        <KeyCap name={shortcut} />
         <h2>{title}</h2>
       </summary>
       {open && children}

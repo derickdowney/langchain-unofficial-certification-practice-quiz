@@ -1,12 +1,6 @@
 import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -21,7 +15,6 @@ import {
 } from "@/shared/question_bank/bank";
 import { saveBank } from "@/shared/question_bank/store";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 vi.mock(import("@/shared/attempts/store"), () => ({ readAttempts: vi.fn() }));
 
@@ -100,7 +93,6 @@ function renderPage(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  renderHook(useShortcuts); // As App does.
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/progress"]}>
@@ -158,7 +150,7 @@ test("says how many questions the visitor knows now, and links to the latest qui
   expect(slider()).toHaveValue("3");
   expect(slider()).toHaveAttribute("max", "3");
   expect(slider()).toHaveAccessibleName("Quiz");
-  expect(quizLine()).toHaveTextContent(/^2Practice quiz: Tools 0%, 0 of 1, /);
+  expect(quizLine()).toHaveTextContent(/^Practice quiz: Tools 0%, 0 of 1, /);
   expect(quizLine().querySelector("time")).toHaveAttribute(
     "datetime",
     "2026-12-18T12:30:00.000Z",
@@ -180,7 +172,7 @@ test("the slider goes back to any quiz, and to before the first one", async () =
     "1 wrong last time",
     "2 not asked yet",
   ]);
-  expect(quizLine()).toHaveTextContent(/^2Exam 50%, 1 of 2, /);
+  expect(quizLine()).toHaveTextContent(/^Exam 50%, 1 of 2, /);
   // A screen reader hears all of it, because it can't see the charts.
   expect(slider()).toHaveAttribute(
     "aria-valuetext",
@@ -199,16 +191,8 @@ test("the slider goes back to any quiz, and to before the first one", async () =
   expect(heading()).toBe("You know 2 of 4 questions");
 
   slideTo(2);
-  await user.keyboard("2");
+  await user.click(screen.getByRole("link", { name: "Practice quiz: MCP" }));
   expect(screen.getByText("Now at /history/second")).toBeInTheDocument();
-});
-
-test("1 goes back to the start, also while the slider has the focus", async () => {
-  const user = userEvent.setup();
-  renderPage();
-  (await screen.findByRole("slider")).focus();
-  await user.keyboard("1");
-  expect(screen.getByText("Now at /")).toBeInTheDocument();
 });
 
 test("the charts have a line for the known and one for all asked questions, and a dot for each quiz", async () => {
@@ -255,7 +239,7 @@ test("pointing at the charts only shows a quiz, and a click chooses it", async (
   fireEvent.pointerMove(charts(), at(1.2));
   expect(heading()).toBe("You knew 1 of 4 questions");
   expect(lines()).toEqual([`${100 / 3}%`, `${100 / 3}%`]);
-  expect(quizLine()).toHaveTextContent(/^2Exam/);
+  expect(quizLine()).toHaveTextContent(/^Exam/);
   expect(slider()).toHaveValue("3");
   expect(slider().getAttribute("aria-valuetext")).toMatch(/Tools/);
 
@@ -342,11 +326,13 @@ test("before the first finished quiz, it says that the history is empty", async 
   renderPage([]);
   expect(screen.queryByText(/is empty/)).not.toBeInTheDocument(); // It doesn't know yet.
   expect(await screen.findByText("Your history is empty.")).toBeVisible();
-  expect(screen.getByRole("link")).toHaveTextContent("1Back to the start");
+  expect(
+    screen.getByRole("link", { name: "Back to the start" }),
+  ).toHaveAttribute("href", "/");
   expect(screen.queryByRole("slider")).not.toBeInTheDocument();
 });
 
-test("without the questions it says so, and Enter tries again", async () => {
+test("without the questions it says so, and a button tries again", async () => {
   const user = userEvent.setup();
   let respond: () => Promise<Response> = () => Promise.reject(Error());
   renderPage(QUIZZES, () => respond());
@@ -356,8 +342,7 @@ test("without the questions it says so, and Enter tries again", async () => {
   ).toBeVisible();
 
   respond = async () => Response.json(bank);
-  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("slider")).toHaveValue("3");
 });
 

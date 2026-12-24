@@ -8,7 +8,6 @@ import { FinishedAt } from "@/shared/attempts/FinishedAt";
 import { useAttempts } from "@/shared/attempts/useAttempts";
 import type { BankQuestion } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
-import { KeyCap } from "@/shared/ui/KeyCap";
 
 /** How many questions the visitor knows, and the score of each quiz, from the first quiz until now. */
 export function ProgressPage() {
@@ -23,10 +22,7 @@ export function ProgressPage() {
       <h1 ref={headingRef} tabIndex={-1}>
         Your progress
       </h1>
-      <Link to="/" aria-keyshortcuts="1">
-        <KeyCap name="1" />
-        Back to the start
-      </Link>
+      <Link to="/">Back to the start</Link>
       <ProgressStatus />
     </main>
   );
@@ -48,13 +44,7 @@ function ProgressStatus() {
     return (
       <>
         <p>The questions couldn't be loaded.</p>
-        <button
-          type="button"
-          className="primary-button"
-          aria-keyshortcuts="Enter"
-          onClick={state.retry}
-        >
-          <KeyCap name="Enter" />
+        <button type="button" className="primary-button" onClick={state.retry}>
           Try again
         </button>
       </>
@@ -153,11 +143,8 @@ function QuizLink({ attempt }: { attempt: Attempt }) {
   const { title, percent, correct, total } = describeAttempt(attempt);
   return (
     <>
-      <Link to={`/history/${attempt.id}`} aria-keyshortcuts="2">
-        <KeyCap name="2" />
-        {title}
-      </Link>{" "}
-      <b>{percent}%</b>, {correct} of {total}, <FinishedAt attempt={attempt} />
+      <Link to={`/history/${attempt.id}`}>{title}</Link> <b>{percent}%</b>,{" "}
+      {correct} of {total}, <FinishedAt attempt={attempt} />
     </>
   );
 }

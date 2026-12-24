@@ -5,7 +5,6 @@ import type { Attempt } from "@/shared/attempts/attempt";
 import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
 import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
-import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface HistoryPageProps {
   /** Called when the visitor clears the history, for what other slices keep of finished quizzes. */
@@ -34,10 +33,7 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
         Your history
       </h1>
       <div className="history-top">
-        <Link to="/" aria-keyshortcuts="1">
-          <KeyCap name="1" />
-          Back to the start
-        </Link>
+        <Link to="/">Back to the start</Link>
         {attempts !== undefined && attempts.length > 0 && (
           <ClearHistory attempts={attempts} onClear={() => void clear()} />
         )}
@@ -46,13 +42,9 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
       {attempts !== undefined && attempts.length > 0 && (
         <>
           <ul className="attempt-list">
-            {attempts.map((attempt, index) => (
+            {attempts.map((attempt) => (
               <li key={attempt.id}>
-                {/* 2 to 8 lead to the newest seven. 9 clears the history. */}
-                <AttemptLink
-                  attempt={attempt}
-                  shortcut={index < 7 ? String(index + 2) : undefined}
-                />
+                <AttemptLink attempt={attempt} />
               </li>
             ))}
           </ul>
@@ -66,21 +58,10 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
   );
 }
 
-function AttemptLink({
-  attempt,
-  shortcut,
-}: {
-  attempt: Attempt;
-  shortcut: string | undefined;
-}) {
+function AttemptLink({ attempt }: { attempt: Attempt }) {
   const { shortTitle, percent, correct, total } = describeAttempt(attempt);
   return (
-    <Link
-      to={`/history/${attempt.id}`}
-      aria-keyshortcuts={shortcut}
-      onFocus={showWholeRow}
-    >
-      {shortcut && <KeyCap name={shortcut} />}
+    <Link to={`/history/${attempt.id}`} onFocus={showWholeRow}>
       <span className="attempt-title">{shortTitle}</span>{" "}
       <span className="attempt-score">{percent}%</span>{" "}
       <FinishedAt attempt={attempt} />{" "}

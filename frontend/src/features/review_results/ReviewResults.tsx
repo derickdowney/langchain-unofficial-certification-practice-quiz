@@ -10,7 +10,6 @@ import {
 import { ResultsPanel } from "@/features/review_results/ResultsPanel";
 import { ReviewedQuestion } from "@/features/review_results/ReviewedQuestion";
 import { percent } from "@/shared/grading";
-import { KeyCap } from "@/shared/ui/KeyCap";
 import { RankMark } from "@/shared/ui/RankMark";
 
 interface ReviewResultsProps {
@@ -51,12 +50,11 @@ export function ReviewResults({ answered, topics, exam }: ReviewResultsProps) {
   }
 
   return (
-    <ResultsPanel title="Review Results" shortcut="2">
+    <ResultsPanel title="Review Results">
       {/* Without the questions, this is the score of each topic at a glance. */}
       <button
         type="button"
         className="collapse-all"
-        aria-keyshortcuts="3"
         onClick={() =>
           setClosed(
             collapsed
@@ -65,16 +63,13 @@ export function ReviewResults({ answered, topics, exam }: ReviewResultsProps) {
           )
         }
       >
-        <KeyCap name="3" />
         {collapsed ? "Expand all" : "Collapse all"}
       </button>
       {/* A short practice quiz is often all right, and then this would leave nothing to see. */}
       {all.some(hasWrong) && (
         <label className="only-wrong">
-          <KeyCap name="4" />
           <input
             type="checkbox"
-            aria-keyshortcuts="4"
             checked={filtered}
             onChange={(event) => setFiltered(event.target.checked)}
           />

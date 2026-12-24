@@ -209,61 +209,14 @@ test("while a dialog is open, only its own keys work", async () => {
   expect(accept).toHaveBeenCalledOnce();
 });
 
-test("a key never presses what a closed dialog or a closed panel hides", async () => {
-  const user = userEvent.setup();
-  const hidden = (
-    <button
-      type="button"
-      aria-keyshortcuts="2 3"
-      onClick={() => pressed.push("Hidden")}
-    >
-      Hidden
-    </button>
-  );
-  const pressed = renderPage(
-    <>
-      <dialog>{hidden}</dialog>
-      <details>
-        <summary aria-keyshortcuts="4" onClick={() => pressed.push("Line")}>
-          Its line
-        </summary>
-        {hidden}
-        <p>{hidden}</p>
-      </details>
-      <details open>
-        <summary>An open panel</summary>
-        <details>
-          <summary>A closed one in it</summary>
-          {hidden}
-        </details>
-        <button
-          type="button"
-          aria-keyshortcuts="5"
-          onClick={() => pressed.push("Five")}
-        >
-          Five
-        </button>
-      </details>
-      <button
-        type="button"
-        aria-keyshortcuts="2"
-        onClick={() => pressed.push("Two")}
-      >
-        Two
-      </button>
-    </>,
-  );
-
-  await user.keyboard("2354");
-  expect(pressed).toEqual(["Two", "Five", "Line"]);
-});
-
-test("a line that opens something keeps its text selectable, unless it has a key", () => {
+test("a line that opens something keeps its text selectable, unless it's in a form", () => {
   renderPage(
     <>
-      <details>
-        <summary aria-keyshortcuts="2">Options</summary>
-      </details>
+      <form>
+        <details>
+          <summary>Options</summary>
+        </details>
+      </form>
       <details>
         <summary>
           <p>What is 1 + 1?</p>
@@ -283,9 +236,7 @@ test("in a form, no line and no button of a panel keeps Enter from what it's for
     <form>
       <details open>
         <summary>Options</summary>
-        <button type="button" aria-keyshortcuts="4">
-          Collapse all
-        </button>
+        <button type="button">Collapse all</button>
       </details>
     </form>,
   );

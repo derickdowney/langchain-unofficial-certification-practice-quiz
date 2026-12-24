@@ -84,7 +84,7 @@ const minigame = {
 };
 
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
-function renderPage(alongside?: ReactNode, firstKey = 2, game = minigame) {
+function renderPage(alongside?: ReactNode, game = minigame) {
   // retry: false, because the default retries would outlast the test's timeout.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -96,7 +96,6 @@ function renderPage(alongside?: ReactNode, firstKey = 2, game = minigame) {
       onStart={onStart}
       minigame={game}
       continueQuiz={<p>Continue the quiz</p>}
-      firstKey={firstKey}
     />
   );
   render(
@@ -234,7 +233,7 @@ test("a topic goes by its own name, also when it's the only one in its course", 
   await user.click(sectionLine("Topics"));
   expect(sectionLine("Topics")).toHaveTextContent(/^Topics: Topic Four$/);
   await user.click(optionsLine());
-  expect(optionsLine()).toHaveTextContent(/^4Practice options: Topic Four$/);
+  expect(optionsLine()).toHaveTextContent(/^Practice options: Topic Four$/);
 
   await user.click(start());
   expect(onStart.mock.lastCall?.[0].settings.topics).toEqual([FOUR]);
@@ -364,7 +363,7 @@ test("the practice options are closed at first, and their line says what was cha
   await settings();
   const options = [group("Order"), most(), group("Topics")];
 
-  expect(optionsLine()).toHaveTextContent(/^4Practice options$/);
+  expect(optionsLine()).toHaveTextContent(/^Practice options$/);
   for (const option of options) {
     expect(option).not.toBeVisible();
   }
@@ -391,7 +390,7 @@ test("the practice options are closed at first, and their line says what was cha
 
   expect(most()).not.toBeVisible();
   expect(optionsLine()).toHaveTextContent(
-    /^4Practice options: Topic One, in course order, at most 2 questions$/,
+    /^Practice options: Topic One, in course order, at most 2 questions$/,
   );
 });
 
@@ -596,8 +595,7 @@ test("offers to try again when the questions can't be loaded", async () => {
   ).toBeInTheDocument();
 
   fetchMock.mockImplementation(async () => bankResponse());
-  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-  await userEvent.keyboard("{Enter}");
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await settings()).toBeInTheDocument();
 });
 
@@ -629,36 +627,6 @@ test("Enter starts the quiz, once the questions are ready", async () => {
   await user.keyboard("{Enter}");
   expect(onStart).toHaveBeenCalledOnce();
   expect(ids(onStart.mock.lastCall?.[0])).toEqual(["q1", "q2", "q3", "q4"]);
-});
-
-test("each setting shows its number, which picks it", async () => {
-  const user = userEvent.setup();
-  stubBank();
-  const onStart = renderPage();
-  await settings();
-  expect(mode("Exam Mode").closest("label")).toHaveTextContent(/^2Exam/);
-  expect(mode("Practice Mode").closest("label")).toHaveTextContent(/^3Pract/);
-  expect(optionsLine()).toHaveTextContent(/^4Practice options/);
-
-  await user.keyboard("4");
-  expect(sectionLine("Limit")).toBeVisible();
-  await user.keyboard("4");
-  expect(sectionLine("Limit")).not.toBeVisible();
-
-  // In Exam Mode, 4 is something else.
-  await user.keyboard("2");
-  expect(mode("Exam Mode")).toBeChecked();
-  expect(nightmare().closest("label")).toHaveTextContent(/^4Nightmare Mode/);
-  await user.keyboard("4");
-  expect(nightmare()).toBeChecked();
-  await user.keyboard("3");
-  expect(mode("Practice Mode")).toBeChecked();
-  expect(sectionLine("Limit")).not.toBeVisible();
-
-  await user.keyboard("2{Enter}");
-  expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
-  await user.keyboard("4");
-  expect(nightmare()).not.toBeChecked();
 });
 
 test.each([
@@ -730,11 +698,11 @@ test.each([
 });
 
 /** The start page in Exam Mode, of someone who has every star. */
-async function renderWithEveryStar(firstKey = 2, game = minigame) {
+async function renderWithEveryStar(game = minigame) {
   const user = userEvent.setup();
   stubBank();
   vi.mocked(readAttempts).mockResolvedValue([nightmareMissing()]);
-  const onStart = renderPage(undefined, firstKey, game);
+  const onStart = renderPage(undefined, game);
   await settings();
   await screen.findByRole("link", { name: "Your history" });
   await user.click(mode("Exam Mode"));
@@ -745,15 +713,8 @@ test("the minigame is a choice instead of the topics, and Start quiz plays it", 
   const { user, onStart, game } = await renderWithEveryStar();
   expect(status()).toHaveTextContent(/^Choose a topic$/);
   await user.click(topic(/^Topic One/));
-  expect(game().closest("label")).toHaveTextContent(/^5Minigame$/);
-  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
-    /^6/,
-  );
-  expect(screen.getByRole("link", { name: "Your progress" })).toHaveTextContent(
-    /^7/,
-  );
 
-  await user.keyboard("5");
+  await user.click(game());
   expect(ticked()).toEqual([game()]);
   expect(status()).toHaveTextContent(/^Best score: 14$/);
 
@@ -765,22 +726,23 @@ test("the minigame is a choice instead of the topics, and Start quiz plays it", 
     expect(ticked()).toEqual([game()]);
   }
 
-  await user.keyboard("5");
+  await user.click(game());
   expect(ticked()).toEqual([]);
   expect(status()).toHaveTextContent(/^Choose a topic$/);
   expect(start()).toBeDisabled();
 
-  await user.keyboard("5{Enter}");
+  await user.click(game());
+  await user.keyboard("{Enter}");
   expect(minigame.onStart).toHaveBeenCalledOnce();
   expect(onStart).not.toHaveBeenCalled();
 });
 
 test("before the first game, there is no best score to show", async () => {
-  const { user } = await renderWithEveryStar(2, {
+  const { user, game } = await renderWithEveryStar({
     ...minigame,
     bestScore: null,
   });
-  await user.keyboard("5");
+  await user.click(game());
   expect(status()).toBeEmptyDOMElement();
   expect(start()).toBeEnabled();
 });
@@ -791,9 +753,6 @@ test("in Practice Mode, there is no minigame, even if it's still ticked in the o
   await user.click(mode("Practice Mode"));
   expect(screen.queryByRole("checkbox", { name: "Minigame" })).toBeNull();
   expect(status()).toHaveTextContent(/^4 questions$/);
-  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
-    /^5/,
-  );
   await user.click(start());
   expect(onStart).toHaveBeenCalledOnce();
   expect(minigame.onStart).not.toHaveBeenCalled();
@@ -802,51 +761,38 @@ test("in Practice Mode, there is no minigame, even if it's still ticked in the o
   expect(game()).toBeChecked();
 });
 
-test("below two unfinished quizzes, the minigame takes the 8, and the progress has no key", async () => {
-  const { game } = await renderWithEveryStar(5);
-  expect(game()).toHaveAttribute("aria-keyshortcuts", "8");
-  const [history, progress] = ["Your history", "Your progress"].map((name) =>
-    screen.getByRole("link", { name }),
-  );
-  expect(history).toHaveTextContent(/^9Your history$/);
-  expect(progress).toHaveTextContent(/^Your progress$/);
-  expect(progress).not.toHaveAttribute("aria-keyshortcuts");
-});
-
-test("after its number, Tab goes to the first topic of the exam", async () => {
+test("when nothing has the focus, Tab goes to the first topic of the exam", async () => {
   const user = userEvent.setup();
   stubBank();
   renderPage();
   await settings();
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  await user.keyboard("2");
+  fireEvent.click(mode("Exam Mode")); // Without the focus, as in Safari.
   expect(group("Exam topics")).toHaveFocus();
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   await user.tab();
   expect(topic(/^Course A/)).toHaveFocus();
 
   // With an arrow key, the visitor is still on the modes, and Tab goes there anyway.
-  await user.keyboard("3");
-  mode("Practice Mode").focus();
+  await user.click(mode("Practice Mode"));
   await user.keyboard("{ArrowUp}");
   expect(mode("Exam Mode")).toBeChecked();
   expect(mode("Exam Mode")).toHaveFocus();
 });
 
-test("the settings wait for their first key, so that their numbers don't change", async () => {
+test("the settings wait for the unfinished quizzes, which Start quiz could replace without asking", async () => {
   stubBank();
   const client = new QueryClient();
-  const page = (firstKey?: number) => (
+  const page = (continueQuiz: ReactNode) => (
     <QueryClientProvider client={client}>
       <ConfigureQuizPage
         onStart={vi.fn()}
         minigame={minigame}
-        continueQuiz={null}
-        firstKey={firstKey}
+        continueQuiz={continueQuiz}
       />
     </QueryClientProvider>
   );
-  const { rerender } = render(page(1));
+  const { rerender } = render(page([])); // There are none.
   await settings(); // So the questions are loaded.
 
   rerender(page(undefined));
@@ -855,37 +801,30 @@ test("the settings wait for their first key, so that their numbers don't change"
   expect(screen.queryByRole("group")).not.toBeInTheDocument();
 });
 
-test.each([
-  ["with the options open", "4"],
-  ["in Exam Mode", "24"],
-])("%s, Space scrolls the page instead of starting", async (_name, keys) => {
+test("Enter still starts the quiz after a click on the options, and Space only scrolls the page", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
   await settings();
+  await openEverything(user);
+  await user.click(sectionLine("Order"));
 
-  await user.keyboard(`${keys} `);
+  expect(fireEvent.keyDown(document.body, { key: " " })).toBe(true); // Left to the browser.
   expect(onStart).not.toHaveBeenCalled();
   await user.keyboard("{Enter}");
   expect(onStart).toHaveBeenCalledOnce();
 });
 
-test("Space starts it too, but not with Shift, Ctrl, Alt or Cmd, nor while a dialog is open", async () => {
+test("Enter doesn't start a quiz while a dialog is open", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage(<dialog open>A notice</dialog>);
   await settings();
 
-  await user.keyboard(" ");
+  await user.keyboard("{Enter}");
   expect(onStart).not.toHaveBeenCalled();
-
   (screen.getByRole("dialog") as HTMLDialogElement).close();
-  for (const modifier of ["Shift", "Control", "Alt", "Meta"]) {
-    await user.keyboard(`{${modifier}>} {/${modifier}}`);
-  }
-  expect(onStart).not.toHaveBeenCalled();
-
-  await user.keyboard(" ");
+  await user.keyboard("{Enter}");
   expect(onStart).toHaveBeenCalledOnce();
 });
 
@@ -1015,67 +954,17 @@ test("Nightmare Mode is ticked whenever every topic is, and asks every question"
   expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
 });
 
-test("the last two numbers lead to the history and the progress, once there is a finished quiz", async () => {
+test.each([
+  ["Your history", "The history"],
+  ["Your progress", "The progress"],
+])("once there is a finished quiz, a link leads to %s", async (name, page) => {
   const user = userEvent.setup();
   stubBank();
   vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
   renderPage();
   await settings();
-  const history = await screen.findByRole("link", { name: "Your history" });
-  const progress = screen.getByRole("link", { name: "Your progress" });
-  expect(history).toHaveTextContent(/^5/);
-  expect(progress).toHaveTextContent(/^6/);
-
-  // While the options are open, 5 is for the button in there.
-  await user.keyboard("4");
-  expect(button("Expand all")).toHaveTextContent(/^5/);
-  expect(history).toHaveTextContent(/^6/);
-  expect(progress).toHaveTextContent(/^7/);
-  await user.keyboard("5");
-  expect(group("Order")).toBeVisible();
-  await user.keyboard("54");
-  expect(history).toHaveTextContent(/^5/);
-
-  // In Exam Mode as well, even if the options of Practice Mode are open.
-  await user.keyboard("42");
-  expect(nightmare()).toBeVisible();
-  expect(history).toHaveTextContent(/^5/);
-  expect(progress).toHaveTextContent(/^6/);
-  await user.keyboard("5");
-  expect(screen.getByText("The history")).toBeInTheDocument();
-});
-
-test("the progress has no number when there is none left", async () => {
-  const user = userEvent.setup();
-  stubBank();
-  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
-  renderPage(undefined, 5); // Two unfinished quizzes have the first four.
-  await settings();
-  const progress = await screen.findByRole("link", { name: "Your progress" });
-  expect(progress).toHaveTextContent(/^9/);
-
-  await user.keyboard("7");
-  expect(screen.getByRole("link", { name: "Your history" })).toHaveTextContent(
-    /^9/,
-  );
-  expect(progress).toHaveTextContent(/^Your progress$/);
-  expect(progress).not.toHaveAttribute("aria-keyshortcuts");
-
-  await user.keyboard("7");
-  await user.keyboard("9");
-  expect(screen.getByText("The progress")).toBeInTheDocument();
-});
-
-test("the number of the history doesn't press the button in the closed options", async () => {
-  const user = userEvent.setup();
-  stubBank();
-  vi.mocked(readAttempts).mockResolvedValue([attemptMissing()]);
-  renderPage();
-  await settings();
-  await screen.findByRole("link", { name: "Your history" });
-
-  await user.keyboard("5");
-  expect(screen.getByText("The history")).toBeInTheDocument();
+  await user.click(await screen.findByRole("link", { name }));
+  expect(screen.getByText(page)).toBeInTheDocument();
 });
 
 test("the questions of the last quiz that were wrong can be practiced on their own", async () => {
@@ -1084,7 +973,7 @@ test("the questions of the last quiz that were wrong can be practiced on their o
   vi.mocked(readAttempts).mockResolvedValue([attemptMissing("q1", "q3")]);
   const onStart = renderPage();
   await settings();
-  await user.keyboard("4");
+  await user.click(optionsLine());
   await user.tab(); // It's the first of the options.
   const box = screen.getByRole("checkbox", {
     name: "Only the ones I got wrong (2)",

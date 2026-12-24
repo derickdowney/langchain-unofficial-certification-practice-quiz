@@ -10,7 +10,7 @@ afterEach(() => {
 /** A panel, and the line that opens and closes it. */
 function renderPanel() {
   render(
-    <ResultsPanel title="More" shortcut="2">
+    <ResultsPanel title="More">
       <p>The content</p>
     </ResultsPanel>,
   );

@@ -122,6 +122,7 @@ Hosting is chosen: AWS Lambda and Neon, for about $1 a month. Read "Hosting" in 
 - [x] **5AK** Choose the topics of an exam, as in Practice Mode, all shuffled together. "Nightmare Mode" at the bottom selects every topic (needs 5D, 5E, 5G, 5AG) (added after 8Q)
 - [x] **5AL** Each topic is a level: its best exam gives it a gold star, a green or a yellow pass, or a red mark, on the start page and in the results (needs 5AK) (added after 8Q)
 - [x] **5AM** A minigame at the bottom of Exam Mode, once every topic has a gold star: the site's Enter key jumps over red ✗ (needs 5AL) (added after 8Q)
+- [x] **5AN** Only taking a quiz or an exam has keys. The start page keeps just ↵ on "Start quiz", and the results, the history and the progress have none. In Practice Mode, ← "Back" and → "Forward" have names, and → also goes on from an answered question (needs 5U, 5W, 5AI, 5AM) (added after 5AM)
 - [ ] **5L** [you] Email LangChain a link to the site and ask for their blessing, as described in `spec/disclaimer.md`. The agent drafts the email and the owner sends it, before sharing the site widely. Record the answer (needs 3I, 4D, 5E) (added after 2A)
 
 ### Phase 6: Accounts and saved history

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
@@ -7,7 +7,6 @@ import { HistoryPage } from "@/features/view_history/HistoryPage";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { clearAttempts, readAttempts } from "@/shared/attempts/store";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 vi.mock(import("@/shared/attempts/store"), () => ({
   readAttempts: vi.fn(),
@@ -36,7 +35,6 @@ function attempt(id: string, changes: Partial<Attempt> = {}): Attempt {
 /** Gives the `onClear` it was given. */
 function renderPage() {
   const onClear = vi.fn();
-  renderHook(useShortcuts); // As App does.
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/history"]}>
@@ -83,53 +81,24 @@ test("lists each quiz with what it was about, its score and its time, and leads 
   });
   expect(parts).toEqual([
     [
-      "2MCP, cli 66% TIME 2 of 3",
+      "MCP, cli 66% TIME 2 of 3",
       "2026-12-16T21:50:00.000Z",
       "/history/practice",
     ],
     [
-      "3Practice quiz 100% TIME 1 of 1",
+      "Practice quiz 100% TIME 1 of 1",
       "2026-12-16T21:50:00.000Z",
       "/history/all",
     ],
-    ["4Exam: MCP 100% TIME 1 of 1", "2026-12-16T21:50:00.000Z", "/history/mcp"],
+    ["Exam: MCP 100% TIME 1 of 1", "2026-12-16T21:50:00.000Z", "/history/mcp"],
     [
-      "5Nightmare Mode 100% TIME 1 of 1",
+      "Nightmare Mode 100% TIME 1 of 1",
       "2026-12-16T21:50:00.000Z",
       "/history/nightmare",
     ],
-    ["6Exam 100% TIME 1 of 1", "2026-12-15T08:00:00.000Z", "/history/exam"],
+    ["Exam 100% TIME 1 of 1", "2026-12-15T08:00:00.000Z", "/history/exam"],
   ]);
   expect(screen.getByText(/^Kept in this browser only/)).toBeInTheDocument();
-});
-
-test("1 goes back to the start, 2 to 8 open the newest seven, and 9 is always to clear them", async () => {
-  const user = userEvent.setup();
-  const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
-  vi.mocked(readAttempts).mockResolvedValue(ids.map((id) => attempt(id)));
-  renderPage();
-  await screen.findByRole("list");
-
-  expect(
-    screen
-      .getAllByRole("link")
-      .map((link) => link.querySelector("kbd")?.textContent),
-  ).toEqual([
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    undefined,
-    undefined,
-    undefined,
-  ]);
-  expect(clearButton()).toHaveTextContent(/^9/);
-  await user.keyboard("8");
-  expect(screen.getByText("Another page")).toBeInTheDocument();
 });
 
 test("clearing the history asks first, and then says that it's empty", async () => {
@@ -140,7 +109,7 @@ test("clearing the history asks first, and then says that it's empty", async () 
   });
   const onClear = renderPage();
   await screen.findByRole("list");
-  await user.keyboard("9");
+  await user.click(clearButton()!);
   const dialog = screen.getByRole("dialog", {
     name: "Are you sure you want to clear your history?",
   });
@@ -148,8 +117,8 @@ test("clearing the history asks first, and then says that it's empty", async () 
     "It has 2 quizzes, your stars, and the questions you got wrong.",
   );
   const [keep, clear] = within(dialog).getAllByRole("button");
-  expect(keep).toHaveTextContent("1No, keep it");
-  expect(clear).toHaveTextContent("2Yes, clear it");
+  expect(keep).toHaveTextContent(/^No, keep it$/); // The first one gets the focus.
+  expect(clear).toHaveTextContent(/^Yes, clear it$/);
 
   await user.click(keep);
   expect(dialog).not.toBeVisible();
@@ -157,7 +126,7 @@ test("clearing the history asks first, and then says that it's empty", async () 
   expect(clearAttempts).not.toHaveBeenCalled();
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 
-  await user.keyboard("9");
+  await user.click(clearButton()!);
   await user.click(clear);
   expect(await screen.findByText("Your history is empty.")).toBeVisible();
   expect(onClear).toHaveBeenCalledOnce();
@@ -167,20 +136,6 @@ test("clearing the history asks first, and then says that it's empty", async () 
   await vi.waitFor(() =>
     expect(screen.getByRole("heading", { name: "Your history" })).toHaveFocus(),
   );
-});
-
-test("the numbers of the question do nothing before it's asked, nor after it's closed", async () => {
-  const user = userEvent.setup();
-  vi.mocked(readAttempts).mockResolvedValue([attempt("a")]);
-  const onClear = renderPage();
-  await screen.findByRole("list");
-  await user.keyboard("9");
-  await user.click(screen.getByRole("button", { name: "No, keep it" }));
-  await user.keyboard("2"); // Which is also "Yes, clear it".
-
-  expect(screen.getByText("Another page")).toBeInTheDocument();
-  expect(onClear).not.toHaveBeenCalled();
-  expect(clearAttempts).not.toHaveBeenCalled();
 });
 
 test("a quiz that the browser didn't delete is still there", async () => {

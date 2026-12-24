@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -9,7 +9,6 @@ import { results, routes } from "@/app/routes";
 import type { Quiz } from "@/features/take_quiz/logic";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import type { QuizMode } from "@/shared/quiz_settings";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 function finished(mode: QuizMode): Quiz {
   return {
@@ -57,7 +56,6 @@ function renderResults(quiz: Quiz) {
     "fetch",
     vi.fn(async () => Response.json(bank)),
   );
-  renderHook(useShortcuts); // As App does.
   const page = <main>{results(quiz)}</main>;
   const router = createMemoryRouter(
     [...routes, { path: "/results", element: page }],
@@ -123,37 +121,32 @@ test.each<QuizMode>(["exam", "practice"])(
 );
 
 test.each<QuizMode>(["exam", "practice"])(
-  "after both modes (%s), 1 goes back, 2 opens the results, 3 collapses them, and 4 is for the checkbox",
+  "after both modes (%s), one line opens the results, a button collapses them, and a checkbox filters them",
   async (mode) => {
     const user = userEvent.setup();
     renderResults(finished(mode));
-    const line = screen.getByText("Review Results").closest("summary");
+    const line = screen.getByText("Review Results");
     const topic = () => screen.queryByText("Course", { selector: "summary" });
-    expect(screen.getByRole("link")).toHaveTextContent(/^1/);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/");
-    expect(line).toHaveTextContent(/^2/);
 
     expect(topic()).toBeNull();
-    await user.keyboard("2");
+    await user.click(line);
     expect(topic()).toHaveTextContent(
       mode === "exam" ? "Course 0 of 1 ✗ 0%" : /^Course 0 of 1$/,
     );
     const question = screen.getByText(/^Question 1/);
     expect(question).toBeVisible();
 
-    expect(screen.getByRole("button")).toHaveTextContent("3Collapse all");
-    await user.keyboard("3");
+    await user.click(screen.getByRole("button", { name: "Collapse all" }));
     expect(question).not.toBeVisible();
-    expect(screen.getByRole("button")).toHaveTextContent("3Expand all");
-    await user.keyboard("3");
+    await user.click(screen.getByRole("button", { name: "Expand all" }));
     expect(question).toBeVisible();
 
     const checkbox = screen.getByRole("checkbox");
-    expect(checkbox.closest("label")).toHaveTextContent(/^4/);
-    await user.keyboard("4");
+    await user.click(checkbox);
     expect(checkbox).toBeChecked();
 
-    await user.keyboard("2");
+    await user.click(line);
     expect(topic()).toBeNull();
   },
 );
@@ -167,7 +160,7 @@ test.each<[QuizMode, RegExp]>([
     const user = userEvent.setup();
     renderResults(finished(mode));
 
-    await user.keyboard("1");
+    await user.click(screen.getByRole("link", { name: "Back to the start" }));
     expect(await screen.findByRole("radio", { name })).toBeChecked();
     expect(screen.queryByRole("checkbox", { checked: true })).toBeNull();
     if (mode === "exam") {

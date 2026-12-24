@@ -42,13 +42,11 @@ interface ConfigureQuizPageProps {
   minigame: { bestScore: number | null; onStart: () => void };
   /** The mode that is chosen at first. */
   firstMode?: QuizMode;
-  /** Shown above the settings: each unfinished quiz, to continue or delete. */
-  continueQuiz: ReactNode;
   /**
-   * The settings' first number key. `continueQuiz` has the ones before it. The settings wait while
-   * it's undefined, or their numbers would change as soon as the visitor sees them.
+   * Shown above the settings: each unfinished quiz, to continue or delete. The settings wait while it's
+   * undefined, or "Start quiz" could replace one of them without asking.
    */
-  firstKey: number | undefined;
+  continueQuiz: ReactNode;
 }
 
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
@@ -61,29 +59,23 @@ export function ConfigureQuizPage({
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
       {continueQuiz}
-      <BankStatus {...setup} />
+      <BankStatus {...setup} waiting={continueQuiz === undefined} />
     </main>
   );
 }
 
 type SetupProps = Omit<ConfigureQuizPageProps, "continueQuiz">;
 
-function BankStatus({ firstKey, ...setup }: SetupProps) {
+function BankStatus({ waiting, ...setup }: SetupProps & { waiting: boolean }) {
   const state = useQuestionBank();
-  if (state.status === "loading" || firstKey === undefined) {
+  if (state.status === "loading" || waiting) {
     return <p>Loading the questions…</p>;
   }
   if (state.status === "error") {
     return (
       <>
         <p>The questions couldn't be loaded.</p>
-        <button
-          type="button"
-          className="primary-button"
-          aria-keyshortcuts="Enter"
-          onClick={state.retry}
-        >
-          <KeyCap name="Enter" />
+        <button type="button" className="primary-button" onClick={state.retry}>
           Try again
         </button>
       </>
@@ -92,7 +84,7 @@ function BankStatus({ firstKey, ...setup }: SetupProps) {
   return state.bank.questions.length === 0 ? (
     <p>There are no questions yet.</p>
   ) : (
-    <QuizSetup {...setup} bank={state.bank} firstKey={firstKey} />
+    <QuizSetup {...setup} bank={state.bank} />
   );
 }
 
@@ -104,8 +96,7 @@ function QuizSetup({
   onStart,
   minigame,
   firstMode = "practice",
-  firstKey,
-}: SetupProps & { bank: QuestionBank; firstKey: number }) {
+}: SetupProps & { bank: QuestionBank }) {
   const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -131,14 +122,8 @@ function QuizSetup({
   const id = useId();
 
   const exam = mode === "exam";
-  const collapseKey = String(firstKey + 3);
   const hasMinigame = exam && hasEveryStar(best);
   const startsGame = hasMinigame && playing;
-  // The keys count what is on the screen: only the open options have a "Collapse all", and only an exam can
-  // have a minigame.
-  const historyKey = firstKey + (hasMinigame || (optionsOpen && !exam) ? 4 : 3);
-  // With two unfinished quizzes and one of those, all nine are taken.
-  const progressKey = historyKey < 9 ? String(historyKey + 1) : undefined;
   const chosen = describeSettings(settings);
   const sections = SECTIONS.filter(
     (name) => name !== "Tags" || tags.length > 0,
@@ -193,8 +178,7 @@ function QuizSetup({
     ) {
       panel.scrollIntoView();
     }
-    // The line's key and the mouse leave the focus alone (useShortcuts). From here, Tab goes to the
-    // first option.
+    // The mouse leaves the focus alone (useShortcuts). From here, Tab goes to the first option.
     if (document.activeElement === document.body) {
       options.focus({ preventScroll: true });
     }
@@ -254,13 +238,11 @@ function QuizSetup({
             ["exam", "Exam Mode", "answers at the end"],
             ["practice", "Practice Mode", "answers as you go"],
           ] as const
-        ).map(([value, name, description], index) => (
+        ).map(([value, name, description]) => (
           <label key={value} className="setup-option">
-            <KeyCap name={String(firstKey + index)} />
             <input
               type="radio"
               name={`${id}-mode`}
-              aria-keyshortcuts={String(firstKey + index)}
               checked={mode === value}
               onChange={() => setMode(value)}
             />
@@ -282,14 +264,11 @@ function QuizSetup({
           onToggle={toggle}
           questionCount={bank.questions.length}
           best={best}
-          nightmareKey={String(firstKey + 2)}
         >
           {hasMinigame && (
             <label className="setup-option">
-              <KeyCap name={String(firstKey + 3)} />
               <input
                 type="checkbox"
-                aria-keyshortcuts={String(firstKey + 3)}
                 checked={playing}
                 onChange={() => {
                   setPlaying(!playing);
@@ -306,8 +285,7 @@ function QuizSetup({
           open={optionsOpen}
           onToggle={toggleOptions}
         >
-          <summary aria-keyshortcuts={String(firstKey + 2)}>
-            <KeyCap name={String(firstKey + 2)} />
+          <summary>
             Practice options
             {!optionsOpen && chosen && (
               <>
@@ -318,10 +296,8 @@ function QuizSetup({
           <button
             type="button"
             className="collapse-all"
-            aria-keyshortcuts={collapseKey}
             onClick={() => setClosed(collapsed ? [] : [...closed, ...sections])}
           >
-            <KeyCap name={collapseKey} />
             {collapsed ? "Expand all" : "Collapse all"}
           </button>
           <fieldset tabIndex={-1} aria-label="Practice options">
@@ -434,12 +410,12 @@ function QuizSetup({
                 ? "Choose a topic"
                 : "No question matches"}
         </p>
+        {/* The only key on this page. Everything else here is for the mouse. */}
         <button
           type="submit"
           className="primary-button"
           disabled={count === 0 && !startsGame}
-          // With the topics or the options, the page can be long, and Space scrolls it.
-          aria-keyshortcuts={exam || optionsOpen ? "Enter" : "Enter Space"}
+          aria-keyshortcuts="Enter"
         >
           <KeyCap name="Enter" />
           Start quiz
@@ -448,14 +424,8 @@ function QuizSetup({
       {/* Before the first finished quiz, there would be nothing to see. */}
       {attempts !== undefined && attempts.length > 0 && (
         <p className="history-links">
-          <Link to="/history" aria-keyshortcuts={String(historyKey)}>
-            <KeyCap name={String(historyKey)} />
-            Your history
-          </Link>
-          <Link to="/progress" aria-keyshortcuts={progressKey}>
-            {progressKey && <KeyCap name={progressKey} />}
-            Your progress
-          </Link>
+          <Link to="/history">Your history</Link>
+          <Link to="/progress">Your progress</Link>
         </p>
       )}
     </form>

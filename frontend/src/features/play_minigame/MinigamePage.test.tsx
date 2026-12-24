@@ -266,12 +266,12 @@ test("after a while in another tab, it goes on where it was", async () => {
   expect(before - after).toBeCloseTo(12, 0); // As after 1/20 of a second.
 });
 
-test("1 leaves the game, also in the middle of it, and leads to Exam Mode", async () => {
+test("a link leaves the game, also in the middle of it, and leads to Exam Mode", async () => {
   const user = renderPage();
   await user.keyboard("{Enter}");
   frames(10);
   expect(waiting.size).toBe(1);
-  await user.keyboard("1");
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
   expect(screen.getByText("The start page, with exam chosen")).toBeVisible();
   expect(waiting.size).toBe(0);
   expect(recordAction).not.toHaveBeenCalled();

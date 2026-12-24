@@ -1,6 +1,5 @@
 import { useId, useRef } from "react";
 import type { Attempt } from "@/shared/attempts/attempt";
-import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface ClearHistoryProps {
   /** The quizzes to delete. */
@@ -22,16 +21,12 @@ export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
 
   return (
     <>
-      {/* Always 9, and never a number that opens a quiz when there are more of them. Not 2 either, though it
-          would be next from the top: pressed twice by mistake, that would delete everything. */}
       <button
         type="button"
         className="clear-history"
         aria-haspopup="dialog"
-        aria-keyshortcuts="9"
         onClick={() => dialog.current?.showModal()}
       >
-        <KeyCap name="9" />
         Clear history
       </button>
 
@@ -54,19 +49,11 @@ export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
         <button
           type="button"
           className="choice"
-          aria-keyshortcuts="1"
           onClick={() => dialog.current?.close()}
         >
-          <KeyCap name="1" />
           No, keep it
         </button>
-        <button
-          type="button"
-          className="choice"
-          aria-keyshortcuts="2"
-          onClick={clear}
-        >
-          <KeyCap name="2" />
+        <button type="button" className="choice" onClick={clear}>
           Yes, clear it
         </button>
       </dialog>

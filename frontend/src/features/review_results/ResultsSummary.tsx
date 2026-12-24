@@ -8,7 +8,6 @@ import {
   type TopicResult,
 } from "@/features/review_results/logic";
 import { percent } from "@/shared/grading";
-import { KeyCap } from "@/shared/ui/KeyCap";
 import { RankMark } from "@/shared/ui/RankMark";
 
 interface ResultsSummaryProps {
@@ -61,9 +60,9 @@ export function ResultsSummary({
         />
       )}
       {news}
-      {/* Not Enter: pressed once too often after the last question, it would skip the results. */}
-      <Link to={back.to} state={back.state} aria-keyshortcuts="1">
-        <KeyCap name="1" />
+      {/* Without a key, and least of all Enter: pressed once too often after the last question, it would
+          skip the results. */}
+      <Link to={back.to} state={back.state}>
         {back.text}
       </Link>
     </div>

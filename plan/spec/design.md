@@ -16,14 +16,15 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys
-The owner wants the quiz to be "extremely, obviously, keyboard input driven". So every control of the quiz shows the key that presses it. No sentence explains them, because they look like the keys of a keyboard. Which key does what is in [quiz-modes.md](quiz-modes.md).
+The owner wants the quiz to be "extremely, obviously, keyboard input driven". So every control of a question shows the key that presses it. No sentence explains them, because they look like the keys of a keyboard. Which key does what is in [quiz-modes.md](quiz-modes.md).
+- **Only taking a quiz or an exam has keys.** At first every page had them, and the owner found that "too many numbers" (task 5AN). Of the start page's keys, only the ↵ on "Start quiz" is left, because the owner likes it.
 - **A key looks the same everywhere:** a small box with a thicker lower edge, like a real key, always before the control's name. Enter is the sign ↵.
-- **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
-- **It fades while it does nothing,** as on "Submit" before a choice is ticked.
-- **Pressing it brings its control into view,** so that the visitor sees what it does.
-- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the topics of an exam, the options and their sections in the "Practice options" panel, and the topics, questions and explanations in "Review Results", because there can be hundreds. Nor has the slider in the progress, which the arrow keys move. Tab reaches all of them, and Enter opens a line.
-- **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
-- **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
+- **The arrows ← "Back" and → "Forward" have no box around them,** so that they don't compete with "Next question". They stay at the bottom left of the window while a long question scrolls away under them. Both are there from the first question on, so that nobody has to discover them.
+- **A key fades while it does nothing,** as on "Submit" before a choice is ticked, and on "Forward" before the question has an answer.
+- **Pressing a key brings its control into view,** so that the visitor sees what it does.
+- **What leads away from a question has no key:** the links below an explanation, the disclaimer's "Details", the links in the footer and the theme button. Tab reaches all of them.
+- **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers. The arrows stay too, without their names, because there the key itself is the button. → is only there on an earlier question. Otherwise it would be next to "Next question", and do the same.
+- **A question about the quiz looks like a question of the quiz:** a sentence with its choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first, and has the focus.
 
 ## The marks of an exam
 What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) looks the same next to a topic on the start page and in the results.
@@ -63,7 +64,7 @@ Its link is next to the one to the history. The page has two charts, one above t
 - **The page's words say everything that the charts show,** so screen readers skip the charts, and get it all from the slider.
 
 ## The browser tab's icon
-The Enter key, ↵, as it looks on "Start quiz": the site is about the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.
+The Enter key, ↵, as it looks on "Start quiz": a quiz is taken with the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.
 
 It's the page's own key (`KeyCap.tsx`, and `.key` in `global.css`) in the light theme, at 8 times its size: 192 × 192 px. If that key changes, draw the icon again. The key is always light, with a gray border, so it stands out on light and dark tabs. An earlier icon had a thicker arrow, but the owner prefers the one on the page. It's a PNG because Safari shows no SVG icons before version 26.
 

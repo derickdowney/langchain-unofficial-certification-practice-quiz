@@ -19,11 +19,9 @@ export function SetupRoute() {
       minigame={{ bestScore, onStart: () => void navigate("/game") }}
       // From the results of a quiz, the link here brings its mode (routes.tsx).
       firstMode={state?.mode}
-      // The number keys go from the top of the page to the bottom. Each unfinished quiz has two.
-      continueQuiz={unfinished?.map((quiz, index) => (
-        <ContinueQuiz key={quiz.mode} quiz={quiz} firstKey={2 * index + 1} />
+      continueQuiz={unfinished?.map((quiz) => (
+        <ContinueQuiz key={quiz.mode} quiz={quiz} />
       ))}
-      firstKey={unfinished && 2 * unfinished.length + 1}
     />
   );
 }

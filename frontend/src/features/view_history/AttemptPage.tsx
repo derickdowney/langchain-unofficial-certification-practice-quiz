@@ -4,7 +4,6 @@ import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
 import type { AttemptDetails } from "@/shared/attempts/store";
 import { useAttempt } from "@/shared/attempts/useAttempts";
-import { KeyCap } from "@/shared/ui/KeyCap";
 
 interface AttemptPageProps {
   /**
@@ -25,10 +24,7 @@ export function AttemptPage({ renderResults }: AttemptPageProps) {
     return (
       <main>
         <p>This quiz isn't in your history.</p>
-        <Link to="/history" aria-keyshortcuts="1">
-          <KeyCap name="1" />
-          Your history
-        </Link>
+        <Link to="/history">Your history</Link>
       </main>
     );
   }

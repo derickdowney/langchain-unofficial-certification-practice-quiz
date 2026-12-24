@@ -1,7 +1,7 @@
 # 5AJ: Show progress by topic and with each question
 
 **Needs:** 5AI
-**Implements:** plan/spec/history.md, plan/spec/quiz-modes.md (the keys), plan/spec/design.md
+**Implements:** plan/spec/history.md, plan/spec/design.md
 **Who:** agent; the owner looks at the result
 
 ## Goal
@@ -26,31 +26,30 @@ The owner can change any of these. The list was tried in a throwaway drawing, in
   | Not asked yet | there are none |
 
   The first two are the known questions, and the next two the missed ones. So these numbers add up to the ones above the charts, as long as the slider is at the latest quiz.
-- **"Your questions", below the chosen quiz, starts with the kinds as radio buttons,** after "Every question", each with its number, e.g. "Improved 134". So visitors see how much has improved before they click anything. A kind without questions isn't there. The radio buttons have the number keys from 3 on.
+- **"Your questions", below the chosen quiz, starts with the kinds as radio buttons,** after "Every question", each with its number, e.g. "Improved 134". So visitors see how much has improved before they click anything. A kind without questions isn't there.
 - **Below them are the topics, nested as in the course,** each with "38 of 43" and a thin bar: a solid green part for the known questions, a dashed red one for the missed ones, and an empty outline for the others. The topics that hold questions are closed at first, and the ones above them are open. So the list starts as an overview of all topics.
 - **Each question shows its text and its latest eight answers as ✓ and ✗,** the oldest at the left. It opens to show all of its answers, the newest first. Each has its date, and a link to that quiz.
 - **The list is always about today.** The slider only moves the charts and their numbers. A list that changes with it would be hard to follow.
-- **The `<select>`, the topics and the questions have no number keys,** as in "Review Results". Tab reaches them.
+- **Nothing on this page has a key** (5AN). Tab reaches everything.
 
 ### Traps
 - **Hundreds of questions take a moment to show,** because their texts are Markdown. Render a topic's questions only once it's open, as `ResultsPanel` does with its content.
 - **A choice without questions:** if "Slipped back" is chosen, and the visitor then chooses a topic without any, that radio button would vanish while it's ticked. Go back to "Every question" then.
 - **The step that was chosen may not be there any more** after a change of topic. Go to the latest one.
-- **After a choice of topic, the `<select>` keeps the focus, and the number keys do nothing,** because `useShortcuts.ts` counts it as a text field. Let the numbers through there. It needs the other keys itself.
 - **The marks need words for screen readers,** such as "wrong, right, right".
 
 ## Steps
 1. `samePath` and `isWithin` are in `configure_quiz/logic.ts` and in `review_results/logic.ts`. This is their third user, so move them to `shared/question_bank/topics.ts`.
 2. In `view_progress/logic.ts`, add the answers of each question over time, its kind, and the numbers for each topic. `knownOverTime` gets only the chosen topic's questions, and leaves out the quizzes that asked none of them.
 3. Add the choice of topic and the list to the page, in files of their own.
-4. Change `useShortcuts.ts` as described above, and style the new parts in `global.css`. The bars are 8 px high and never the only sign of anything.
+4. Style the new parts in `global.css`. The bars are 8 px high and never the only sign of anything.
 5. Unit tests:
    - every kind, also for a question with one answer, and one that was right, then wrong, then right again
    - the numbers of the kinds add up to the ones above the charts at the latest quiz, for every topic
    - a topic changes the numbers, the steps, the scores and the list
-   - the two traps with choices that vanish, and the number keys while the `<select>` has the focus
+   - the two traps with choices that vanish
 6. In `e2e/`, answer a question wrong in one quiz and right in the next one. It's then under "Improved", with both answers, and the link opens the right quiz.
-7. Update the specs: history.md, quiz-modes.md (the list of keys) and design.md (what has no key).
+7. Update the specs: history.md and design.md.
 
 ## Out of scope
 - Starting a quiz from this page. "Only the ones I got wrong" on the start page asks the missed questions again.

@@ -115,11 +115,9 @@ function QuizInProgress({
     }
   }
 
-  function show(position: number) {
-    setStepsBack(quiz.position - position);
-  }
+  // From an earlier question, this only leads forward again.
+  const goOn = stepsBack > 0 ? () => setStepsBack(stepsBack - 1) : next;
 
-  const total = questions.length;
   const question = questions.at(shown);
   return (
     <>
@@ -128,23 +126,23 @@ function QuizInProgress({
           key={question.id}
           question={question}
           number={shown + 1}
-          total={total}
+          total={questions.length}
           answer={quiz.answers.at(shown) ?? null}
           ticked={ticked}
           exam={quiz.mode === "exam"}
           onTick={setTicked}
           onAnswer={answer}
-          onNext={stepsBack > 0 ? () => show(shown + 1) : next}
+          onNext={goOn}
         />
       ) : (
         renderResults({ ...quiz, questions })
       )}
       {quiz.mode === "practice" && (
         <QuizArrows
+          quiz={quiz}
           shown={shown}
-          position={quiz.position}
-          total={total}
-          onMove={show}
+          onBack={() => setStepsBack(stepsBack + 1)}
+          onForward={goOn}
         />
       )}
     </>

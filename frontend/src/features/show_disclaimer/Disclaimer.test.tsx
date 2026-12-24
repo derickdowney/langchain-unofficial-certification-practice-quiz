@@ -1,9 +1,8 @@
-import { render, renderHook, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
 import { DISCLAIMER, SHORT_DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 beforeEach(() => {
   localStorage.clear();
@@ -31,16 +30,6 @@ test("stays closed on later visits once accepted, but keeps the banner", async (
   expect(
     screen.getByRole("complementary", { name: "Disclaimer" }),
   ).toHaveTextContent(SHORT_DISCLAIMER);
-});
-
-test("Enter accepts it, even after a click on its text has taken the focus away", async () => {
-  renderHook(useShortcuts); // As App does.
-  render(<Disclaimer />);
-
-  await userEvent.click(screen.getByText(DISCLAIMER));
-  await userEvent.keyboard("{Enter}");
-
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("opens again from the banner", async () => {

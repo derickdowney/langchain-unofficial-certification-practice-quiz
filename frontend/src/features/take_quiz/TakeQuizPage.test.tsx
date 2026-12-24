@@ -182,10 +182,11 @@ const choice = (name: RegExp) => screen.getByRole("button", { name });
 const checkbox = (name: RegExp) => screen.getByRole("checkbox", { name });
 const heading = (name: string) => screen.getByRole("heading", { name });
 const status = () => screen.getByRole("status");
-/** What the arrows at the bottom say, from left to right. */
+/** Where the arrows at the bottom lead right now, from left to right. The others are disabled. */
 const arrows = () =>
   screen
     .queryAllByRole("button", { name: /^(Back|Forward)/ })
+    .filter((arrow) => !arrow.matches(":disabled"))
     .map((arrow) => arrow.getAttribute("aria-label"));
 /** The text of the explanation, or null if there is none on the page. */
 const explanation = () =>
@@ -610,8 +611,8 @@ test("records each answer and the finish once", async () => {
 test("the arrows lead back through the quiz, and forward again as far as it has got", async () => {
   const user = userEvent.setup();
   await renderQuiz();
-  expect(arrows()).toEqual(["Back"]);
   expect(button("Back")).toBeDisabled();
+  expect(button("Forward to question 2")).toBeDisabled();
   await answerSky(user);
   await user.keyboard("42{Enter}{Enter}"); // Two and Four
   expect(arrows()).toEqual(["Back to question 2"]);
@@ -624,7 +625,7 @@ test("the arrows lead back through the quiz, and forward again as far as it has 
 
   await user.keyboard("{ArrowLeft}{ArrowLeft}"); // Nothing comes before question 1.
   expect(heading("Question 1 of 3")).toHaveFocus();
-  expect(arrows()).toEqual(["Back", "Forward to question 2"]);
+  expect(arrows()).toEqual(["Forward to question 2"]);
   expect(choice(/^Blue Your answer: correct$/)).toBeDisabled();
 
   await user.keyboard("{ArrowRight}");
@@ -632,9 +633,56 @@ test("the arrows lead back through the quiz, and forward again as far as it has 
   await user.click(button("Forward to question 3"));
   expect(heading("Question 3 of 3")).toHaveFocus();
   expect(status()).toBeEmptyDOMElement();
-  await user.keyboard("{ArrowRight}");
+  await user.keyboard("{ArrowRight}"); // This one has no answer yet.
   expect(heading("Question 3 of 3")).toBeInTheDocument();
   expect(arrows()).toEqual(["Back to question 2"]);
+});
+
+test("each arrow shows its key and a name, and on the results also where it leads", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  for (const [label, name, key] of [
+    ["Back", "Back", "ArrowLeft"],
+    ["Forward to question 2", "Forward", "ArrowRight"],
+  ]) {
+    const arrow = button(label);
+    expect(arrow).toHaveTextContent(new RegExp(`^${name}$`));
+    expect(arrow).toHaveAttribute("aria-keyshortcuts", key);
+    expect(arrow.querySelector("kbd svg")).not.toBeNull();
+  }
+
+  // There, a link leads back to the start.
+  await user.keyboard("1{Enter}42{Enter}{Enter}2{Enter}");
+  expect(button("Back to question 3")).toHaveTextContent(
+    /^Back to question 3$/,
+  );
+});
+
+test("→ also goes on from an answer, like Enter, up to the results", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+
+  await user.keyboard("1");
+  expect(arrows()).toEqual(["Forward to question 2"]);
+  await user.keyboard("{ArrowRight}");
+  expect(heading("Question 2 of 3")).toHaveFocus();
+  await user.keyboard("4{ArrowRight}"); // Ticked, but not submitted.
+  expect(heading("Question 2 of 3")).toBeInTheDocument();
+  await user.keyboard("2{Enter}");
+  await user.click(button("Forward to question 3"));
+  expect(heading("Question 3 of 3")).toHaveFocus();
+  await user.keyboard("2");
+  expect(arrows()).toEqual(["Back to question 2", "Forward to the results"]);
+  await user.keyboard("{ArrowRight}");
+
+  expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
+  expect(recorded()).toEqual([
+    "quiz.answer",
+    "quiz.answer",
+    "quiz.answer",
+    "quiz.finish",
+  ]);
+  expect(saveAttempt).toHaveBeenCalledOnce();
 });
 
 test("looking back changes nothing, and Next question leads forward too", async () => {
@@ -857,7 +905,7 @@ test("an exam has no way back", async () => {
   await renderExam();
   await user.keyboard("1{Enter}");
 
-  expect(arrows()).toEqual([]);
+  expect(screen.queryByRole("button", { name: /^(Back|Forward)/ })).toBeNull();
   await user.keyboard("{ArrowLeft}");
   expect(heading("Question 2 of 3")).toBeInTheDocument();
 });

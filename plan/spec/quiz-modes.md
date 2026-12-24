@@ -18,7 +18,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 - There are no other options, such as a limit or tags: an exam always tests whole topics.
 - There is no way back to earlier questions.
 - Like the real exam, it gives no right/wrong feedback along the way, and no explanations.
-- **At the end, the results show what each topic has won.** "Back to the start" then leads to Exam Mode, where the same marks are next to the topics. Nothing is ticked there, and Tab goes to the first topic, so the next exam is a few keys away. Any other visit starts with Practice Mode.
+- **At the end, the results show what each topic has won.** "Back to the start" then leads to Exam Mode, where the same marks are next to the topics. Nothing is ticked there, and Tab goes to the first topic. Any other visit starts with Practice Mode.
 
 ### Gold stars and passes
 Each topic shows how well its best exam went:
@@ -64,7 +64,10 @@ A gold star for every topic wins a small game, "Jump over the wrong answers".
   - *correct, but not picked*: amber, with the words "Correct answer you missed"
   - *neither*: no mark
 - **Then it can say why.** Each answered question has a line "Explanation". A click opens it: why the right answer is right, and "Learn more:" with links to the sources. It's closed again on the next question.
-- **Looking back:** ← at the bottom left opens the question before, with its answer, to read it again. → then leads forward, but no further than the current question. The arrows are there on every question and on the results. Looking back changes nothing: an answer still can't be changed.
+- **Back and forward:** every question has ← "Back" and → "Forward" at the bottom left.
+  - *← opens the question before,* with its answer, to read it again. That changes nothing: an answer still can't be changed.
+  - *→ goes to the next question,* from any question that has an answer, just like "Next question". After the last one come the results.
+  - *The results still have ←,* and there it says which question it opens, e.g. "Back to question 10".
 - **Retry:** "Only the ones I got wrong" asks only the questions that the user missed. Wrong answers in either mode count, so an Exam Mode run can be followed by a Practice Mode retry of just the misses. It's one more filter, so with a topic or a tag, a question must match that too.
   - A question counts as **missed** if the most recent answer the user gave to it, in any finished quiz, was wrong. Answering it right takes it off the list.
   - The option isn't there while nothing is missed.
@@ -83,12 +86,16 @@ A gold star for every topic wins a small game, "Jump over the wrong answers".
 - **On a phone, nobody has to scroll to go on.** "Submit", "Next question" and "See results" are always on the screen, at the same place at the bottom right. "Correct" or "Incorrect" is next to them.
 - **After an answer, the page moves just far enough to show what is new:** the line "Explanation", and the choices that were marked. If not all of it fits, the choices matter more, and most of all the correct ones that the user missed. The question's text may leave the screen, because the user has just read it.
 - **An older quiz gets the explanations too.** A quiz keeps its questions as they were when it started. But its explanations and sources are always the latest ones, unless the question itself has changed since.
-- **The keyboard alone is enough, and the screen shows how.** Every control of the quiz has a key, and shows it (how it looks: [design.md](design.md)). There are only four kinds:
-  - *A number chooses what it's next to.* On each screen they count from the top: on the start page the unfinished quizzes with their ✕, the modes, "Nightmare Mode" and "Minigame" in an exam, or "Practice options" and their "Collapse all" while they're open, "Your history" and "Your progress", in a question its choices, on the results the way back, "Review Results", "Collapse all" and the checkbox, in the history the way back and the newest seven quizzes, in the progress the way back and the chosen quiz, and in the minigame the way back. If all nine are taken, as with two unfinished quizzes and the options open, "Your progress" has none. In multiple select they tick or untick. One number is always the same: 9 clears the history.
-  - *Enter goes on:* it accepts the disclaimer, starts the quiz, submits, and goes to the next question. So a first visit takes two keys to the first question. In the minigame, it jumps.
-  - *← and → look back* in Practice Mode, and forward again. In the progress, they move the slider while it has the focus.
+- **The keyboard alone is enough to take a quiz or an exam, and the screen shows how.** Every control of a question has a key, and shows it (how it looks: [design.md](design.md)). There are only four kinds:
+  - *A number picks the choice next to it.* In multiple select, it ticks or unticks it.
+  - *Enter goes on:* it submits, and goes to the next question or the results.
+  - *← and → go back and forward* in Practice Mode.
   - *E opens the explanation* of an answered question, and closes it. It's the only letter, because the choices can take up all nine numbers.
-- **Enter never deletes.** On the start page, a number and then Enter is quickly pressed by mistake. So when the page asks whether to delete a quiz or the history, Enter and Esc keep it, and only 2 deletes it. No key deletes anything if it's pressed twice in the history, because 9 asks and 2 deletes.
-- **Enter doesn't leave the results.** Pressed once too often after the last question, it would skip them. 1 goes back to the start.
-- Space also goes on from an answered question, jumps in the minigame, and starts the quiz while the start page is short: with the topics of an exam or the practice options, it scrolls. Nothing shows it, because one key for each control is enough.
+- **Every other page is for the mouse.** Tab, Enter and Space work there as on any site, but nothing has a key of its own. There are only three exceptions:
+  - *Enter starts the quiz* on the start page. On a first visit, "I understand" has the focus before that, so Enter twice leads to the first question.
+  - *← goes back to the last question* from the results of a practice quiz that has just ended.
+  - *Enter jumps* in the minigame.
+- **Enter never deletes.** When the page asks whether to delete a quiz or the history, Enter and Esc keep it.
+- **Enter doesn't leave the results.** Pressed once too often after the last question, it would skip them.
+- Space also goes on from an answered question, and jumps in the minigame. Nothing shows it, because one key for each control is enough.
 - **A key that is held down counts once.** It doesn't scroll the page either, if it has a control there.

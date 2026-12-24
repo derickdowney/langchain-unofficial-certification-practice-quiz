@@ -4,7 +4,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { render, renderHook, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -18,7 +18,6 @@ import {
   type QuestionBank,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
-import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
@@ -78,7 +77,6 @@ const BANK: QuestionBank = {
 
 async function open(path: string, answer: () => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn(answer));
-  renderHook(useShortcuts); // As App does.
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider
@@ -89,6 +87,7 @@ async function open(path: string, answer: () => Promise<Response>) {
   return userEvent.setup();
 }
 
+const wayBack = () => screen.getByRole("link", { name: /your history$/i });
 /** The topics in the review. */
 const topics = () =>
   screen
@@ -119,7 +118,7 @@ test("a quiz from the history shows its results as they were, though the questio
     ]),
   );
 
-  await user.keyboard("2");
+  await user.click(screen.getByText("Review Results"));
   expect(topics()).toEqual(["MCP 0 of 1 ✗ 0%", "Old name 1 of 1 "]);
   const [two, one] = screen.getAllByRole("article");
   expect(one).toHaveTextContent("The question one");
@@ -134,7 +133,7 @@ test("a quiz from the history shows its results as they were, though the questio
     "WrongYour answer: incorrect",
   ]);
 
-  await user.keyboard("1");
+  await user.click(wayBack());
   expect(screen.getByRole("heading", { name: "Your history" })).toBeVisible();
 });
 
@@ -152,7 +151,7 @@ test("a quiz from before there were explanations shows those that its questions 
     }),
   );
   await screen.findByRole("heading", { name: "Your results" });
-  await user.keyboard("2");
+  await user.click(screen.getByText("Review Results"));
 
   await user.click(screen.getByText("The question one"));
   await user.click(await screen.findByText("Explanation"));
@@ -169,10 +168,10 @@ test("it opens offline and without the question bank as well, and only an exam w
   await screen.findByRole("heading", { name: "Your results" });
   expect(screen.getByText(/^Practice quiz: MCP, Course/)).toBeVisible();
   expect(screen.queryByText("Score per Topic")).not.toBeInTheDocument();
-  await user.keyboard("2");
+  await user.click(screen.getByText("Review Results"));
   expect(topics()).toEqual(["Old name 1 of 1", "MCP 0 of 1"]);
 
-  await user.keyboard("1");
+  await user.click(wayBack());
   expect(
     await screen.findByRole("link", { name: /^MCP, Course/ }),
   ).toBeVisible();
@@ -185,7 +184,7 @@ test("an unknown quiz leads to the list", async () => {
   expect(
     await screen.findByText("This quiz isn't in your history."),
   ).toBeVisible();
-  await user.keyboard("1");
+  await user.click(wayBack());
   expect(await screen.findByRole("link", { name: /^Exam/ })).toHaveAttribute(
     "href",
     "/history/exam",

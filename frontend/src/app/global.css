@@ -146,10 +146,6 @@ body {
 }
 
 .disclaimer-dialog button {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: center;
   width: 100%;
   padding: 0.75rem;
   font: inherit;
@@ -254,13 +250,10 @@ main {
   stroke-linejoin: round;
 }
 
-/* Right now, this key does nothing. */
-:disabled .key {
+/* Right now, this key does nothing. An arrow of a practice quiz fades with its name. */
+:disabled .key,
+.quiz-arrows :disabled span {
   opacity: 0.5;
-}
-
-a .key {
-  margin-right: 0.5rem;
 }
 
 /* A finger is the main pointer, so there is most likely no keyboard. The choices of a question keep
@@ -617,9 +610,12 @@ html:has(.quiz-arrows) {
   background: linear-gradient(transparent, var(--paper) 0.625rem);
 }
 
-/* Easy to tap, with the arrows themselves in line with the text. */
+/* Easy to tap, with the first key in line with the text. */
 .quiz-arrows button {
+  display: flex;
+  gap: 0.5rem;
   padding: 0.625rem;
+  font: inherit;
   scroll-margin-bottom: -6rem; /* Always in view, so their keys don't scroll the page. */
   color: inherit;
   cursor: pointer;
@@ -709,6 +705,13 @@ html:has(.quiz-arrows) {
     padding-bottom: 0.875rem;
   }
 
+  /* No room for names. And next to "Next question", which does the same, → is only there on an earlier
+     question. */
+  .quiz-arrows span,
+  .quiz-arrows:not(.looking-back) > :nth-child(2) {
+    display: none;
+  }
+
   /* The arrows are on top of the row, which leaves room for one of them or for both. */
   .question-card,
   .question-card + .quiz-arrows {
@@ -724,7 +727,7 @@ html:has(.quiz-arrows) {
     padding-left: 2.375rem;
   }
 
-  .question-card:has(+ .quiz-arrows > :nth-child(2)) .answer-row {
+  .question-card:has(+ .looking-back) .answer-row {
     padding-left: 5.125rem;
   }
 }
@@ -803,11 +806,6 @@ summary .key {
   font-size: 1.25rem;
 }
 
-/* In the middle of that larger line. */
-.results-panel > summary .key {
-  margin-top: 0.1875rem;
-}
-
 .results-panel h2 {
   display: inline;
   font-size: inherit;
@@ -822,14 +820,7 @@ summary .key {
 
 /* In a narrow window, the title goes on in the next line, and not below the button. */
 [open] > summary:has(+ .collapse-all) {
-  padding-right: 9rem;
-}
-
-/* On a touch screen, the button has no key. */
-@media (pointer: coarse) {
-  [open] > summary:has(+ .collapse-all) {
-    padding-right: 7rem;
-  }
+  padding-right: 7rem;
 }
 
 .only-wrong {
@@ -940,9 +931,6 @@ summary .key {
 /* The small buttons that aren't what the page is for. */
 .clear-history,
 .collapse-all {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
   padding: 0.4375rem 0.75rem;
   font: inherit;
   color: inherit;
@@ -966,15 +954,11 @@ summary .key {
 /* A little wider than its text, so that the focus ring doesn't touch it. */
 .attempt-list a {
   display: grid;
-  grid-template: "key title score" "key when count" / 2rem 1fr auto;
+  grid-template: "title score" "when count" / 1fr auto;
   padding: 0.75rem 0.5rem;
   margin: 0 -0.5rem;
   color: inherit;
   text-decoration: none;
-}
-
-.attempt-list .key {
-  grid-area: key;
 }
 
 .attempt-title {
@@ -1012,13 +996,6 @@ summary .key {
 
 .history-note {
   font-size: 0.875rem;
-}
-
-/* No keys on a touch screen, so no room for them either. */
-@media (pointer: coarse) {
-  .attempt-list a {
-    grid-template-columns: 0 1fr auto;
-  }
 }
 
 /* The progress (ProgressPage): how many questions the visitor knows, two charts, and a slider that goes
@@ -1299,18 +1276,11 @@ summary .key {
   margin: 0.1875rem 0;
 }
 
-/* As far in as the name "Practice Mode": past its key, its button and the gaps between them. */
+/* As far in as the name "Practice Mode": past its button and the gap after it. */
 .practice-options {
   position: relative; /* For .collapse-all. */
-  margin-left: 3.625rem;
+  margin-left: 1.625rem;
   scroll-margin-top: -1rem; /* It opens just below the banner, like the results. */
-}
-
-/* On a touch screen, there is no key. */
-@media (pointer: coarse) {
-  .practice-options {
-    margin-left: 1.625rem;
-  }
 }
 
 .practice-options > summary {
@@ -1388,10 +1358,6 @@ summary .key {
   gap: 0.5rem;
   align-items: baseline;
   padding: 0.25rem 0;
-}
-
-.setup-option .key {
-  align-self: flex-start;
 }
 
 .setup-length {

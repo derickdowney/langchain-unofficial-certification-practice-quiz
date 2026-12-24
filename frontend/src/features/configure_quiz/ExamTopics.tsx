@@ -6,15 +6,12 @@ import {
 } from "@/features/configure_quiz/TopicPicker";
 import { samePath } from "@/shared/question_bank/topics";
 import type { BestExams } from "@/shared/ranks";
-import { KeyCap } from "@/shared/ui/KeyCap";
 import { GoldStar, RankMark } from "@/shared/ui/RankMark";
 
 interface ExamTopicsProps extends Omit<TopicPickerProps, "markOf"> {
   /** How many questions there are in all. */
   questionCount: number;
   best: BestExams;
-  /** The number key of "Nightmare Mode". */
-  nightmareKey: string;
   /** The rows below it. */
   children: ReactNode;
 }
@@ -26,7 +23,6 @@ interface ExamTopicsProps extends Omit<TopicPickerProps, "markOf"> {
 export function ExamTopics({
   questionCount,
   best,
-  nightmareKey,
   children,
   ...picker
 }: ExamTopicsProps) {
@@ -35,7 +31,7 @@ export function ExamTopics({
   const groupRef = useRef<HTMLFieldSetElement>(null);
   const titleId = useId();
 
-  // The key of Exam Mode leaves the focus alone (useShortcuts). From here, Tab goes to the first topic.
+  // Back from an exam, nothing has the focus. From here, Tab goes to the first topic.
   useEffect(() => {
     if (document.activeElement === document.body) {
       groupRef.current?.focus({ preventScroll: true });
@@ -65,10 +61,8 @@ export function ExamTopics({
         }
       />
       <label className="setup-option">
-        <KeyCap name={nightmareKey} />
         <input
           type="checkbox"
-          aria-keyshortcuts={nightmareKey}
           checked={everything}
           onChange={() =>
             onChange(everything ? [] : tree.map(({ path }) => path))

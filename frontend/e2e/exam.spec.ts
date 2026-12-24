@@ -83,7 +83,7 @@ test("a visitor takes Nightmare Mode, sees the score of each topic, and finds it
 });
 
 // Only a real browser moves the focus on Tab.
-test("with the keyboard alone, an exam of two topics gives each its mark, and leads to the next one", async ({
+test("an exam of two topics gives each its mark, and Tab leads on to the next one", async ({
   page,
 }) => {
   const status = page.getByRole("status");
@@ -91,7 +91,7 @@ test("with the keyboard alone, an exam of two topics gives each its mark, and le
     page.getByRole("checkbox", { name: new RegExp(`^${name}`) });
   await page.goto("/");
   await acceptDisclaimer(page);
-  await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
+  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
   await expect(status).toHaveText("Choose a topic");
   await page.keyboard.press("Enter"); // Not without a topic.
   await expect(status).toBeVisible();
@@ -132,7 +132,7 @@ test("with the keyboard alone, an exam of two topics gives each its mark, and le
     useInnerText: true,
   });
 
-  await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
+  await page.getByRole("link", { name: "Back to the start" }).click();
   await expect(status).toHaveText("Choose a topic");
   await expect(page.getByText("1 of 5")).toBeVisible();
   await expect(topic("Topic One")).toHaveAccessibleName(
@@ -165,8 +165,8 @@ test("a perfect Nightmare Mode wins every gold star, and with them the minigame"
   const back = page.getByRole("link", { name: "Back to the start" });
   await page.goto("/");
   await acceptDisclaimer(page);
-  await pressKeyOf(examMode);
-  await pressKeyOf(nightmare);
+  await examMode.check();
+  await nightmare.check();
   await expect(minigame).toHaveCount(0);
   await page.keyboard.press("Enter");
   for (let number = 1; number <= QUESTIONS.length; number++) {
@@ -180,10 +180,10 @@ test("a perfect Nightmare Mode wins every gold star, and with them the minigame"
   await expect(page.getByText("Your score: 100%")).toBeVisible();
   await expect(page.getByText("There's now a minigame")).toBeVisible();
 
-  await pressKeyOf(back);
+  await back.click();
   await expect(page.getByText("5 of 5")).toBeVisible();
   await expect(nightmare).toHaveAccessibleName(/ gold star$/);
-  await pressKeyOf(minigame);
+  await minigame.check();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Jump over the wrong answers" }),
@@ -193,7 +193,7 @@ test("a perfect Nightmare Mode wins every gold star, and with them the minigame"
   await pressKeyOf(page.getByRole("button", { name: "Jump" }));
   await expect(page.getByRole("status")).toHaveText("Your score: 0");
   await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
-  await pressKeyOf(back);
+  await back.click();
   await expect(examMode).toBeChecked();
   await expect(minigame).not.toBeChecked();
 });

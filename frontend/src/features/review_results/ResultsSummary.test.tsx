@@ -79,7 +79,7 @@ test("shows the overall score, takes the focus and scrolls into view", () => {
   ).toHaveAttribute("href", "/");
 });
 
-test("1 goes back to the start, and one Enter too many stays on the results", async () => {
+test("one Enter too many stays on the results, and the link goes back to the start", async () => {
   const user = userEvent.setup();
   renderHook(useShortcuts); // As App does.
   const summary = (
@@ -95,8 +95,8 @@ test("1 goes back to the start, and one Enter too many stays on the results", as
   );
 
   await user.keyboard("{Enter}");
-  expect(screen.getByRole("link")).toHaveTextContent(/^1Back to the start$/);
-  await user.keyboard("1");
+  expect(screen.getByRole("heading", { name: "Your results" })).toBeVisible();
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
 
   expect(screen.getByText("The start page")).toBeInTheDocument();
 });

@@ -70,7 +70,7 @@ export async function answer(page: Page, { pick, multiple }: Question) {
 
 /** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
 export async function pressKeyOf(control: Locator) {
-  // A radio button and a checkbox have it next to them, in their label.
+  // A checkbox has it next to it, in its label.
   const isInput = await control.evaluate(({ tagName }) => tagName === "INPUT");
   const cap = (isInput ? control.locator("..") : control).locator("kbd");
   await expect(cap).toBeVisible();
