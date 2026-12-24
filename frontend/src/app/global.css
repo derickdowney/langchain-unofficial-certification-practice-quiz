@@ -335,16 +335,6 @@ a .key {
   font-size: 1.25rem;
 }
 
-/* In Exam Mode, just above the heading. */
-.exam-section {
-  margin: 1.25rem 0 -0.75rem;
-  font-size: 0.875rem;
-  font-weight: bold;
-  color: var(--faint);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 /* It only gets the focus so that screen readers announce it. */
 .question-card h1:focus,
 .results h1:focus,
@@ -1239,11 +1229,12 @@ summary .key {
   margin: 0;
 }
 
-.quiz-modes .setup-option {
+/* So is "Nightmare Mode", below the topics of an exam. */
+:is(.quiz-modes, .exam-topics) > .setup-option {
   align-items: flex-start;
 }
 
-.quiz-modes input {
+:is(.quiz-modes, .exam-topics) > .setup-option input {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
@@ -1305,6 +1296,25 @@ summary .key {
 
 .option-section > fieldset {
   margin: 0 0 0.75rem 0.875rem;
+}
+
+/* The topics of an exam (ExamTopics). */
+.quiz-setup .exam-topics {
+  padding-top: 0.5rem;
+  margin: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.exam-topics h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+/* "Nightmare Mode". */
+.exam-topics > .topic-list + .setup-option {
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--line);
 }
 
 .setup-option {

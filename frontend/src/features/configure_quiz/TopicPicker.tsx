@@ -4,7 +4,7 @@ import {
   type TopicNode,
 } from "@/features/configure_quiz/logic";
 
-interface TopicPickerProps {
+export interface TopicPickerProps {
   tree: TopicNode[];
   chosen: string[][];
   onChange: (chosen: string[][]) => void;
@@ -35,7 +35,7 @@ function TopicList({
       {nodes.map((node) => {
         const id = topicId(node.path);
         const name = node.path.at(-1);
-        const tick = tickOf(node.path, chosen);
+        const tick = tickOf(node, chosen);
         return (
           <li key={id}>
             <label className="setup-option">
@@ -46,7 +46,7 @@ function TopicList({
                 ref={(box) => {
                   if (box) box.indeterminate = tick === "some";
                 }}
-                onChange={() => onChange(toggleTopic(tree, chosen, node.path))}
+                onChange={() => onChange(toggleTopic(tree, chosen, node))}
               />
               <span>
                 {name}{" "}

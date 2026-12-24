@@ -11,8 +11,8 @@
 Build a free, unofficial online practice quiz that prepares people for the LangChain Academy certification exam.
 
 LangChain Academy offers a 20-question practice quiz. This project goes further. It has a bank of **hundreds of questions**, written to be **harder than the real exam**. It has two modes:
-- **Exam Mode** presents every question, in the same four sections as the real exam: Build, Test, Deploy and Monitor.
-- **Practice Mode** lets users choose which topics to work on.
+- **Exam Mode** tests whole topics, with no word about right or wrong until the end. Users choose the topics, or all of them at once with "Nightmare Mode".
+- **Practice Mode** says after each answer whether it was right, and lets users choose what to work on.
 
 Someone who passes this quiz consistently can be confident of passing the official 40-question certification.
 

@@ -8,7 +8,8 @@
 - **Topic path**: where a question belongs: Course → Module → Topic → Subtopic.
 - **Tag**: a short name for a concept that a question touches besides its topic, such as `mcp`. A question has zero or more, all from the approved list in `content/tags.txt`.
 - **Exam section**: one of the four parts of the real exam: Build, Test, Deploy or Monitor. Every question belongs to one.
-- **Exam Mode**: a quiz of every published question, grouped into the four exam sections, with feedback only at the end.
+- **Exam Mode**: a quiz of every question in the topics the user chooses, shuffled together, with feedback only at the end.
+- **Nightmare Mode**: an exam of every topic, so of every published question.
 - **Practice Mode**: a quiz of questions the user chooses by topic and tag, in the order and length they choose, with feedback after each answer.
 - **Attempt**: one run through a quiz: its mode, settings, questions, answers and score.
 - **Missed question**: a question whose most recent answer, in any attempt, was wrong.

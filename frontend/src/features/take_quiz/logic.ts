@@ -1,7 +1,7 @@
 import type { Attempt } from "@/shared/attempts/attempt";
 import { isCorrect } from "@/shared/grading";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
-import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
+import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
 
 /** Each mode's address. Each has its own saved quiz, so a refresh knows which to show. */
 export const QUIZ_PATHS: Record<QuizMode, string> = {
@@ -22,8 +22,8 @@ export const QUIZ_NAMES: Record<QuizMode, string> = {
 export interface QuizRequest {
   mode: QuizMode;
   bank: QuestionBank;
-  /** What the visitor chose, or `null` in Exam Mode, which has no choices. */
-  settings: PracticeSettings | null;
+  /** What the visitor chose. */
+  settings: QuizSettings;
   /** In quiz order, each with its choices in the order to show. */
   questions: BankQuestion[];
 }
@@ -36,8 +36,8 @@ export interface Quiz {
   startedAt: string;
   mode: QuizMode;
   bankVersion: string;
-  /** What the visitor chose on the setup screen, or `null` in Exam Mode. */
-  settings: PracticeSettings | null;
+  /** `null` in an exam from before visitors could choose its topics. */
+  settings: QuizSettings | null;
   /** Every topic's path, in course order. */
   topics: string[][];
   /** In quiz order, each with its choices in the order shown. */
@@ -128,7 +128,7 @@ export function quizAttributes(quiz: Quiz) {
   return {
     "quiz.id": quiz.id,
     "quiz.mode": quiz.mode,
-    // An exam has no settings: it asks everything, section by section.
+    // An exam without settings asks everything, section by section (Quiz).
     "quiz.order": settings?.order ?? "by_section",
     "quiz.topics":
       !settings || settings.topics.length === 0

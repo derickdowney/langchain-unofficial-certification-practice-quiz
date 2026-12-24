@@ -73,7 +73,11 @@ const earlier: Quiz = {
   position: 1,
 };
 
-const examRequest = { ...request, mode: "exam" as const, settings: null };
+const examRequest = {
+  ...request,
+  mode: "exam" as const,
+  settings: { ...DEFAULT_SETTINGS, topics: [["Course"]] },
+};
 
 /** An exam at question 3 of 3. */
 const exam: Quiz = {
@@ -263,8 +267,8 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
     "quiz.start",
     expect.objectContaining({
       "quiz.mode": "exam",
-      "quiz.order": "by_section",
-      "quiz.topics": "all",
+      "quiz.order": "shuffled",
+      "quiz.topics": "Course",
     }),
   );
 });

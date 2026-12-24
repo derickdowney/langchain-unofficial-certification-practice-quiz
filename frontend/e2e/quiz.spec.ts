@@ -9,6 +9,7 @@ import {
   acceptDisclaimer,
   answer,
   expectApart,
+  pressKeyOf,
   QUESTIONS,
   questionOnScreen,
   type Question,
@@ -22,18 +23,6 @@ const SMALL_PHONE = { width: 320, height: 568 };
  * code in one of the questions does, and Chromium then counts a part of a pixel as outside.
  */
 const WHOLE = { ratio: 0.95 };
-
-/** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
-async function pressKeyOf(control: Locator) {
-  // A radio button and a checkbox have it next to them, in their label.
-  const isInput = await control.evaluate(({ tagName }) => tagName === "INPUT");
-  const cap = (isInput ? control.locator("..") : control).locator("kbd");
-  await expect(cap).toBeVisible();
-  // Enter and the arrows show a sign, which has no text.
-  const keys = await control.getAttribute("aria-keyshortcuts");
-  const name = (await cap.textContent()) || keys!.split(" ")[0];
-  await control.page().keyboard.press(name);
-}
 
 async function answerWithKeys(page: Page): Promise<Question> {
   const question = await questionOnScreen(page);
@@ -208,8 +197,8 @@ test("a visitor takes the whole quiz with the keyboard alone", async ({
   // And on to an exam.
   await pressKeyOf(page.getByRole("link", { name: "Back to the start" }));
   await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
+  await pressKeyOf(page.getByRole("checkbox", { name: /^Nightmare Mode/ }));
   await pressKeyOf(button("Start quiz"));
-  await expect(page.getByText("Section: Build")).toBeVisible();
   for (let number = 1; number <= QUESTIONS.length; number++) {
     await expect(heading(`Question ${number} of 10`)).toBeVisible();
     await answerWithKeys(page);
@@ -800,6 +789,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await page.goto("/");
   await acceptDisclaimer(page);
   await pressKeyOf(page.getByRole("radio", { name: /^Exam Mode/ }));
+  await pressKeyOf(page.getByRole("checkbox", { name: /^Nightmare Mode/ }));
   await page.keyboard.press("Enter");
   for (let number = 1; number <= QUESTIONS.length; number++) {
     await questionNumber(number, QUESTIONS.length);
@@ -837,7 +827,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await pressKeyOf(history);
   await expect(page.getByRole("listitem")).toHaveText([
     /The ones I got wrong.*50%/s,
-    /Exam.*80%/s,
+    /Nightmare Mode.*80%/s,
   ]);
 
   await pressKeyOf(back);
@@ -856,7 +846,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await expect(known).toHaveText("You knew 0 of 10 questions");
   await page.keyboard.press("ArrowRight");
   await expect(known).toHaveText("You knew 8 of 10 questions");
-  await pressKeyOf(page.getByRole("link", { name: "Exam" }));
+  await pressKeyOf(page.getByRole("link", { name: "Nightmare Mode" }));
   await expect(page.getByText("Your score: 80%")).toBeVisible();
 });
 
@@ -870,8 +860,11 @@ test("a visitor clears the history, and only the unfinished quiz stays", async (
   await page.goto("/");
   await acceptDisclaimer(page);
   await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
   await start.click();
-  await expect(page.getByText("Section: Build")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
   await page.goto("/");
   await page.getByText("Practice options").click();
   await page.getByText("Limit", { exact: true }).click();
@@ -933,8 +926,11 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   ).toBeVisible();
   await page.goto("/");
   await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
   await start.click();
-  await expect(page.getByText("Section: Build")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
   await page.goto("/");
 
   const links = page.getByRole("link", { name: /^Continue/ });

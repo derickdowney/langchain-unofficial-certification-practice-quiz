@@ -15,6 +15,7 @@ In Exam Mode, visitors choose topics just as in Practice Mode, and get all of th
 - **The topics look and work as in Practice Mode.** A visitor can tick several, and their questions are shuffled together.
 - **"Nightmare Mode" is always at the bottom of Exam Mode, and selects everything.** At first it was to appear only after all gold stars.
 - **An exam starts only with at least one checkbox ticked.** Until then, "Start quiz" is disabled, Enter does nothing, and "Choose a topic" is next to the button. In Practice Mode, nothing ticked means everything, but here that is Nightmare Mode.
+- **A quiz is always named after the topics that hold its questions,** never after their module. The owner decided this on 2026-12-24, after an exam of LangSmith Agent Server was called "Exam: Module 2", because it's the only topic there.
 - **The order by exam section ends,** because all questions are shuffled together. So the line "Section: Build" above each question goes. The table "Score per Section" stays until 5AL replaces it with one per topic. The questions keep their `section:` line, which no page shows after that.
 
 ## Other decisions
@@ -63,4 +64,13 @@ The owner can change any of these.
 - The owner has seen it.
 
 ## Completion notes
-_Not started._
+- **One function picks the questions of both modes,** `quizQuestions(bank, settings)`. With the settings of an exam, `{ ...DEFAULT_SETTINGS, topics }`, it does what step 1 wanted from `examQuestions`, which is gone. For the same reason, the type `PracticeSettings` is now called `QuizSettings`.
+- **`ExamTopics.tsx` is all of Exam Mode on the start page.** 5AL adds its marks there, and 5AM its checkbox. A row that is directly in this group, like "Nightmare Mode", looks like the two modes, so all keys are in one column.
+- **`describeAttempt` gives a `title` and a `shortTitle`,** which is the one for lists: a practice quiz leaves its name out there if something was chosen, and an exam never does.
+- **A choice of topics is always a list of topics without subtopics.** Since 5B, `toggleTopic` gave the module instead once everything in it was ticked, so the module's name was in the history. Now both modes save the topics themselves, and `tickOf` works out from them how a module's checkbox looks. A whole Module 1 is its 8 topics in the history, and "8 topics" on the line of the practice options.
+- **Practice quizzes from before keep names such as "Module 1",** because nothing else was saved with them. No exam has such a name, because before this task none had a choice of topics.
+- `EXAM_SECTIONS` is now only used by the results. `pressKeyOf` has moved to `e2e/helpers.ts`.
+- **Checked with the real questions in Chromium, Firefox and WebKit:** everything under *Done when*. The owner approved it on 2026-12-24. In an exam of MCP and Context Hub, the topic changed 7 to 9 times in 17 questions. An exam that was started in the version before went on here at question 193 of 194, and is now "Exam" in the history. Tab stops 18 times from the first topic to "Nightmare Mode", and what has the focus was never behind the last row, in windows of 320, 390 and 720 px.
+- 252 pictures of the start page in Practice Mode, the history, the results and the progress are the same as before, except for one or two pixels that change by themselves.
+- The unit tests noticed 46 of 46 deliberate mistakes.
+- In a window of 320 px with keys, as on a computer zoomed to 400%, "Nightmare Mode" takes two lines. When its key is pressed from the top of the page, the second one ends up behind the row with "Start quiz".

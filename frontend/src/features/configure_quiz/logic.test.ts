@@ -1,16 +1,17 @@
 import { describe, expect, test } from "vitest";
 import {
   describeSettings,
-  examQuestions,
+  isEverything,
   matchingQuestions,
   missedQuestions,
-  practiceQuestions,
+  quizQuestions,
   shuffle,
   tagsInUse,
   tickOf,
   toggleTag,
   toggleTopic,
   topicTree,
+  type TopicNode,
 } from "@/features/configure_quiz/logic";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
@@ -19,10 +20,7 @@ import {
   type QuestionBank,
   type QuestionType,
 } from "@/shared/question_bank/bank";
-import {
-  DEFAULT_SETTINGS,
-  type PracticeSettings,
-} from "@/shared/quiz_settings";
+import { DEFAULT_SETTINGS, type QuizSettings } from "@/shared/quiz_settings";
 
 // A shuffle then moves the first item to the end.
 const zero = () => 0;
@@ -126,7 +124,7 @@ describe("tags", () => {
     tagged("q3", T3, "skills"),
     tagged("q4", T3),
   ];
-  const matching = (filters: Partial<PracticeSettings>) =>
+  const matching = (filters: Partial<QuizSettings>) =>
     ids(matchingQuestions(questions, filters));
 
   test("a question needs at least one of the chosen tags", () => {
@@ -159,9 +157,9 @@ describe("tags", () => {
   });
 });
 
-describe("practiceQuestions", () => {
+describe("quizQuestions", () => {
   test("shuffled", () => {
-    expect(ids(practiceQuestions(bank, DEFAULT_SETTINGS, zero))).toEqual([
+    expect(ids(quizQuestions(bank, DEFAULT_SETTINGS, zero))).toEqual([
       "q2",
       "q3",
       "q4",
@@ -173,7 +171,7 @@ describe("practiceQuestions", () => {
 
   test("by topic: course order, still shuffled within a topic", () => {
     const settings = { ...DEFAULT_SETTINGS, order: "by_topic" as const };
-    expect(ids(practiceQuestions(bank, settings, zero))).toEqual([
+    expect(ids(quizQuestions(bank, settings, zero))).toEqual([
       "q6",
       "q1",
       "q2",
@@ -185,11 +183,11 @@ describe("practiceQuestions", () => {
 
   test("a set length is picked from the shuffled questions, then ordered", () => {
     const two = { ...DEFAULT_SETTINGS, length: 2 };
-    expect(ids(practiceQuestions(bank, two, zero))).toEqual(["q2", "q3"]);
+    expect(ids(quizQuestions(bank, two, zero))).toEqual(["q2", "q3"]);
 
     // Shuffled: q2 q3 q4 q5 q6 q1. The first five, by topic:
     const five = { ...DEFAULT_SETTINGS, order: "by_topic" as const, length: 5 };
-    expect(ids(practiceQuestions(bank, five, zero))).toEqual([
+    expect(ids(quizQuestions(bank, five, zero))).toEqual([
       "q6",
       "q2",
       "q3",
@@ -198,14 +196,32 @@ describe("practiceQuestions", () => {
     ]);
   });
 
+  test("the chosen topics are mixed, and so are the exam's sections", () => {
+    const sections = ["build", "monitor", "test", "deploy", "test", "build"];
+    const mixed = {
+      ...bank,
+      questions: bank.questions.map((question, i) => ({
+        ...question,
+        section: sections[i] as BankQuestion["section"],
+      })),
+    };
+    const settings = { ...DEFAULT_SETTINGS, topics: [T1, S1, T4] };
+    expect(ids(quizQuestions(mixed, settings, zero))).toEqual([
+      "q2", // S1, monitor
+      "q5", // T4, test
+      "q6", // T1, build
+      "q1", // T1, build
+    ]);
+  });
+
   test("a length beyond the matching questions gives them all", () => {
     const settings = { ...DEFAULT_SETTINGS, topics: [S1, S2], length: 99 };
-    expect(ids(practiceQuestions(bank, settings, zero))).toEqual(["q3", "q2"]);
+    expect(ids(quizQuestions(bank, settings, zero))).toEqual(["q3", "q2"]);
   });
 
   test("choices are shuffled, except true/false, and the bank isn't changed", () => {
     const before = structuredClone(bank);
-    const questions = practiceQuestions(bank, DEFAULT_SETTINGS, zero);
+    const questions = quizQuestions(bank, DEFAULT_SETTINGS, zero);
     const choices = (id: string) =>
       questions.find((q) => q.id === id)?.choices.map(({ text }) => text);
 
@@ -253,7 +269,7 @@ describe("missedQuestions", () => {
 });
 
 describe("describeSettings", () => {
-  const described = (changes: Partial<PracticeSettings>) =>
+  const described = (changes: Partial<QuizSettings>) =>
     describeSettings({ ...DEFAULT_SETTINGS, ...changes });
 
   test("nothing, for what a visitor starts with", () => {
@@ -262,7 +278,7 @@ describe("describeSettings", () => {
 
   test("one topic by its own name, several by how many", () => {
     expect(described({ topics: [S1] })).toBe("Sub 1");
-    expect(described({ topics: [S1, T3, ["B"]] })).toBe("3 topics");
+    expect(described({ topics: [S1, T3, T4] })).toBe("3 topics");
   });
 
   test("one tag by its name, several by how many, after the topics", () => {
@@ -325,97 +341,79 @@ describe("topicTree", () => {
   });
 });
 
+/** The topic with this path, as the tree has it. */
+function topicAt(
+  [name, ...rest]: string[],
+  topics = topicTree(bank),
+): TopicNode {
+  const topic = topics.find(({ path }) => path.at(-1) === name)!;
+  return rest.length === 0 ? topic : topicAt(rest, topic.children);
+}
+
 describe("tickOf", () => {
-  test("ticked within a chosen topic, half ticked above one", () => {
-    const chosen = [["A", "Module 1", "Topic 2"]];
-    expect(tickOf(S1, chosen)).toBe("all");
-    expect(tickOf(["A", "Module 1", "Topic 2"], chosen)).toBe("all");
-    expect(tickOf(["A", "Module 1"], chosen)).toBe("some");
-    expect(tickOf(["A"], chosen)).toBe("some");
-    expect(tickOf(T1, chosen)).toBe("none");
-    expect(tickOf(["B", "Module 1"], [["A", "Module 1"]])).toBe("none");
+  const tick = (path: string[], ...chosen: string[][]) =>
+    tickOf(topicAt(path), chosen);
+
+  test("ticked with every topic below it, half ticked with only some of them", () => {
+    expect(tick(S1, S1, S2)).toBe("all");
+    expect(tick(["A", "Module 1", "Topic 2"], S1, S2)).toBe("all");
+    expect(tick(["A", "Module 1"], S1, S2)).toBe("some");
+    expect(tick(["A"], S1, S2)).toBe("some");
+    expect(tick(T1, S1, S2)).toBe("none");
+    expect(tick(["A"], T1, S1, S2, T3)).toBe("all");
+    expect(tick(["B", "Module 1"], T1, S1, S2)).toBe("none");
   });
+
+  test("a chosen topic that has subtopics by now ticks all of them", () => {
+    expect(tick(S1, ["A", "Module 1", "Topic 2"])).toBe("all");
+    expect(tick(["A"], ["A", "Module 1", "Topic 2"])).toBe("some");
+  });
+});
+
+test("isEverything needs every topic of every course", () => {
+  const tree = topicTree(bank);
+  expect(isEverything(tree, [T1, S1, S2, T3, T4])).toBe(true);
+  expect(isEverything(tree, [T1, S1, S2, T3])).toBe(false);
+  expect(isEverything(tree, [T1, S1, T3, T4])).toBe(false);
+  expect(isEverything(tree, [])).toBe(false);
 });
 
 describe("toggleTopic", () => {
-  const tree = topicTree(bank);
   const click = (chosen: string[][], clicked: string[]) =>
-    toggleTopic(tree, chosen, clicked);
+    toggleTopic(topicTree(bank), chosen, topicAt(clicked));
 
-  test("ticking a parent ticks its children", () => {
-    const chosen = click([], ["A", "Module 1", "Topic 2"]);
-    expect(chosen).toEqual([["A", "Module 1", "Topic 2"]]);
-    expect(tickOf(S1, chosen)).toBe("all");
-    expect(tickOf(S2, chosen)).toBe("all");
+  test("ticking a topic with subtopics ticks those", () => {
+    expect(click([], ["A", "Module 1", "Topic 2"])).toEqual([S1, S2]);
+    expect(click([], ["A"])).toEqual([T1, S1, S2, T3]);
   });
 
-  test("unticking one child half-ticks the parent, and keeps its siblings", () => {
-    const chosen = click([["A", "Module 1", "Topic 2"]], S1);
-    expect(chosen).toEqual([S2]);
-    expect(tickOf(["A", "Module 1", "Topic 2"], chosen)).toBe("some");
+  test("a topic that is alone in its module doesn't become the module", () => {
+    expect(click([], T3)).toEqual([T3]);
+    expect(click([], T4)).toEqual([T4]);
+    expect(click([], ["B"])).toEqual([T4]);
   });
 
-  test("unticking deep inside a ticked course keeps the rest of it", () => {
-    expect(click([["A"]], T1)).toEqual([
-      ["A", "Module 1", "Topic 2"],
-      ["A", "Module 10"],
-    ]);
+  test("unticking one topic keeps the others", () => {
+    expect(click([S1, S2], S1)).toEqual([S2]);
+    expect(click([T1, S1, S2, T3], T1)).toEqual([S1, S2, T3]);
   });
 
-  test("ticking the last child ticks the parent, up to the course", () => {
-    let chosen = click([T1, S1], S2);
-    expect(chosen).toEqual([["A", "Module 1"]]);
-    chosen = click(chosen, T3);
-    expect(chosen).toEqual([["A"]]);
+  test("a half-ticked topic becomes ticked, and then empty", () => {
+    const chosen = click([S1, T4], ["A"]);
+    expect(chosen).toEqual([T1, S1, S2, T3, T4]);
+    expect(click(chosen, ["A"])).toEqual([T4]);
   });
 
-  test("a half-ticked topic becomes ticked", () => {
-    expect(click([S1], ["A"])).toEqual([["A"]]);
+  test("they are in course order, whichever was ticked first", () => {
+    expect(click([T4, S1], T1)).toEqual([T1, S1, T4]);
   });
 
   test("the same name in another course is another topic", () => {
-    expect(click([], ["A", "Module 1"])).toEqual([["A", "Module 1"]]);
-    // B has only one module, so its module stands for the whole course.
-    expect(click([["A", "Module 1"]], ["B", "Module 1"])).toEqual([
-      ["A", "Module 1"],
-      ["B"],
-    ]);
+    expect(click([], ["A", "Module 1"])).toEqual([T1, S1, S2]);
+    expect(click([T1], ["B", "Module 1"])).toEqual([T1, T4]);
   });
 
   test("topics that aren't in the tree are dropped", () => {
-    expect(click([["A", "Empty"]], T4)).toEqual([["B"]]);
-  });
-});
-
-describe("examQuestions", () => {
-  const sections = ["monitor", "build", "test", "deploy", "build"] as const;
-  const exam: QuestionBank = {
-    ...bank,
-    questions: sections.map((section, i) => ({
-      ...question(`${section}-${i}`, T1, i === 2 ? "true_false" : undefined),
-      section,
-    })),
-  };
-
-  test("every question once, section by section, shuffled within each", () => {
-    // Shuffled: build-1 test-2 deploy-3 build-4 monitor-0.
-    expect(ids(examQuestions(exam, zero))).toEqual([
-      "build-1",
-      "build-4",
-      "test-2",
-      "deploy-3",
-      "monitor-0",
-    ]);
-  });
-
-  test("choices are shuffled, except true/false, and the bank isn't changed", () => {
-    const before = structuredClone(exam);
-    const questions = examQuestions(exam, zero);
-    const texts = (id: string) =>
-      questions.find((q) => q.id === id)?.choices.map(({ text }) => text);
-
-    expect(texts("build-1")).toEqual(["b", "c", "d", "a"]);
-    expect(texts("test-2")).toEqual(["True", "False"]);
-    expect(exam).toEqual(before);
+    expect(click([["A", "Empty"]], T4)).toEqual([T4]);
   });
 });

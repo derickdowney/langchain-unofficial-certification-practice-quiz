@@ -9,7 +9,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **A color always means something.** Yellow belongs to the disclaimer and to "Under construction". In a quiz, blue, green, red and amber show how each choice was answered.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
-- **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone. Only with two unfinished quizzes does the footer come after its end. Held sideways, every text keeps its size.
+- **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone, until the visitor opens the options or picks Exam Mode with its topics. Only with two unfinished quizzes does the footer come after its end. Held sideways, every text keeps its size.
 - **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
 - **An explanation never pushes the button away when it opens.** On a computer, its line is below the button, and on a phone it's between the choices and the row. It opens to plain text in the page's own size. Its links are in the color of the text, underlined.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
@@ -20,7 +20,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **The arrows ← and → are only their keys,** without a name next to them. They stay at the bottom left of the window while a long question scrolls away under them, and → is only there when it leads somewhere.
 - **It fades while it does nothing,** as on "Submit" before a choice is ticked.
 - **Pressing it brings its control into view,** so that the visitor sees what it does.
-- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the options and their sections in the "Practice options" panel and the topics, questions and explanations in "Review Results", because there can be hundreds. Nor has the slider in the progress, which the arrow keys move. Tab reaches all of them, and Enter opens a line.
+- **What is about the site has no key:** the disclaimer's "Details", the links in the footer and the theme button. Neither have the links below an explanation, because they lead away from the quiz, nor the topics of an exam, the options and their sections in the "Practice options" panel, and the topics, questions and explanations in "Review Results", because there can be hundreds. Nor has the slider in the progress, which the arrow keys move. Tab reaches all of them, and Enter opens a line.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers, and the arrows stay, because they are the buttons themselves.
 - **A question about the quiz looks like a question of the quiz:** a sentence with numbered choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first.
 
@@ -37,7 +37,7 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 
 ## The history
 - **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.
-- **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself.
+- **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself. Only an exam says what it was, as in "Exam: MCP".
 - **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
 

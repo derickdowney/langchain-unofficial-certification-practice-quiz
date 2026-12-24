@@ -11,15 +11,16 @@ import {
 import { Link } from "react-router";
 import {
   describeSettings,
-  examQuestions,
+  isEverything,
   matchingQuestions,
   missedQuestions,
-  practiceQuestions,
+  quizQuestions,
   tagsInUse,
   toggleTag,
   topicTree,
   type QuizRequest,
 } from "@/features/configure_quiz/logic";
+import { ExamTopics } from "@/features/configure_quiz/ExamTopics";
 import { OptionSection } from "@/features/configure_quiz/OptionSection";
 import { TopicPicker } from "@/features/configure_quiz/TopicPicker";
 import { useAttempts } from "@/shared/attempts/useAttempts";
@@ -28,7 +29,7 @@ import type { QuestionBank } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import {
   DEFAULT_SETTINGS,
-  type PracticeSettings,
+  type QuizSettings,
   type QuizMode,
 } from "@/shared/quiz_settings";
 import { KeyCap } from "@/shared/ui/KeyCap";
@@ -45,7 +46,7 @@ interface ConfigureQuizPageProps {
   firstKey: number | undefined;
 }
 
-/** The start page: the mode, and in Practice Mode what to practice, in which order and how many. */
+/** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
   onStart,
   continueQuiz,
@@ -105,13 +106,15 @@ function QuizSetup({
   firstKey: number;
 }) {
   const [mode, setMode] = useState<QuizMode>("practice");
-  // Kept while Exam Mode is chosen, so switching back loses nothing.
+  // Each mode has a choice of its own, so switching back loses nothing.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [examTopics, setExamTopics] = useState<string[][]>([]);
   // As typed, so that the field can hold "" or a number the browser won't accept.
   const [lengthText, setLengthText] = useState("");
   // Closed at first, so that the page starts out calm. Kept while Exam Mode is chosen, too.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  // What is closed in there: the names of sections, and the ids of topics. At first, only the sections are.
+  // The names of the sections in there that are closed, and the ids of the topics, which both modes
+  // share. At first, only the sections are.
   const [closed, setClosed] = useState<readonly string[]>(SECTIONS);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
@@ -125,8 +128,8 @@ function QuizSetup({
 
   const exam = mode === "exam";
   const collapseKey = String(firstKey + 3);
-  // The keys count what is on the screen: an exam has no options, and closed ones have no "Collapse all".
-  const historyKey = firstKey + (exam ? 2 : optionsOpen ? 4 : 3);
+  // The keys count what is on the screen: only the open options have a "Collapse all".
+  const historyKey = firstKey + (optionsOpen && !exam ? 4 : 3);
   // With two unfinished quizzes and the options open, all nine are taken.
   const progressKey = historyKey < 9 ? String(historyKey + 1) : undefined;
   const chosen = describeSettings(settings);
@@ -135,13 +138,23 @@ function QuizSetup({
   );
   const collapsed = sections.every((name) => closed.includes(name));
   const onlyMissed = settings.only === "missed";
-  const source = onlyMissed ? { ...bank, questions: missed } : bank;
-  const matching = matchingQuestions(source.questions, settings).length;
-  const count = exam
-    ? bank.questions.length
-    : Math.min(matching, settings.length ?? matching);
+  // An exam has only a choice of topics. All of them are saved as none, so that Nightmare Mode still is
+  // one after the course has grown.
+  const quizSettings: QuizSettings = exam
+    ? {
+        ...DEFAULT_SETTINGS,
+        topics: isEverything(tree, examTopics) ? [] : examTopics,
+      }
+    : settings;
+  const source = onlyMissed && !exam ? { ...bank, questions: missed } : bank;
+  const matching = matchingQuestions(source.questions, quizSettings).length;
+  // No topic means every topic, but an exam starts only once one is ticked.
+  const count =
+    exam && examTopics.length === 0
+      ? 0
+      : Math.min(matching, quizSettings.length ?? matching);
 
-  function change(changes: Partial<PracticeSettings>) {
+  function change(changes: Partial<QuizSettings>) {
     setSettings({ ...settings, ...changes });
   }
 
@@ -214,16 +227,12 @@ function QuizSetup({
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    onStart(
-      exam
-        ? { mode, bank, settings: null, questions: examQuestions(bank) }
-        : {
-            mode,
-            bank,
-            settings,
-            questions: practiceQuestions(source, settings),
-          },
-    );
+    onStart({
+      mode,
+      bank,
+      settings: quizSettings,
+      questions: quizQuestions(source, quizSettings),
+    });
   }
 
   return (
@@ -250,7 +259,17 @@ function QuizSetup({
           </label>
         ))}
       </fieldset>
-      {!exam && (
+      {exam ? (
+        <ExamTopics
+          tree={tree}
+          chosen={examTopics}
+          onChange={setExamTopics}
+          closed={closed}
+          onToggle={toggle}
+          questionCount={bank.questions.length}
+          nightmareKey={String(firstKey + 2)}
+        />
+      ) : (
         <details
           className="practice-options"
           open={optionsOpen}
@@ -376,14 +395,18 @@ function QuizSetup({
       )}
       <div ref={lastRowRef} className="setup-start">
         <p role="status">
-          {count === 0 ? "No question matches" : inWords(count)}
+          {count > 0
+            ? inWords(count)
+            : exam
+              ? "Choose a topic"
+              : "No question matches"}
         </p>
         <button
           type="submit"
           className="primary-button"
           disabled={count === 0}
-          // With the options open, the page can be long, and Space scrolls it.
-          aria-keyshortcuts={optionsOpen && !exam ? "Enter" : "Enter Space"}
+          // With the topics or the options, the page can be long, and Space scrolls it.
+          aria-keyshortcuts={exam || optionsOpen ? "Enter" : "Enter Space"}
         >
           <KeyCap name="Enter" />
           Start quiz

@@ -73,7 +73,7 @@ function AttemptLink({
   attempt: Attempt;
   shortcut: string | undefined;
 }) {
-  const { name, chosen, percent, correct, total } = describeAttempt(attempt);
+  const { shortTitle, percent, correct, total } = describeAttempt(attempt);
   return (
     <Link
       to={`/history/${attempt.id}`}
@@ -81,8 +81,7 @@ function AttemptLink({
       onFocus={showWholeRow}
     >
       {shortcut && <KeyCap name={shortcut} />}
-      {/* Only Practice Mode has a choice, so its name isn't needed in every row. */}
-      <span className="attempt-title">{chosen || name}</span>{" "}
+      <span className="attempt-title">{shortTitle}</span>{" "}
       <span className="attempt-score">{percent}%</span>{" "}
       <FinishedAt attempt={attempt} />{" "}
       <span className="attempt-count">

@@ -7,6 +7,7 @@ import {
   quizAttributes,
   startQuiz,
   toAttempt,
+  type Quiz,
 } from "@/features/take_quiz/logic";
 import {
   BANK_FORMAT,
@@ -190,12 +191,20 @@ test("an attempt has every answer in quiz order, graded, with its revision", () 
   });
 });
 
-test("an exam's attempt has no settings", () => {
-  let quiz = startQuiz("exam-1", STARTED_AT, {
-    ...request,
-    mode: "exam",
+test("an unfinished exam from before the choice of topics goes on", () => {
+  let quiz: Quiz = {
+    ...startQuiz("exam-1", STARTED_AT, {
+      ...request,
+      mode: "exam",
+      questions: [bank.questions[1]],
+    }),
     settings: null,
-    questions: [bank.questions[1]],
+  };
+  expect(quizAttributes(quiz)).toMatchObject({
+    "quiz.order": "by_section",
+    "quiz.topics": "all",
+    "quiz.tags": "all",
+    "quiz.only": "all",
   });
   quiz = nextQuestion(answerQuestion(quiz, [1]));
 

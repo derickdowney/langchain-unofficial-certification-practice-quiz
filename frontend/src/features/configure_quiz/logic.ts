@@ -1,10 +1,6 @@
 import type { Attempt } from "@/shared/attempts/attempt";
-import {
-  EXAM_SECTIONS,
-  type BankQuestion,
-  type QuestionBank,
-} from "@/shared/question_bank/bank";
-import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
+import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
+import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
 
 /**
  * What starting a quiz needs. `take_quiz` declares the same type: slices don't import each
@@ -13,8 +9,8 @@ import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
 export interface QuizRequest {
   mode: QuizMode;
   bank: QuestionBank;
-  /** What the visitor chose, or `null` in Exam Mode, which has no choices. */
-  settings: PracticeSettings | null;
+  /** What the visitor chose. */
+  settings: QuizSettings;
   /** In quiz order, each with its choices in the order to show. */
   questions: BankQuestion[];
 }
@@ -49,7 +45,7 @@ function isWithin(path: readonly string[], topic: readonly string[]): boolean {
 /** The questions that match both filters, in the bank's order. An empty filter matches every question. */
 export function matchingQuestions(
   questions: readonly BankQuestion[],
-  { topics = [], tags = [] }: Partial<PracticeSettings>,
+  { topics = [], tags = [] }: Partial<QuizSettings>,
 ): BankQuestion[] {
   return questions.filter(
     (question) =>
@@ -78,13 +74,12 @@ export function missedQuestions(
 }
 
 /**
- * The questions a Practice Mode quiz asks, in order. A set length is a random pick from the
- * matching questions. Each question's choices are shuffled too, except true/false, where True
- * always comes first.
+ * The questions a quiz asks, in order. A set length is a random pick from the matching questions. Each
+ * question's choices are shuffled too, except true/false, where True always comes first.
  */
-export function practiceQuestions(
+export function quizQuestions(
   bank: QuestionBank,
-  settings: PracticeSettings,
+  settings: QuizSettings,
   random: Random = Math.random,
 ): BankQuestion[] {
   const matching = matchingQuestions(bank.questions, settings);
@@ -99,7 +94,11 @@ export function practiceQuestions(
     settings.order === "by_topic"
       ? picked.toSorted((a, b) => courseOrder(a) - courseOrder(b))
       : picked;
-  return withShuffledChoices(ordered, random);
+  return ordered.map((question) =>
+    question.type === "true_false"
+      ? question
+      : { ...question, choices: shuffle(question.choices, random) },
+  );
 }
 
 /** What differs from `DEFAULT_SETTINGS`, in a few words, such as "MCP, at most 20 questions". */
@@ -109,7 +108,7 @@ export function describeSettings({
   only,
   order,
   length,
-}: PracticeSettings): string {
+}: QuizSettings): string {
   return [
     only === "missed" && "the ones I got wrong",
     topics.length > 1 ? `${topics.length} topics` : topics[0]?.at(-1),
@@ -120,32 +119,6 @@ export function describeSettings({
   ]
     .filter(Boolean)
     .join(", ");
-}
-
-/** Every question, section by section in the exam's order, and shuffled within each section. */
-export function examQuestions(
-  bank: QuestionBank,
-  random: Random = Math.random,
-): BankQuestion[] {
-  const sectionOrder = (question: BankQuestion) =>
-    EXAM_SECTIONS.findIndex(({ id }) => id === question.section);
-  // toSorted is stable, so questions of the same section stay shuffled.
-  const ordered = shuffle(bank.questions, random).toSorted(
-    (a, b) => sectionOrder(a) - sectionOrder(b),
-  );
-  return withShuffledChoices(ordered, random);
-}
-
-/** Each question's choices shuffled, except true/false, where True always comes first. */
-function withShuffledChoices(
-  questions: BankQuestion[],
-  random: Random,
-): BankQuestion[] {
-  return questions.map((question) =>
-    question.type === "true_false"
-      ? question
-      : { ...question, choices: shuffle(question.choices, random) },
-  );
 }
 
 /** A tag to choose. */
@@ -209,54 +182,52 @@ export function topicTree(bank: QuestionBank): TopicNode[] {
   return roots;
 }
 
+/** The topics without subtopics in there. Questions sit only in those (content/README.md). */
+function leavesOf(topic: TopicNode): string[][] {
+  return topic.children.length === 0
+    ? [topic.path]
+    : topic.children.flatMap(leavesOf);
+}
+
 /** How a topic's checkbox looks: ticked, half ticked or empty. */
 export function tickOf(
-  path: readonly string[],
+  topic: TopicNode,
   chosen: readonly string[][],
 ): "all" | "some" | "none" {
-  if (chosen.some((topic) => isWithin(path, topic))) {
-    return "all";
+  const leaves = leavesOf(topic);
+  const ticked = leaves.filter((leaf) => isChosen(leaf, chosen)).length;
+  if (ticked === 0) {
+    return "none";
   }
-  return chosen.some((topic) => isWithin(topic, path)) ? "some" : "none";
+  return ticked === leaves.length ? "all" : "some";
+}
+
+function isChosen(leaf: string[], chosen: readonly string[][]): boolean {
+  return chosen.some((topic) => isWithin(leaf, topic));
+}
+
+/** Whether every topic is ticked, however that came about. For an exam, that is "Nightmare Mode". */
+export function isEverything(
+  tree: readonly TopicNode[],
+  chosen: readonly string[][],
+): boolean {
+  return tree.every((topic) => tickOf(topic, chosen) === "all");
 }
 
 /**
- * The chosen topics after a click on one. A ticked topic is unticked, and any other is ticked.
- * The result is as short as it can be: a topic stands for its children when all of them are
- * ticked. Topics that aren't in the tree are dropped.
+ * The chosen topics after a click on one, in course order. A ticked topic is unticked, and any other is
+ * ticked. They are always ones without subtopics, and never their module instead, because a quiz is named
+ * after them. Topics that aren't in the tree are dropped.
  */
 export function toggleTopic(
   tree: readonly TopicNode[],
   chosen: readonly string[][],
-  clicked: readonly string[],
+  clicked: TopicNode,
 ): string[][] {
-  // Questions sit only in topics without subtopics (content/README.md), so the choice is a set
-  // of those.
-  const allLeaves = tree.flatMap(leavesOf);
-  const clickedLeaves = allLeaves.filter((leaf) => isWithin(leaf, clicked));
-  const wasChosen = (leaf: string[]) =>
-    chosen.some((topic) => isWithin(leaf, topic));
-  const inClicked = (leaf: string[]) =>
-    clickedLeaves.some((other) => samePath(other, leaf));
   const ticking = tickOf(clicked, chosen) !== "all";
-  const leaves = allLeaves.filter((leaf) =>
-    inClicked(leaf) ? ticking : wasChosen(leaf),
-  );
-  return tree.flatMap((node) => shortest(node, leaves));
-}
-
-function leavesOf(node: TopicNode): string[][] {
-  return node.children.length === 0
-    ? [node.path]
-    : node.children.flatMap(leavesOf);
-}
-
-/** The fewest topics under `node` that cover exactly the `leaves` there. */
-function shortest(node: TopicNode, leaves: readonly string[][]): string[][] {
-  const all = leavesOf(node).every((leaf) =>
-    leaves.some((other) => samePath(other, leaf)),
-  );
-  return all
-    ? [node.path]
-    : node.children.flatMap((child) => shortest(child, leaves));
+  return tree
+    .flatMap(leavesOf)
+    .filter((leaf) =>
+      isWithin(leaf, clicked.path) ? ticking : isChosen(leaf, chosen),
+    );
 }

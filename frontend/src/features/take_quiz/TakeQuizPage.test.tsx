@@ -795,19 +795,11 @@ test("a saved quiz in another format counts as none", async () => {
   expect(await screen.findByText("The start page")).toBeInTheDocument();
 });
 
-/** The same questions in an exam, one in each of three sections. */
+/** The same questions in an exam. */
 async function renderExam() {
-  const sections = ["build", "test", "monitor"] as const;
-  const quiz = startQuiz("exam-1", STARTED_AT, {
-    ...request,
-    mode: "exam",
-    settings: null,
-    questions: request.questions.map((q, i) => ({
-      ...q,
-      section: sections[i],
-    })),
-  });
-  await writeQuiz(quiz);
+  await writeQuiz(
+    startQuiz("exam-1", STARTED_AT, { ...request, mode: "exam" }),
+  );
   renderPage(undefined, "/exam");
   await screen.findByRole("heading", { name: "Question 1 of 3" });
 }
@@ -829,15 +821,14 @@ test.each([
   ["wrong, right, wrong", ["4", "42{Enter}", "1"], "[[0],[0,2],[0]]"],
   ["right, wrong, right", ["1", "4{Enter}", "2"], "[[1],[0],[1]]"],
 ])(
-  "an exam shows each section, and nothing about right or wrong: %s",
+  "an exam says nothing about right or wrong: %s",
   async (_name, keys, answers) => {
     const user = userEvent.setup();
     await renderExam();
 
-    for (const [i, section] of ["Build", "Test", "Monitor"].entries()) {
+    for (const [i, key] of keys.entries()) {
       expect(heading(`Question ${i + 1} of 3`)).toBeInTheDocument();
-      expect(screen.getByText(`Section: ${section}`)).toBeInTheDocument();
-      await user.keyboard(keys[i]);
+      await user.keyboard(key);
       expect(screen.getAllByText("Your answer").length).toBeGreaterThan(0);
       expectNoFeedback();
       await user.keyboard("{Enter}"); // "Next question" has the focus.
@@ -858,7 +849,7 @@ test("an exam keeps an answer, still locked, through a refresh before Next", asy
   expect(choice(/^Red$/)).toBeDisabled();
   expectNoFeedback();
   await user.click(button("Next question"));
-  expect(screen.getByText("Section: Test")).toBeInTheDocument();
+  expect(heading("Question 2 of 3")).toBeInTheDocument();
 });
 
 test("an exam has no way back", async () => {
@@ -869,9 +860,4 @@ test("an exam has no way back", async () => {
   expect(arrows()).toEqual([]);
   await user.keyboard("{ArrowLeft}");
   expect(heading("Question 2 of 3")).toBeInTheDocument();
-});
-
-test("a practice quiz shows no section", async () => {
-  await renderQuiz();
-  expect(screen.queryByText(/^Section:/)).toBeNull();
 });

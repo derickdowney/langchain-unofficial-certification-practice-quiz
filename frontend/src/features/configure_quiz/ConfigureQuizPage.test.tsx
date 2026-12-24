@@ -131,6 +131,10 @@ const tag = topic; // Both are checkboxes.
 const start = () => screen.getByRole("button", { name: "Start quiz" });
 const most = () =>
   screen.getByRole("spinbutton", { name: "How many questions at most?" });
+const mode = (name: "Exam Mode" | "Practice Mode") =>
+  screen.getByRole("radio", { name: new RegExp(`^${name}:`) });
+const nightmare = () => topic(/^Nightmare Mode: every question \(4\)$/);
+const ticked = () => screen.queryAllByRole("checkbox", { checked: true });
 /** The line that opens and closes the practice options. It can go on after its name. */
 const OPTIONS_LINE = /^Practice options/;
 const optionsLine = () => screen.getByText(OPTIONS_LINE);
@@ -200,8 +204,26 @@ test("a chosen topic changes the number, and half-ticks the topics above it", as
 
   await user.click(start());
   const [request] = onStart.mock.lastCall ?? [];
-  expect(request?.settings?.topics).toEqual([["Course A"]]);
+  expect(request?.settings?.topics).toEqual([ONE, TWO]); // Not the course.
   expect(ids(request)).toEqual(["q1", "q2", "q3"]);
+});
+
+test("a topic goes by its own name, also when it's the only one in its course", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await settings();
+  await openEverything(user);
+
+  await user.click(topic(/^Topic Four/));
+  expect(topic(/^Course B/)).toBeChecked();
+  await user.click(sectionLine("Topics"));
+  expect(sectionLine("Topics")).toHaveTextContent(/^Topics: Topic Four$/);
+  await user.click(optionsLine());
+  expect(optionsLine()).toHaveTextContent(/^4Practice options: Topic Four$/);
+
+  await user.click(start());
+  expect(onStart.mock.lastCall?.[0].settings.topics).toEqual([FOUR]);
 });
 
 /** The bank with tags on the first three questions. */
@@ -600,10 +622,8 @@ test("each setting shows its number, which picks it", async () => {
   stubBank();
   const onStart = renderPage();
   await settings();
-  const exam = screen.getByRole("radio", { name: /^Exam Mode:/ });
-  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
-  expect(exam.closest("label")).toHaveTextContent(/^2Exam Mode/);
-  expect(practice.closest("label")).toHaveTextContent(/^3Practice Mode/);
+  expect(mode("Exam Mode").closest("label")).toHaveTextContent(/^2Exam/);
+  expect(mode("Practice Mode").closest("label")).toHaveTextContent(/^3Pract/);
   expect(optionsLine()).toHaveTextContent(/^4Practice options/);
 
   await user.keyboard("4");
@@ -611,15 +631,40 @@ test("each setting shows its number, which picks it", async () => {
   await user.keyboard("4");
   expect(sectionLine("Limit")).not.toBeVisible();
 
+  // In Exam Mode, 4 is something else.
   await user.keyboard("2");
-  expect(exam).toBeChecked();
-  await user.keyboard("4"); // An exam has no options.
+  expect(mode("Exam Mode")).toBeChecked();
+  expect(nightmare().closest("label")).toHaveTextContent(/^4Nightmare Mode/);
+  await user.keyboard("4");
+  expect(nightmare()).toBeChecked();
   await user.keyboard("3");
-  expect(practice).toBeChecked();
+  expect(mode("Practice Mode")).toBeChecked();
   expect(sectionLine("Limit")).not.toBeVisible();
 
   await user.keyboard("2{Enter}");
   expect(onStart.mock.lastCall?.[0].mode).toBe("exam");
+  await user.keyboard("4");
+  expect(nightmare()).not.toBeChecked();
+});
+
+test("after its number, Tab goes to the first topic of the exam", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  renderPage();
+  await settings();
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  await user.keyboard("2");
+  expect(group("Exam topics")).toHaveFocus();
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  await user.tab();
+  expect(topic(/^Course A/)).toHaveFocus();
+
+  // With an arrow key, the visitor is still on the modes, and Tab goes there anyway.
+  await user.keyboard("3");
+  mode("Practice Mode").focus();
+  await user.keyboard("{ArrowUp}");
+  expect(mode("Exam Mode")).toBeChecked();
+  expect(mode("Exam Mode")).toHaveFocus();
 });
 
 test("the settings wait for their first key, so that their numbers don't change", async () => {
@@ -643,13 +688,16 @@ test("the settings wait for their first key, so that their numbers don't change"
   expect(screen.queryByRole("group")).not.toBeInTheDocument();
 });
 
-test("with the options open, Space scrolls the page instead of starting", async () => {
+test.each([
+  ["with the options open", "4"],
+  ["in Exam Mode", "24"],
+])("%s, Space scrolls the page instead of starting", async (_name, keys) => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
   await settings();
 
-  await user.keyboard("4 ");
+  await user.keyboard(`${keys} `);
   expect(onStart).not.toHaveBeenCalled();
   await user.keyboard("{Enter}");
   expect(onStart).toHaveBeenCalledOnce();
@@ -688,36 +736,116 @@ test("a focused topic keeps its own Space", async () => {
   expect(onStart).not.toHaveBeenCalled();
 });
 
-test("Exam Mode hides the practice options, and asks every question", async () => {
+test("an exam asks about topics of its own, and has no other options", async () => {
+  const user = userEvent.setup();
+  stubBank(taggedBank);
+  vi.mocked(readAttempts).mockResolvedValue([attemptMissing("q1", "q3")]);
+  const onStart = renderPage();
+  await settings();
+  expect(mode("Practice Mode")).toBeChecked();
+  await openEverything(user);
+
+  // Any of these would leave out questions of the exam.
+  await user.click(topic(/^Only the ones I got wrong/));
+  await user.click(tag(/^mcp/));
+  await user.click(topic(/^Topic One/));
+  await user.click(screen.getByRole("radio", { name: /^By topic/ }));
+  await user.type(most(), "1");
+  expect(status()).toHaveTextContent(/^1 question$/);
+  await user.click(screen.getAllByLabelText("Module 1")[1]);
+
+  await user.click(mode("Exam Mode"));
+  expect(screen.queryByText(OPTIONS_LINE)).toBeNull();
+  expect(group("Exam topics")).toBeVisible();
+  for (const name of ["Practice options", "Limit", "Order", "Tags", "Topics"]) {
+    expect(screen.queryByRole("group", { name })).toBeNull();
+  }
+  expect(topic(/^Topic One/)).toBeVisible();
+  expect(topic(/^Topic Four/)).not.toBeVisible(); // Closed in both modes.
+  expect(ticked()).toEqual([]);
+
+  await user.click(topic(/^Topic One/));
+  await user.click(topic(/^Course B/));
+  expect(status()).toHaveTextContent(/^3 questions$/);
+  await user.click(start());
+  const [request] = onStart.mock.lastCall ?? [];
+  expect(request?.mode).toBe("exam");
+  expect(request?.bank).toEqual(taggedBank);
+  expect(request?.settings).toEqual({
+    ...DEFAULT_SETTINGS,
+    topics: [ONE, FOUR],
+  });
+  expect(ids(request)).toEqual(["q1", "q2", "q4"]);
+
+  // Each mode still has its own choice, and the practice options are still open.
+  await user.click(mode("Practice Mode"));
+  expect(topic(/^Topic One/)).toBeVisible();
+  expect(topic(/^Topic One/)).toBeChecked();
+  expect(topic(/^Course B/)).not.toBeChecked();
+  expect(status()).toHaveTextContent(/^1 question$/);
+  await user.click(mode("Exam Mode"));
+  expect(topic(/^Course B/)).toBeChecked();
+  expect(status()).toHaveTextContent(/^3 questions$/);
+});
+
+test("an exam starts only once a topic is ticked", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
   await settings();
-  const practice = screen.getByRole("radio", { name: /^Practice Mode:/ });
-  expect(practice).toBeChecked();
+  await user.click(mode("Exam Mode"));
 
-  await openEverything(user);
+  expect(status()).toHaveTextContent(/^Choose a topic$/);
+  expect(start()).toBeDisabled();
+  await user.click(start());
+  await user.keyboard("{Enter}");
+  topic(/^Topic Two/).focus(); // From here, the browser itself would send the form.
+  await user.keyboard("{Enter}");
+  expect(onStart).not.toHaveBeenCalled();
+
+  await user.keyboard(" ");
+  expect(status()).toHaveTextContent(/^1 question$/);
+  await user.keyboard("{Enter}");
+  expect(ids(onStart.mock.lastCall?.[0])).toEqual(["q3"]);
+
+  await user.keyboard(" {Enter}");
+  expect(status()).toHaveTextContent(/^Choose a topic$/);
+  expect(onStart).toHaveBeenCalledOnce();
+});
+
+test("Nightmare Mode is ticked whenever every topic is, and asks every question", async () => {
+  const user = userEvent.setup();
+  stubBank();
+  const onStart = renderPage();
+  await settings();
+  await user.click(mode("Exam Mode"));
+
+  // It ticks the topics that aren't yet, and one topic less unticks it.
   await user.click(topic(/^Topic One/));
-  expect(status()).toHaveTextContent(/^2 questions$/);
-  await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
-
-  expect(screen.queryByText(OPTIONS_LINE)).toBeNull();
-  expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
-  expect(screen.queryByRole("spinbutton")).toBeNull();
-  expect(screen.queryByRole("group", { name: "Topics" })).toBeNull();
+  await user.click(nightmare());
+  expect(ticked()).toEqual(screen.getAllByRole("checkbox"));
   expect(status()).toHaveTextContent(/^4 questions$/);
+  await user.click(topic(/^Topic Two/));
+  expect(nightmare()).not.toBeChecked();
+  expect(status()).toHaveTextContent(/^3 questions$/);
 
+  // It also unticks all of them.
+  await user.click(topic(/^Topic Two/));
+  expect(nightmare()).toBeChecked();
+  await user.click(nightmare());
+  expect(ticked()).toEqual([]);
+  expect(status()).toHaveTextContent(/^Choose a topic$/);
+
+  for (const name of [/^Topic Four/, /^Topic One/, /^Topic Two/]) {
+    expect(nightmare()).not.toBeChecked();
+    await user.click(topic(name));
+  }
+  expect(nightmare()).toBeChecked();
   await user.click(start());
   const [request] = onStart.mock.lastCall ?? [];
   expect(request?.mode).toBe("exam");
-  expect(request?.settings).toBeNull();
+  expect(request?.settings).toEqual(DEFAULT_SETTINGS); // No topic: every one, even those that come later.
   expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
-
-  // Practice Mode still has its choices, and its options are still open.
-  await user.click(practice);
-  expect(topic(/^Topic One/)).toBeChecked();
-  expect(topic(/^Topic One/)).toBeVisible();
-  expect(status()).toHaveTextContent(/^2 questions$/);
 });
 
 test("the last two numbers lead to the history and the progress, once there is a finished quiz", async () => {
@@ -741,10 +869,12 @@ test("the last two numbers lead to the history and the progress, once there is a
   await user.keyboard("54");
   expect(history).toHaveTextContent(/^5/);
 
-  await user.keyboard("2"); // An exam has no options, so their number is free.
-  expect(history).toHaveTextContent(/^4/);
-  expect(progress).toHaveTextContent(/^5/);
-  await user.keyboard("4");
+  // In Exam Mode as well, even if the options of Practice Mode are open.
+  await user.keyboard("42");
+  expect(nightmare()).toBeVisible();
+  expect(history).toHaveTextContent(/^5/);
+  expect(progress).toHaveTextContent(/^6/);
+  await user.keyboard("5");
   expect(screen.getByText("The history")).toBeInTheDocument();
 });
 

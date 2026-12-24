@@ -68,6 +68,18 @@ export async function answer(page: Page, { pick, multiple }: Question) {
   }
 }
 
+/** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
+export async function pressKeyOf(control: Locator) {
+  // A radio button and a checkbox have it next to them, in their label.
+  const isInput = await control.evaluate(({ tagName }) => tagName === "INPUT");
+  const cap = (isInput ? control.locator("..") : control).locator("kbd");
+  await expect(cap).toBeVisible();
+  // Enter and the arrows show a sign, which has no text.
+  const keys = await control.getAttribute("aria-keyshortcuts");
+  const name = (await cap.textContent()) || keys!.split(" ")[0];
+  await control.page().keyboard.press(name);
+}
+
 /** None of these covers a part of another. */
 export async function expectApart(...parts: Locator[]) {
   const boxes = await Promise.all(parts.map((part) => part.boundingBox()));

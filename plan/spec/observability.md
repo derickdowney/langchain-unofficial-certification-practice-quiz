@@ -40,9 +40,9 @@ The quiz runs in the browser without calling the API, so the frontend records th
 | `quiz.finish` | "See results" | `app.quiz.correct_count`, `app.quiz.score_percent` |
 
 - `app.quiz.mode` is `practice` or `exam`.
-- `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `by_section` in an exam, whose `app.quiz.topics` and `app.quiz.tags` are always `all`.
-- `app.quiz.topics` is `all`, or the chosen topics' paths, e.g. `Course A → Module 1; Course B`.
-- `app.quiz.tags` is `all`, or the chosen tags from A to Z, e.g. `cli; mcp`.
+- `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `shuffled` in an exam. Until task 5AK, it was `by_section` in an exam.
+- `app.quiz.topics` is `all`, or the chosen topics' paths, e.g. `Course A → Module 1 → MCP; Course A → Module 1 → Tools`. Until task 5AK, a module could stand for all of its topics. In an exam, `all` is Nightmare Mode.
+- `app.quiz.tags` is `all`, or the chosen tags from A to Z, e.g. `cli; mcp`. An exam has no choice of tags.
 - `app.quiz.only` is `missed` if the quiz asks only questions that the visitor got wrong before, and `all` otherwise.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
 

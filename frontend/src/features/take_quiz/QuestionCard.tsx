@@ -6,11 +6,7 @@ import {
   type SubmitEvent,
 } from "react";
 import { isCorrect } from "@/shared/grading";
-import {
-  EXAM_SECTIONS,
-  type BankChoice,
-  type BankQuestion,
-} from "@/shared/question_bank/bank";
+import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
 import { Explanation } from "@/shared/ui/Explanation";
 import { KeyCap } from "@/shared/ui/KeyCap";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
@@ -31,7 +27,7 @@ interface QuestionCardProps {
   answer: readonly number[] | null;
   /** The ids of the choices ticked so far, in a multiple select question without an answer. */
   ticked: readonly number[];
-  /** In Exam Mode: show the question's section, and nothing about right or wrong. */
+  /** In Exam Mode: show nothing about right or wrong. */
   exam?: boolean;
   onTick: (ticked: number[]) => void;
   onAnswer: (selected: number[]) => void;
@@ -94,7 +90,6 @@ export function QuestionCard({
   // An exam says nothing about right or wrong until the results.
   const feedback = answered && !exam;
   const right = feedback && isCorrect(question.choices, answer);
-  const section = EXAM_SECTIONS.find(({ id }) => id === question.section);
   const buttonText = !answered
     ? "Submit"
     : number < total
@@ -103,7 +98,6 @@ export function QuestionCard({
 
   return (
     <form ref={cardRef} className="question-card" onSubmit={submit}>
-      {exam && <p className="exam-section">Section: {section?.name}</p>}
       <h1 ref={headingRef} tabIndex={-1}>
         Question {number} of {total}
       </h1>

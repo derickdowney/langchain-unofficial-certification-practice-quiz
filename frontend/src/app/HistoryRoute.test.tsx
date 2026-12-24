@@ -35,8 +35,8 @@ const bank: QuestionBank = {
 
 /** A quiz whose first questions have a wrong answer. */
 function quiz(mode: QuizMode, answered: number): Quiz {
-  const settings = mode === "exam" ? null : DEFAULT_SETTINGS;
-  const request = { mode, bank, settings, questions: bank.questions };
+  const { questions } = bank;
+  const request = { mode, bank, settings: DEFAULT_SETTINGS, questions };
   return {
     ...startQuiz(mode, TIME, request),
     answers: Array<number[]>(answered).fill([1]),

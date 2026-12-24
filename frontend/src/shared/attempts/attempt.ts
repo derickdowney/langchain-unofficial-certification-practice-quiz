@@ -3,14 +3,14 @@
  * snake_case because this is that JSON. Only the visitor ever deletes attempts: add only optional
  * fields, and if an old field must change, convert the stored attempts in `upgrade` in `database.ts`.
  */
-import type { PracticeSettings, QuizMode } from "@/shared/quiz_settings";
+import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
 
 export interface Attempt {
   /** The quiz's random ID. Saving the same attempt twice changes nothing. */
   id: string;
   mode: QuizMode;
-  /** `null` in Exam Mode, which has no options. */
-  settings: PracticeSettings | null;
+  /** `null` in an exam from before visitors could choose its topics. It asked every question. */
+  settings: QuizSettings | null;
   bank_version: string;
   /** Both in UTC, e.g. `2026-12-16T21:43:42.000Z`. */
   started_at: string;
