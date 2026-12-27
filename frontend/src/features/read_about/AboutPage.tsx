@@ -45,7 +45,9 @@ export function AboutPage() {
       </p>
       <p>
         So I built this site as a tool for myself and others. All of its
-        questions are based on the content of LangChain Academy.
+        questions are based on the content of LangChain Academy. Full
+        disclosure: I have no idea if this is actually "harder" than the real
+        exam, since I haven't taken it yet.
       </p>
       <p>
         If a question is unclear, incorrect or outdated, please{" "}
