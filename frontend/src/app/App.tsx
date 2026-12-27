@@ -23,9 +23,18 @@ export function App() {
           inside it. */}
       <Disclaimer />
       <RouterProvider router={router} />
-      <SiteFooter />
+      <SiteFooter onOpen={openPage} />
     </QueryClientProvider>
   );
+}
+
+/**
+ * For a link outside the router. If its page is open already, the click adds no step to the browser's
+ * history, as with any link.
+ */
+function openPage(path: string) {
+  const replace = path === router.state.location.pathname;
+  void router.navigate(path, { replace });
 }
 
 /**

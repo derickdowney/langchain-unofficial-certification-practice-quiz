@@ -180,6 +180,7 @@ test.each([
   { path: "/history", ready: "Clear history" },
   { path: "/history/nope", ready: "Your history" },
   { path: "/progress", ready: "Practice quiz" },
+  { path: "/about", ready: "About this site" },
 ])("$path has no keys", async ({ path, ready }) => {
   open(path);
   await screen.findByText(ready);

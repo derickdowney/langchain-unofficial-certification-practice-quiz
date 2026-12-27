@@ -1,8 +1,9 @@
 /* At the bottom of the window, or of a longer page (SiteFooter). The room left below it is for the
-   focus ring, which the edge of the window would cut off. */
+   focus ring, which the edge of the window would cut off. In a tiny window, the links are closer together,
+   so that they stay on one line down to 320 px. */
 .site-footer {
   display: flex;
-  gap: 1.25rem;
+  gap: clamp(0.5rem, (100vw - 18rem) / 3, 1.25rem);
   align-items: center;
   margin: auto 0 -0.75rem;
   font-size: 0.875rem;

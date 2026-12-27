@@ -8,6 +8,7 @@
 @import "@/features/choose_theme/styles.css";
 @import "@/features/configure_quiz/styles.css";
 @import "@/features/play_minigame/styles.css";
+@import "@/features/read_about/styles.css";
 @import "@/features/review_results/styles.css";
 @import "@/features/show_disclaimer/styles.css";
 @import "@/features/take_quiz/styles.css";

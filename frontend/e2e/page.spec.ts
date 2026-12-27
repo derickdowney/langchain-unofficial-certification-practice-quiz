@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { acceptDisclaimer } from "./helpers.ts";
+import { acceptDisclaimer, questionOnScreen } from "./helpers.ts";
 
 test("the browser tab has an icon", async ({ page }) => {
   await page.goto("/");
@@ -38,4 +38,40 @@ test("the footer's button changes the theme, and the browser remembers it", asyn
   await page.reload();
   await expect(page.locator("#root")).toBeEmpty();
   await expect(body).toHaveCSS("background-color", dark);
+});
+
+test("the footer leads to the page about the site, and the Back button to the question again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  const heading = page.getByRole("heading", { name: "Question 1 of 10" });
+  await expect(heading).toBeVisible();
+  const question = await questionOnScreen(page);
+
+  // The site isn't loaded again, which would take seconds when the server has been idle.
+  const loaded: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) loaded.push(request.url());
+  });
+  const about = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "About" });
+  await about.click();
+  await expect(
+    page.getByRole("heading", { name: "About this site" }),
+  ).toBeFocused();
+  await expect(page.getByRole("img")).toHaveJSProperty("naturalWidth", 614);
+  await about.click(); // On the page itself, it adds no step to go back.
+  await page.goBack();
+  await expect(heading).toBeVisible();
+  expect(await questionOnScreen(page)).toBe(question);
+  expect(loaded).toEqual([]);
+
+  // With Ctrl or ⌘, a link opens a new tab.
+  const newTab = page.context().waitForEvent("page");
+  await about.click({ modifiers: ["ControlOrMeta"] });
+  await expect(await newTab).toHaveURL(/\/about$/);
+  await expect(heading).toBeVisible();
 });

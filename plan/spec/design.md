@@ -9,7 +9,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **A color always means something.** In a quiz, blue, green, red and amber show how each choice was answered. Yellow belongs to the disclaimer and to "Under construction", and in Exam Mode to a pass and the gold star.
 - **No logo and no decoration.** The site's name is enough. Only the browser's tab has an icon.
 - **One page is only for fun:** the minigame ([quiz-modes.md](quiz-modes.md#the-minigame)), which a gold star for every topic wins. Nothing else on the site moves by itself. Even so, it's made of what the site already has: the Enter key from its buttons, the red of a wrong answer, and thin gray lines. It has no sound. In a low window, as on a phone held sideways, its heading and its field are smaller, so that all of it is in view.
-- **Nothing extra to load.** The site uses no web fonts. The only picture file is the browser tab's icon, of about 3 kilobytes.
+- **Nothing extra to load.** The site uses no web fonts, and has only two picture files: the browser tab's icon, of about 3 kilobytes, and the picture on the About page, of about 35, which no other page loads.
 - **Small on a phone.** The site's name takes two lines, and the whole start page fits in the window of a small phone, until the visitor opens what belongs to a mode. Only with two unfinished quizzes does the footer come after its end. Held sideways, every text keeps its size.
 - **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
 - **An explanation never pushes the button away when it opens.** On a computer, its line is below the button, and on a phone it's between the choices and the row. It opens to plain text in the page's own size. Its links are in the color of the text, underlined.
@@ -41,9 +41,10 @@ What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) look
 - **Every color has a light and a dark version,** under one name at the top of `frontend/src/app/base.css`. In both themes, text has a contrast of at least 4.5:1 with its background, and borders that matter have at least 3:1.
 
 ## The footer
-A thin line at the bottom of every page, or of the window if the page is short. It holds what is about the site itself: links to the site's code on GitHub and to LangChain Academy, and the theme button.
+A thin line at the bottom of every page, or of the window if the page is short. It holds what is about the site itself: links to the About page, to the site's code on GitHub and to LangChain Academy, and the theme button.
+- **"About" leads to a very short page:** what the site is and why it exists, in the owner's own words, with a picture that they chose. It's behind a link so that the start page stays minimal.
 - "LangChain Academy" is in words. The site never uses LangChain's logo (see [disclaimer.md](disclaimer.md)).
-- The links open a new tab, so that a quiz stays where it is. So do those below an explanation.
+- The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation. "About" opens in the same tab, and the browser's Back button leads to the same question again.
 
 ## The history
 - **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.

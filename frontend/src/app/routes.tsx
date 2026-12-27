@@ -4,6 +4,7 @@ import { HistoryRoute } from "@/app/HistoryRoute";
 import { MinigameNews } from "@/app/MinigameNews";
 import { SetupRoute } from "@/app/SetupRoute";
 import { MinigamePage } from "@/features/play_minigame/MinigamePage";
+import { AboutPage } from "@/features/read_about/AboutPage";
 import { ResultsSummary } from "@/features/review_results/ResultsSummary";
 import { ReviewResults } from "@/features/review_results/ReviewResults";
 import {
@@ -50,4 +51,5 @@ export const routes: RouteObject[] = [
   { path: "/history/:id", element: <AttemptRoute /> },
   { path: "/progress", element: <ProgressPage /> },
   { path: "/game", element: <MinigamePage /> },
+  { path: "/about", element: <AboutPage /> },
 ];

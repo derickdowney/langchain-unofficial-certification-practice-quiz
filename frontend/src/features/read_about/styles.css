@@ -1,0 +1,8 @@
+/* The picture on the page about the site (AboutPage), in the middle. A little smaller than its file, so that
+   it's sharp and the text stays the main thing. */
+.about img {
+  display: block;
+  max-width: min(100%, 26rem);
+  height: auto;
+  margin: 0 auto;
+}

@@ -21,6 +21,7 @@ Keep all of them in one place in the frontend, so that every page shows the same
 - **On landing:** a dialog covers the page the first time someone visits in a browser, whichever page they land on. It shows the site's name and the full form, and the visitor must choose "I understand" to go on. The browser remembers that, so the dialog doesn't come back on every visit. It fits in a phone's window without scrolling.
 - **On every page:** a banner at the top shows the short form, with a "Details" link that opens the full form again. It can't be dismissed, and it takes one line on a phone.
 - **The browser tab's title and the main heading** are the site's name.
+- **The About page** starts with it, in the owner's own words (`AboutPage.tsx`).
 - **Search results and link previews:** the page's description and its Open Graph tags include the site's name and the full form.
 - **The repository:** a `README.md` at the root starts with the site's name and the full form. The API's title says "unofficial" too.
 - **The WorkOS sign-in page** (from task 6A): the app's name there says "unofficial".
