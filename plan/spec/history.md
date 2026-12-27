@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in.
+Users never have to sign in. **Signing in isn't built yet** (phase 6), so today every history is in the browser.
 
 | | Not signed in | Signed in |
 |---|---|---|

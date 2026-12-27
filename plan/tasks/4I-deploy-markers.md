@@ -3,15 +3,16 @@
 **Needs:** 4D
 **Implements:** plan/spec/on-call.md ("Deploys are visible")
 **Who:** agent, with one step for the owner
+**Status:** ready
 
 ## Goal
 Every deploy and every rollback puts a marker, a vertical line, on Honeycomb's graphs. Someone who has just been paged then sees at once whether the errors started with a deploy, which is the most common cause.
 
 PagerDuty could show deploys as well, as "change events", but its Free plan doesn't include them (4F). This task leaves them out.
 
-## Read first
-- Completion notes of 4C and 4D, and of 4F if it is done
-- The `deploy` job in `.github/workflows/ci.yml`, and `.github/workflows/rollback.yml`
+## Good to know
+- The work is in the `deploy` job of `.github/workflows/ci.yml` and in `.github/workflows/rollback.yml`. Their comments explain each step.
+- The repository is public, and so are the logs. GitHub masks only secrets and what `::add-mask::` names.
 
 ## Steps
 1. **Owner:** in Honeycomb's `production` environment, create a **configuration key** named `deploy-markers`, with only the permission "Manage Markers". An ingest key can't create markers. Only a team owner can create this kind of key. Then store it, in your own terminal:
@@ -35,10 +36,7 @@ PagerDuty could show deploys as well, as "change events", but its Free plan does
 - Markers for imports that only change questions
 
 ## Done when
-- actionlint reports nothing (the command is in 4D).
+- `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest` reports nothing.
 - After a deploy and after a rollback, the owner sees both markers in Honeycomb's `production` environment, on a graph of either dataset, and a click on the deploy's marker opens the commit. Deploy again afterwards, so that the newest version is live.
 - With a wrong parameter name, tried on purpose once, the deploy still succeeds and shows a warning. Change it back.
 - The log doesn't show the key.
-
-## Completion notes
-_Not started._

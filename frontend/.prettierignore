@@ -1,3 +1,5 @@
 dist/
 package-lock.json
 e2e/content/
+# It would pad every table with spaces, and an agent has to read those too.
+CLAUDE.md

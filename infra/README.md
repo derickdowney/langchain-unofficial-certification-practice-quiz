@@ -1,6 +1,6 @@
 # The AWS setup, in Terraform
 
-Everything the live site needs in AWS is written here and created from here (task 4L). [plan/spec/architecture.md](../plan/spec/architecture.md), "Hosting", explains why it looks like this.
+Everything the live site needs in AWS is written here and created from here. [plan/spec/architecture.md](../plan/spec/architecture.md), "Hosting", explains why it looks like this.
 
 A visit to https://langchain-quiz.com goes through Route 53, then API Gateway (an HTTP API with a custom domain and an ACM certificate), then the Lambda function's `live` alias. The function runs the image from the root `Dockerfile`, with uvicorn behind the Lambda Web Adapter. When it starts, it reads its secrets from Parameter Store. The database is on Neon, outside AWS.
 
@@ -24,7 +24,7 @@ Everything is in `us-east-2`, the only region the AWS account allows for this ki
 ## Made outside Terraform, on purpose
 
 - **The state bucket**, `langchain-quiz-tfstate-<account id>`. Terraform can't create the bucket that holds its own state, so it was made once with the AWS CLI. It's versioned and encrypted, with public access blocked.
-- **The role Terraform runs as**, `langchain-quiz-terraform`. ACM refuses to work for the project's own sign-in (`AccountFullAccessRole`), but works for an ordinary role (4L's completion notes). So the Makefile runs Terraform as this role. It has `AdministratorAccess`, and only that sign-in may switch to it. Like the bucket, it was made once with the AWS CLI, so that a mistake in Terraform can't lock Terraform out. Your `~/.aws/config` needs two profiles for it. The first switches from your sign-in to the role. Terraform's AWS provider can't do that switch from an `aws login` sign-in, so the second profile, which the Makefile uses, asks the AWS CLI for the role's credentials:
+- **The role Terraform runs as**, `langchain-quiz-terraform`. ACM refuses to work for the project's own sign-in (`AccountFullAccessRole`), but works for an ordinary role. So the Makefile runs Terraform as this role. It has `AdministratorAccess`, and only that sign-in may switch to it. Like the bucket, it was made once with the AWS CLI, so that a mistake in Terraform can't lock Terraform out. Your `~/.aws/config` needs two profiles for it. The first switches from your sign-in to the role. Terraform's AWS provider can't do that switch from an `aws login` sign-in, so the second profile, which the Makefile uses, asks the AWS CLI for the role's credentials:
   ```ini
   [profile langchain-quiz-terraform-role]
   role_arn = arn:aws:iam::<account id>:role/langchain-quiz-terraform
@@ -53,8 +53,6 @@ Sign in first, in your own terminal: `aws login --profile langchain-quiz`. The `
 4. `make infra-apply` applies the saved plan without asking again, and changes nothing else. If Terraform's state changed after the plan was made, for example because of another apply, Terraform refuses, and you plan again.
 
 After an apply, `make infra-plan` should report no changes. If it shows changes that nobody made in Terraform, someone changed something in the console. Either change it back, or write the change in the `.tf` files.
-
-An agent never runs `make infra-apply`, `terraform apply` or `terraform destroy` without showing the owner the plan and getting a yes.
 
 ## How to take it all down
 

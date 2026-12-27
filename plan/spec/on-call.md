@@ -1,5 +1,7 @@
 # On-call and incident response
 
+**Not set up yet:** 4F and 4H to 4J do that. What works today is the [rollback](../../docs/runbooks/roll-back.md), and breaking a route on purpose (`backend/shared/fault_injection.py`).
+
 The owner is on call for the live site, the way a developer on a software team would be. PagerDuty handles the on-call side (see "On-call with PagerDuty" below).
 
 - When a production alert fires, PagerDuty pages the person on call.
@@ -9,7 +11,7 @@ The owner is on call for the live site, the way a developer on a software team w
   3. **Mitigate:** stop the harm to users first, for example by rolling back a deploy. A full fix can come later.
   4. **Resolve** the incident in PagerDuty once users are no longer affected.
   5. **Write a postmortem:** a short, blameless write-up of what happened, how it was found, how it was fixed and what will stop it happening again.
-- Every alert that can page has a **runbook** in `docs/runbooks/`: what the alert means, what to check first and how to fix the usual causes. Postmortems go in `docs/postmortems/`. Both are tracked in git.
+- Every alert that can page has a **runbook** in `docs/runbooks/`: what the alert means, what to check first and how to fix the usual causes. Postmortems go in a folder next to it, from the first drill on (4J). Both are tracked in git.
 - **Game days:** a small site may rarely break on its own, so the owner also breaks it on purpose and responds as if it were real.
   - A fault-injection setting, off by default, can make chosen endpoints slow or return errors.
   - Other drills include cutting the app off from its database or deploying a broken build.
@@ -24,5 +26,5 @@ The owner is on call for the live site, the way a developer on a software team w
 - **Set up as a team would be.** There is one PagerDuty service for the production app, with an escalation policy and an on-call schedule. The owner is the only person on the schedule at first, but others can join the rotation later without other changes.
 - **Only production pages.** Only the production Honeycomb environment is connected to PagerDuty. Development alerts never page anyone.
 - **Every page carries its context.** Each alert links to its runbook and to the Honeycomb board or query to start from.
-- **Deploys are visible.** Each production deploy sends a PagerDuty change event and adds a Honeycomb marker, so a responder can quickly see whether a recent deploy lines up with the problem.
+- **Deploys are visible.** Each deploy and each rollback puts a marker on Honeycomb's graphs (4I), so a responder can quickly see whether one lines up with the problem. PagerDuty can't show them, because its Free plan has no change events.
 - PagerDuty keys are secrets, like the Honeycomb keys, and are never committed.

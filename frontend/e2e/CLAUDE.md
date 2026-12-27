@@ -1,0 +1,14 @@
+# End-to-end tests
+
+Playwright runs the built app and the real API. `make e2e` runs all of it and needs Postgres (`make db-up`). For one test: `make e2e args="-g 'part of its name'"`.
+
+- **One file per topic:** `quiz` (from start to end, and how a question looks), `exam`, `practice` (its options), `keyboard`, `phone`, `saving` (a second visit, a reload, the API down), `history` and `page` (icon and theme). The files run side by side, so a new topic gets a new file.
+- **They never read `content/`,** so real questions can't break them. They use the 10 placeholder questions in `content/` in this folder, in a database of their own, `quiz_e2e`. `helpers.ts` lists these questions with their answers, and has what several tests use.
+- **To see these questions in the dev app,** run `uv run --directory backend python -m bootstrap.cli import-questions --content-dir ../frontend/e2e/content`. `make import-questions` brings the real ones back.
+- **They have their own ports,** 8001 and 4173, so the dev servers can run at the same time. Two runs at once can't.
+- **Every test starts in a clean browser,** so `acceptDisclaimer` comes first.
+- **Before a reload, read what is on the page.** The app saves each step in the background, and a reload right after a click can lose the last one. No visitor is that fast.
+- **They run in Chromium,** and so does CI. Safari and Firefox differ in focus, scrolling and what sticks to the window's edge. After a change to one of these, also run `make e2e browser=webkit` and `make e2e browser=firefox`. The first run downloads that browser.
+- **Press Tab with `pressTab`:** Safari needs ⌥Tab.
+- **Test here what jsdom can't show:** layout, scrolling, what covers what, the browser's own keys, and a reload. Everything else belongs in a unit test, which is much faster.
+- They are type-checked without the DOM's types. `toHaveCSS` reads a style, also of `::before` with `{ pseudo: "before" }`.

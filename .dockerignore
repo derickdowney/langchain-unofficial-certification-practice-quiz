@@ -15,3 +15,4 @@
 **/.pytest_cache
 **/test_*.py
 **/conftest.py
+**/CLAUDE.md

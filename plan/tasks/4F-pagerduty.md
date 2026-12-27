@@ -3,13 +3,10 @@
 **Needs:** 1E
 **Implements:** plan/spec/on-call.md ("On-call with PagerDuty")
 **Who:** the owner, guided by an agent
+**Status:** ready
 
 ## Goal
 When something in production breaks, the owner's phone rings. PagerDuty is set up the way a team would do it, with a service, a schedule and an escalation policy, and Honeycomb can send alerts to it. The first alert itself comes in 4H.
-
-## Read first
-- plan/spec/on-call.md
-- Completion notes of 1E
 
 ## What the Free plan includes
 Read from PagerDuty's pricing page and documentation in December 2026. Check it again when signing up.
@@ -23,6 +20,8 @@ Read from PagerDuty's pricing page and documentation in December 2026. Check it 
 | **Change events** | **Not included.** They need the AIOps add-on |
 
 Without change events, PagerDuty can't show deploys. Honeycomb's markers do (4I), and each runbook says to check for a recent deploy first.
+
+Honeycomb has two environments, `development` and `production`. Only `production` may ever page.
 
 ## Steps
 The owner does these in the browser and on their phone. The agent explains each one and waits. The owner never pastes the integration key into the chat.
@@ -39,7 +38,7 @@ The owner does these in the browser and on their phone. The agent explains each 
 8. On the service's Integrations tab, add an integration of the type **Honeycomb**, and copy its integration key.
 9. In Honeycomb, go to Team Settings → Integrations, add an integration with the provider PagerDuty, and paste the key. Name it "PagerDuty: production". In Honeycomb this belongs to the whole team and not to one environment, so the name is the reminder: only triggers in the `production` environment may use it.
 10. Test PagerDuty on its own: create an incident by hand on the service, with high urgency. The phone should get the push and the call. Acknowledge it on the phone, then resolve it.
-11. The agent updates plan/spec/on-call.md. Under "Deploys are visible", deploys show up as Honeycomb markers, because PagerDuty's Free plan has no change events. Also correct anything else that turned out differently.
+11. The agent corrects plan/spec/on-call.md wherever something turned out differently.
 
 ## Out of scope
 - The first trigger, and testing the way from Honeycomb to the phone (4H)
@@ -51,6 +50,3 @@ The owner does these in the browser and on their phone. The agent explains each 
 - The integration is listed in Honeycomb's Team Settings.
 - The schedule shows the owner on call right now. This matters: Honeycomb's documentation says PagerDuty creates no incident when nobody is on call.
 - plan/spec/on-call.md matches what the plan includes.
-
-## Completion notes
-_Not started._

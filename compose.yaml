@@ -1,3 +1,6 @@
+# Without this, the name of the folder would decide which database a checkout uses.
+name: langchain-quiz
+
 services:
   db:
     image: postgres:18

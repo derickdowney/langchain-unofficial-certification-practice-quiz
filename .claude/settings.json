@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make help)",
+      "Bash(make tasks)",
+      "Bash(make task)",
+      "Bash(uv run --directory backend python ../plan/plan.py task *)",
+      "Bash(make check)",
+      "Bash(make check-docs)",
+      "Bash(make check-backend)",
+      "Bash(make check-frontend)",
+      "Bash(make check-content)",
+      "Bash(make fmt)",
+      "Bash(make e2e)",
+      "Bash(make e2e browser=webkit)",
+      "Bash(make e2e browser=firefox)",
+      "Bash(make db-up)",
+      "Bash(make dev-backend)",
+      "Bash(make dev-frontend)",
+      "Bash(npm --prefix frontend test)",
+      "Bash(npm --prefix frontend run lint)",
+      "Bash(npm --prefix frontend run typecheck)",
+      "Bash(uv run --directory backend pytest)",
+      "Bash(uv run --directory backend pyrefly check)",
+      "Bash(uv run --directory backend ruff check .)",
+      "Bash(git fetch)",
+      "Bash(git fetch origin)",
+      "Bash(gh run watch *)"
+    ]
+  }
+}

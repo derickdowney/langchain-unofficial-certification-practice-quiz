@@ -55,6 +55,7 @@ jobs:
       # --locked fails if uv.lock is out of date. `uv run` alone would update it and carry on.
       - run: uv sync --locked
         working-directory: backend
+      - run: make check-docs
       - run: make check-backend
       - run: make check-content
 
@@ -106,9 +107,8 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
 
-  # Puts main live once every other job has passed (plan/CONVENTIONS.md, "Deploys"). The repository
-  # is public, so these logs are too: no step may print a database address, a key or the account
-  # number.
+  # Puts main live once every other job has passed. The repository is public, so these logs are too:
+  # no step may print a database address, a key or the account number.
   deploy:
     needs: [backend, frontend, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -171,7 +171,8 @@ jobs:
       # What is live decides, not the previous push, so a change is never skipped because an
       # earlier run failed. The live image's tag is its commit. A commit that git doesn't know
       # makes the diff fail, which counts as changed. A build setting such as the Honeycomb key
-      # isn't in the diff: release by hand with "release" ticked after changing one.
+      # isn't in the diff: release by hand with "release" ticked after changing one. The CLAUDE.md
+      # files aren't part of the app.
       - name: Find out whether the app changed
         id: app
         if: steps.commit.outputs.newest == 'true'
@@ -183,7 +184,7 @@ jobs:
           if [ "$RELEASE" = true ]; then
             echo "Released by hand."
             echo "changed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "${live##*:}" HEAD -- backend frontend Dockerfile .dockerignore; then
+          elif git diff --quiet "${live##*:}" HEAD -- backend frontend Dockerfile .dockerignore ':(exclude,glob)**/CLAUDE.md'; then
             echo "The live version already runs this code, so no new version is released."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -227,7 +228,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       # On every deploy: without new migrations it does nothing. The old code is still serving while
-      # it runs, so migrations must work with both (plan/CONVENTIONS.md, "Deploys").
+      # it runs, so migrations must work with both (backend/CLAUDE.md, "Database").
       - name: Migrate the database
         if: steps.commit.outputs.newest == 'true'
         working-directory: backend

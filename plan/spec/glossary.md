@@ -17,7 +17,7 @@
 - **Attempt**: one run through a quiz: its mode, settings, questions, answers and score.
 - **Missed question**: a question whose most recent answer, in any attempt, was wrong.
 - **Known question**: a question whose most recent answer, in any attempt, was right.
-- **Slice**: one feature folder (see the vertical-slice rules in [plan/CONVENTIONS.md](../CONVENTIONS.md#architecture-vertical-slices)).
+- **Slice**: one feature folder (see [CLAUDE.md](../../CLAUDE.md#how-the-code-is-organized)).
 - **On call**: being the person who responds when the live site breaks.
 - **Page**: an urgent alert that PagerDuty sends to the person on call.
 - **Incident**: a production problem someone must respond to. PagerDuty tracks it from the first page until it is resolved.

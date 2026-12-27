@@ -1,5 +1,7 @@
 # Sign-in
 
+**Not built yet:** tasks 6A to 6J.
+
 - Sign-in is optional. It uses WorkOS AuthKit, which provides a hosted sign-in page.
 - Users can sign out at any time.
 

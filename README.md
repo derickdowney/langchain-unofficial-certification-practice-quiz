@@ -13,11 +13,9 @@ It has a React frontend, a FastAPI backend and a PostgreSQL database, with every
 You need Docker, [uv](https://docs.astral.sh/uv/) and Node 26.
 
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
-(cd frontend && npm install)
-make db-up
+make setup
 make migrate
+make import-questions
 ```
 
 Then start each of these in its own terminal, and open http://localhost:5173:
@@ -33,4 +31,4 @@ Tracing is optional: without Honeycomb keys in the two env files, the app runs a
 
 ## How it's built
 
-[plan/README.md](plan/README.md) has the build plan, and [plan/spec/](plan/spec/README.md) explains what the site does and why.
+[CLAUDE.md](CLAUDE.md) shows where everything is. [plan/spec/](plan/spec/README.md) explains what the site does and why, and [plan/](plan/README.md) has what is left to do.

@@ -2,20 +2,28 @@
 
 - The browser and the backend both send OpenTelemetry traces to Honeycomb.
 - Each user action produces one trace across the browser, the API and the database. W3C trace context headers link the parts together.
-- Spans carry custom attributes:
+- Spans carry custom attributes, whose names all start with `app.`:
   - the quiz mode, the quiz settings and the number of questions
   - the score
   - the question bank version
-  - whether the user is signed in
+  - whether the user is signed in (from phase 6 on)
   - the app version
-- Telemetry contains no personal data such as names or emails. Signed-in users are identified only by an internal user ID.
-- Honeycomb boards, SLOs and alerts (triggers) cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
+- Telemetry contains no personal data: no names, no emails, no IP addresses, and no text that someone typed. The tracing library records the caller's IP address, so `shared/telemetry.py` overwrites it. A signed-in user is only an internal ID, `app.user.id`.
+- From phase 7 on, Honeycomb boards, SLOs and alerts (triggers) cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
   - loading the question bank
   - finishing a quiz, in either mode
   - saving an attempt
   - signing in
 - Production alerts page the person on call through PagerDuty (see [on-call.md](on-call.md)).
 - Development and production use separate Honeycomb environments.
+
+## Looking at traces
+- **The account is in the US region:** https://ui.honeycomb.io, and the API at https://api.honeycomb.io. Its environments are `development` and `production`.
+- **Each environment has two datasets:** `langchain-quiz-api` for the backend, and `langchain-quiz-web` for the browser. The `app.quiz.` attributes are only in the second one.
+- **The backend's attributes have their older names:** `http.route`, `http.status_code`, `db.system` and `db.statement`. Use these in queries and alerts.
+- **Only addresses with `/api/` are traced,** so a broken file of the frontend never shows up.
+- **To find one request again,** send it with a `traceparent` header and a trace ID that you chose, then filter by `trace.trace_id`. A missing root span is normal then.
+- **A new span or attribute is done once someone has seen it there.** Agents have no access yet (4K), so ask the owner to look.
 
 ## Honeycomb plan limits
 Checked in December 2026 on honeycomb.io/pricing:
@@ -25,7 +33,7 @@ Checked in December 2026 on honeycomb.io/pricing:
 The project uses the Free plan through phase 6. Phase 4's first paging alert uses one of its two triggers. The four SLOs listed above don't fit the Free plan, and only two fit Pro, so the owner chooses the plan at the start of phase 7 (task 7H) and the phase 7 tasks are fitted to it.
 
 ## Telemetry setup
-- **Backend:** the OpenTelemetry Python SDK automatically instruments FastAPI, SQLAlchemy and outgoing HTTP calls. Custom spans and attributes come from a small helper in `shared/`. Data goes to Honeycomb over OTLP. In production the backend runs on Lambda, which pauses it between requests, so it must send its traces before each response ends (task 4M).
+- **Backend:** the OpenTelemetry Python SDK automatically instruments FastAPI, SQLAlchemy and outgoing HTTP calls. Custom spans and attributes come from a small helper in `shared/`. Data goes to Honeycomb over OTLP. In production the backend runs on Lambda, which pauses it between requests, so it sends its traces before each response ends (`FlushTelemetry`).
 - **Frontend:** Honeycomb's OpenTelemetry Web SDK (`@honeycombio/opentelemetry-web`) traces page loads, fetch calls, user interactions and Core Web Vitals, and passes trace context to the backend.
 - Keys come from environment variables and are never committed. The browser uses a write-only ingest key. An OpenTelemetry Collector can be added in front later.
 

@@ -3,13 +3,10 @@
 **Needs:** 3I, 4D, 5E
 **Implements:** plan/spec/disclaimer.md ("LangChain's blessing"), plan/spec/scope.md (open question)
 **Who:** the owner sends the email; an agent prepares it and records the answer
+**Status:** ready
 
 ## Goal
 LangChain knows about the site before it is shared widely, and has been asked about its name, its questions and possible donations. If they object to something, changing it now is still cheap.
-
-## Read first
-- plan/spec/disclaimer.md
-- Completion notes of 3I, 4A, 4D and 5E
 
 ## What LangChain publishes
 Read on their own pages on December 16, 2026. Check it again before sending, without putting the owner's name or address into a search.
@@ -20,7 +17,7 @@ Read on their own pages on December 16, 2026. Check it again before sending, wit
 
 ## Decisions
 The owner agreed to these:
-- **Send it in this phase,** even though the live site has placeholder questions. The answer matters most before hundreds of questions are written, and the email says what state the site is in.
+- **Send it now,** although the questions aren't finished. The answer matters most before hundreds of them are written, and the email says what state the site is in.
 - **To `press@langchain.dev`, with `legal@langchain.dev` in copy.**
 - **No answer isn't a yes.** Send one reminder after two weeks. If there's still no answer, record that. The site stays up with its disclaimer, and donations stay off.
 
@@ -46,13 +43,13 @@ A draft. The owner rewrites it in their own words.
 > \<your name\>
 
 ## Steps
-1. Check that the live site works, and that everything the email says about it is true. If 4A hid the site, the email must say how to get in.
+1. Check that the live site works, and that everything the email says about it is true.
 2. Read the pages above again, and correct the contacts and the draft if something changed.
 3. **Owner:** change the email as you like, and send it from your own address. The agent never sends it.
 4. Record in plan/spec/disclaimer.md, under "LangChain's blessing", the date and what was asked. The repository is public, so leave out names, addresses and quotes from their reply.
-5. When an answer comes, record what it means for each of the three questions, and remove the open question from plan/spec/scope.md. Add a task for anything that must change, such as a new name: the domain is one Terraform variable (4L), and the site's name is in `frontend/src/shared/disclaimer.ts`.
+5. When an answer comes, record what it means for each of the three questions, and remove the open question from plan/spec/scope.md. Add a task for anything that must change, such as a new name: the domain is one Terraform variable (`infra/variables.tf`), and the site's name is in `frontend/src/shared/disclaimer.ts`.
 
-The task can be ticked once the email is sent. The answer can take weeks, so add a line for it to the index: "Record LangChain's answer".
+The task is finished once the email is sent. The answer can take weeks, so add a task for it: "Record LangChain's answer".
 
 ## Out of scope
 - Changing the name or the disclaimer. That is a new task if LangChain asks for it.
@@ -61,6 +58,3 @@ The task can be ticked once the email is sent. The answer can take weeks, so add
 ## Done when
 - The owner has sent the email.
 - plan/spec/disclaimer.md says when, and what was asked.
-
-## Completion notes
-_Not started._

@@ -33,7 +33,7 @@ aws lambda update-alias --profile langchain-quiz --function-name langchain-quiz 
   (Actions → CI → Run workflow), with **release** ticked. Its deploy job puts the newest commit live
   again. Without the tick, it would release nothing if the older version runs the same code.
 - A rollback doesn't undo migrations. That's why every migration must work with the old code too
-  (plan/CONVENTIONS.md, "Deploys").
+  (backend/CLAUDE.md, "Database").
 - ECR keeps the last 10 images. An older version than that can't run any more, and the rollback
   refuses it.
 - A rollback doesn't help when the database is the problem, for example when Neon's free hours ran

@@ -1,6 +1,6 @@
 # Puts an earlier version of the function live by moving its `live` alias, which takes seconds.
 # It doesn't undo migrations, which is why they must work with the old code too
-# (plan/CONVENTIONS.md, "Deploys"). The next push to main deploys the newest code again.
+# (backend/CLAUDE.md, "Database"). The next push to main deploys the newest code again.
 # docs/runbooks/roll-back.md says how to use it.
 name: Roll back production
 

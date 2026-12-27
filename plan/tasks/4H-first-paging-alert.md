@@ -3,14 +3,16 @@
 **Needs:** 3A, 4E, 4F
 **Implements:** plan/spec/on-call.md, plan/spec/observability.md
 **Who:** agent, with the owner for the steps in Honeycomb and on the phone
+**Status:** ready
 
 ## Goal
 When visitors can't load the questions, the owner is paged within a few minutes. The page leads to a runbook that says what to check first. Without its questions the site is useless, which makes this the right first alert. The drill in 4J tries it out.
 
-## Read first
-- Completion notes of 1F, 3A, 4D, 4E and 4F
-- plan/spec/on-call.md
-- `docs/runbooks/roll-back.md` (from 4D)
+## Good to know
+- `docs/runbooks/roll-back.md` shows the style of a runbook here.
+- A new visitor's browser gets a `500` four times, and about 7 seconds later the page says "The questions couldn't be loaded." Tried with the real frontend and `FAULT_INJECTION` (4G).
+- With the database unreachable, `/api/health` can take up to 10 seconds to answer `503`.
+- A trace is easy to find if the request has a `traceparent` header with a trace ID that you chose.
 
 ## The alert
 A Honeycomb trigger in the **production** environment, on the dataset `langchain-quiz-api`:
@@ -28,7 +30,7 @@ A Honeycomb trigger in the **production** environment, on the dataset `langchain
 
 The Free plan has 2 triggers. This uses the first. 7E will probably need the second.
 
-**What it can't see:** if the app doesn't start at all, or API Gateway turns requests away, no trace is sent and this alert stays quiet. 7E's synthetic check covers that. The runbook says so too.
+**What it can't see:** if the app doesn't start at all, if API Gateway turns requests away, or if AWS has paused the project at its spend limit, no trace is sent and this alert stays quiet. 7E's synthetic check covers that. The runbook says so too.
 
 ## Steps
 1. Write `docs/runbooks/README.md`: what a runbook is for, the list of them, and the sections that each one has: **What it means**, **What visitors see**, **Check first**, **Likely causes and fixes**, **When it's over**.
@@ -56,6 +58,3 @@ The Free plan has 2 triggers. This uses the first. 7E will probably need the sec
 - The owner got the test page on their phone and opened the runbook from it, or from the PagerDuty service.
 - The trigger is on and shows no error. Over the last day, its query finds no errors, or ones that are explained.
 - Every link in both runbooks opens, and the owner has read the new one and would know what to do.
-
-## Completion notes
-_Not started._
