@@ -28,5 +28,6 @@ export default defineConfig({
     // Only src/: the files in e2e/ belong to Playwright.
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: "src/test-setup.ts",
+    css: true, // Without it, styles.test.ts would read empty files.
   },
 });

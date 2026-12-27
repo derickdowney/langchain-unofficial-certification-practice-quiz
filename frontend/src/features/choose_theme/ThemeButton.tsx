@@ -36,7 +36,7 @@ export function ThemeButton() {
     const systemIsDark = matchMedia("(prefers-color-scheme: dark)").matches;
     const next = nextTheme(theme, systemIsDark);
     setTheme(next);
-    document.documentElement.dataset.theme = next; // The colors in global.css follow it.
+    document.documentElement.dataset.theme = next; // The colors in base.css follow it.
     try {
       localStorage.setItem("theme", next);
     } catch {

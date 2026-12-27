@@ -1,0 +1,102 @@
+/* Every color, first for the light theme and then for the dark one. The device decides between them,
+   unless the visitor has with the theme button (ThemeButton). */
+:root {
+  color-scheme: light dark;
+
+  /* The page, its text, and solid blocks such as the main button, whose text has the page's color. */
+  --paper: light-dark(#fff, #141414);
+  --text: light-dark(#000, #e8e8e8);
+  --ink: light-dark(#1a1a1a, #e8e8e8);
+  --ink-off: light-dark(#6b6b6b, #9a9a9a);
+
+  /* Hints, the borders of what can be picked, and the thin lines between parts. */
+  --faint: light-dark(#59636e, #a3abb4);
+  --border: light-dark(#767676, #8c8c8c);
+  --line: light-dark(#d0d7de, #3b4147);
+
+  /* The disclaimer, and "Under construction". */
+  --notice: light-dark(#ffd84d, #332a08);
+  --on-notice: light-dark(#1a1a1a, #ffd84d);
+
+  /* How each choice was answered: its text and border, and its background. */
+  --picked: light-dark(#0550ae, #6cb2ff);
+  --picked-tint: light-dark(#eef4fb, #12263c);
+  --right: light-dark(#116329, #5fcb75);
+  --right-tint: light-dark(#e9f7ec, #11291a);
+  --wrong: light-dark(#a0111f, #ff8e87);
+  --wrong-tint: light-dark(#fdeeef, #3a1b1c);
+  --missed: light-dark(#7d4e00, #e9b949);
+  --missed-tint: light-dark(#fff8e5, #2e250c);
+
+  /* What an exam has won in a topic: a gold star with its outline, and a yellow pass. A green pass and a
+     red mark have the colors of right and wrong. */
+  --gold: light-dark(#ffc928, #ffd84d);
+  --gold-edge: light-dark(#9a6700, #ffd84d);
+  --pass: light-dark(#5c3a00, #ffd84d);
+  --pass-tint: light-dark(#ffe48a, #4a3b08);
+
+  /* Code. Keywords, numbers and comments also use --wrong, --picked and --faint. */
+  --code: light-dark(#f6f8fa, #22262b);
+  --code-string: light-dark(#0a3069, #a5d6ff);
+  --code-title: light-dark(#6639ba, #d2a8ff);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* An iPhone held sideways would enlarge the text of every wide block, such as "Practice options", but not
+   "Practice Mode" above it. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Whatever the page scrolls to, such as a heading or the control whose key was pressed, ends up clear of
+   the disclaimer banner, even when its text wraps on a phone. The room below is for the box around a
+   choice's checkbox. There is more of it where a row stays at the bottom of the window. The buttons in
+   that row take it back with a negative margin, or the page would move for them. This is on the page and
+   not on each control, because Safari doesn't scroll to one that is in the window, even if something
+   covers it. */
+html {
+  scroll-padding: 5rem 0 1.25rem;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--paper);
+}
+
+/* At least as tall as the window, so that the footer is at its bottom. */
+#root {
+  display: flex;
+  flex-direction: column;
+  max-width: 45rem;
+  min-height: calc(100svh - 2rem);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* Keeps the end of a long page away from the footer. */
+main {
+  padding-bottom: 1.75rem;
+}
+
+/* It only gets the focus so that screen readers announce the new page. */
+h1:focus {
+  outline: none;
+}
+
+/* What the visitor opens and closes, such as the practice options. It's a little wider than its text, so that
+   the focus ring doesn't touch it. */
+summary {
+  padding: 0.75rem 0.25rem;
+  margin: 0 -0.25rem;
+  cursor: pointer;
+}

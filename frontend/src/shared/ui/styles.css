@@ -1,0 +1,372 @@
+/* The key that presses a control, before the control's name (KeyCap). It looks the same on every
+   background: as tall as a line of text, with the lower edge of a real key. */
+.key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 0.25rem;
+}
+
+.key svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Right now, this key does nothing. */
+:disabled .key {
+  opacity: 0.5;
+}
+
+/* A finger is the main pointer, so there is most likely no keyboard. The choices of a question keep
+   their numbers. The arrows of a practice quiz stay too, because they are its buttons (take_quiz). */
+@media (pointer: coarse) {
+  .key {
+    display: none;
+  }
+
+  .choice .key {
+    display: inline-flex;
+    background: none;
+    border-bottom-width: 1px;
+    opacity: 1;
+  }
+}
+
+/* What an exam has won in a topic (RankMark). Each is as high as a line of text, so that the line stays as
+   it is. */
+
+.rank {
+  display: inline-block;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: bold;
+  line-height: 1.5rem;
+  vertical-align: top;
+  white-space: nowrap;
+  border-radius: 0.75rem;
+}
+
+.rank-green {
+  color: var(--right);
+  background: var(--right-tint);
+}
+
+.rank-yellow {
+  color: var(--pass);
+  background: var(--pass-tint);
+}
+
+.rank-red {
+  color: var(--wrong);
+  background: var(--wrong-tint);
+}
+
+/* Gold on white has almost no contrast, so it needs the outline. */
+.gold-star {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0;
+  vertical-align: top;
+  fill: var(--gold);
+  stroke: var(--gold-edge);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+/* Prompts and choices (MarkdownText). */
+
+/* So that a one-line choice lines up with its radio button. */
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown pre,
+.markdown :not(pre) > code {
+  background: var(--code);
+  border-radius: 0.25rem;
+}
+
+/* Long lines scroll instead of wrapping, which would make Python's indentation hard to read. */
+.markdown pre {
+  padding: 0.75rem;
+  overflow-x: auto;
+}
+
+.markdown :not(pre) > code {
+  padding: 0.125rem 0.25rem;
+}
+
+/* The classes that highlight.js sets. Each color has a contrast of at least 5.7:1 on var(--code). */
+.hljs-keyword,
+.hljs-literal {
+  color: var(--wrong);
+}
+
+.hljs-string {
+  color: var(--code-string);
+}
+
+.hljs-number,
+.hljs-attr,
+.hljs-built_in,
+.hljs-variable {
+  color: var(--picked);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-meta {
+  color: var(--code-title);
+}
+
+.hljs-comment {
+  color: var(--faint);
+}
+
+/* A choice of a question: to pick it, or in the results. The answers in a delete dialog look the same. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0.75rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+.choice:focus-visible,
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--picked);
+}
+
+/* Picked, but not graded: before "Submit", and during an exam. */
+.choice.choice-chosen,
+.choice:has(:checked) {
+  background: var(--picked-tint);
+  border-color: var(--picked);
+}
+
+fieldset:disabled .choice {
+  cursor: default;
+}
+
+/* The marks of an answered question. The color says how the visitor did, not what is correct, so a
+   correct choice they missed is never green. These rules must come after the blue one above: a
+   ticked box still matches it, and the last rule wins. */
+.choice.choice-right {
+  background: var(--right-tint);
+  border-color: var(--right);
+}
+
+.choice.choice-wrong {
+  background: var(--wrong-tint);
+  border-color: var(--wrong);
+}
+
+/* Dashed, so that it also looks different to someone who can't tell the colors apart. */
+.choice.choice-missed {
+  background: var(--missed-tint);
+  border: 1px dashed var(--missed);
+}
+
+.choice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0 0;
+}
+
+.choice .markdown {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Lined up with the text, after the number. */
+.choice-mark {
+  flex-basis: 100%;
+  padding-left: 2.25rem;
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+/* After the number and the checkbox. */
+.choice input ~ .choice-mark {
+  padding-left: 4.25rem;
+}
+
+.choice-chosen .choice-mark {
+  font-weight: normal;
+}
+
+.choice-missed .choice-mark {
+  color: var(--missed);
+}
+
+/* What the visitor got right or wrong: a choice they picked, or the question as a whole. */
+.choice-right .choice-mark,
+.answer-right {
+  color: var(--right);
+}
+
+.choice-wrong .choice-mark,
+.answer-wrong {
+  color: var(--wrong);
+}
+
+/* The words next to a sign say the same, so its text for screen readers, after the slash, is
+   empty. */
+.choice-right .choice-mark::before,
+.answer-right::before {
+  margin-right: 0.375em;
+  content: "✓" / "";
+}
+
+.choice-wrong .choice-mark::before,
+.answer-wrong::before {
+  margin-right: 0.375em;
+  content: "✗" / "";
+}
+
+/* The one button that goes on. */
+.primary-button {
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  font: inherit;
+  font-weight: bold;
+  color: var(--paper);
+  cursor: pointer;
+  background: var(--ink);
+  border: none;
+}
+
+/* In line with the numbers of the choices above it. */
+.primary-button .key {
+  margin-left: -0.75rem;
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  background: var(--ink-off);
+}
+
+/* Why the right answer is right, and where to read more (Explanation). It's below an answered question, and
+   below the choices in the results. */
+.explanation {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere; /* A long name in code, or an address, isn't wider than a phone. */
+}
+
+/* In the line of the triangle. */
+.explanation h2,
+.explanation h4 {
+  display: inline;
+  font-size: inherit;
+}
+
+.explanation a {
+  color: inherit;
+}
+
+/* The links are next to each other, or below each other if they don't fit. */
+.sources,
+.sources > div {
+  display: flex;
+  gap: 0.25rem 1rem;
+}
+
+.sources {
+  margin-top: 0.75rem;
+}
+
+.sources > span {
+  flex: none;
+}
+
+.sources > div {
+  flex-wrap: wrap;
+}
+
+/* Before the triangle. */
+summary .key {
+  float: left;
+  margin-right: 0.5rem;
+}
+
+/* In the line of the title that it belongs to, so that what's below starts higher up. The element around
+   both needs `position: relative`. */
+.collapse-all {
+  position: absolute;
+  top: 0.4375rem;
+  right: 0;
+}
+
+/* In a narrow window, the title goes on in the next line, and not below the button. */
+[open] > summary:has(+ .collapse-all) {
+  padding-right: 7rem;
+}
+
+/* For what isn't the point of the page. */
+.small-button {
+  padding: 0.4375rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+/* Asks before it deletes one unfinished quiz (ContinueQuiz), or the history (ClearHistory). */
+.delete-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.delete-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.delete-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.delete-dialog .choice {
+  width: 100%;
+  margin-top: 0.5rem;
+}

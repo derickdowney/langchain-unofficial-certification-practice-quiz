@@ -55,12 +55,15 @@ dev-backend:
 dev-frontend:
 	cd frontend && npm run dev
 
-# Runs the end-to-end tests in a real browser. Needs Postgres (make db-up).
+# Chromium, which is what CI has. For Safari's engine: make e2e browser=webkit. The third one is firefox.
+browser ?= chromium
+
+# Runs the end-to-end tests in a real browser. Needs Postgres (make db-up). For one: make e2e args="-g 'its name'"
 # Two -c options, because DROP DATABASE can't run in the same transaction as another command.
 e2e:
 	docker compose exec -T db psql -U quiz -d quiz -c 'DROP DATABASE IF EXISTS quiz_e2e WITH (FORCE)' -c 'CREATE DATABASE quiz_e2e'
-	cd frontend && npx playwright install chromium --only-shell
-	cd frontend && npx playwright test
+	cd frontend && npx playwright install $(browser) --only-shell
+	cd frontend && npx playwright test --project=$(browser) $(args)
 
 # Builds the production image. The current commit is its version, even with uncommitted changes.
 image:

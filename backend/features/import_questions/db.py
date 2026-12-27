@@ -2,15 +2,15 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from features.import_questions.content import Bank
+from features.import_questions.content import Question as BankQuestion
 from features.import_questions.handler import (
-    Bank,
     CurrentQuestion,
     CurrentState,
     CurrentTopic,
     NewRevision,
     SyncPlan,
 )
-from features.import_questions.handler import Question as BankQuestion
 from shared.models import BankPublication, Question, QuestionRevision, Topic
 
 # Any fixed number works, as long as nothing else in this database locks the same one.

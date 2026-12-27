@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
+  SMALL_PHONE,
   acceptDisclaimer,
   answer,
   expectApart,
@@ -103,4 +104,54 @@ test("a visitor practices only the topics and tags they choose", async ({
     "Python: print",
     "Python: numbers",
   ]);
+});
+
+// On a small phone with the browser's bars, where the last row would cover what opens. The unit tests have
+// no layout, and no browser that refuses a number by itself.
+test("the practice options stay hidden until a visitor opens them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ ...SMALL_PHONE, height: 480 });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  const line = page.getByText("Practice options");
+  const topic = page.getByRole("checkbox", { name: /^Placeholder Course A/ });
+  const most = page.getByRole("spinbutton");
+  const start = page.getByRole("button", { name: "Start quiz" });
+  const isAboveLastRow = (option: Locator) =>
+    expect(async () => {
+      const [{ y, height }, button] = [
+        (await option.boundingBox({ timeout: 1000 }))!,
+        (await start.boundingBox({ timeout: 1000 }))!,
+      ];
+      expect(y + height).toBeLessThan(button.y);
+    }).toPass({ timeout: 5000 });
+  await expect(page.getByRole("status")).toHaveText("10 questions");
+  await expect(line).toBeVisible();
+  await expect(topic).toBeHidden();
+  await expect(most).toBeHidden();
+
+  // Then only the lines of its sections are there.
+  const limit = page.getByText("Limit", { exact: true });
+  await line.click();
+  await isAboveLastRow(limit);
+  await expect(topic).toBeHidden();
+  await expect(most).toBeHidden();
+  await page.getByText("Topics", { exact: true }).click();
+  await isAboveLastRow(page.getByRole("checkbox", { name: /^Subtopic Alpha/ }));
+
+  await limit.click();
+  await isAboveLastRow(most);
+  await most.fill("0");
+  await limit.click();
+  await line.click();
+  await expect(most).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(most).toBeFocused(); // Which opens what is around it, and is where the browser says why.
+
+  await most.fill("3");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 3" }),
+  ).toBeVisible();
 });

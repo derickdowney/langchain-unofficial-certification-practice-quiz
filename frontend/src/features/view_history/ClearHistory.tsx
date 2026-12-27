@@ -23,7 +23,7 @@ export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
     <>
       <button
         type="button"
-        className="clear-history"
+        className="small-button clear-history"
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >

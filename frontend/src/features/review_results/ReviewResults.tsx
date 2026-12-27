@@ -54,7 +54,7 @@ export function ReviewResults({ answered, topics, exam }: ReviewResultsProps) {
       {/* Without the questions, this is the score of each topic at a glance. */}
       <button
         type="button"
-        className="collapse-all"
+        className="small-button collapse-all"
         onClick={() =>
           setClosed(
             collapsed

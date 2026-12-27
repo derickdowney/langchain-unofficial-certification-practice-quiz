@@ -1,0 +1,72 @@
+/* On every page, so it stays small: one line on a phone, across the whole window. */
+.disclaimer-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1; /* Otherwise Safari draws the arrows of a number field on top of it. */
+  display: flex;
+  justify-content: space-between;
+  padding-left: 1rem;
+  margin: -1rem -1rem 0;
+  font-size: 0.875rem;
+  color: var(--on-notice);
+  background: var(--notice);
+
+  /* Colors the window on both sides of the page as well. */
+  box-shadow: 0 0 0 100vmax var(--notice);
+  clip-path: inset(0 -100vmax);
+}
+
+.disclaimer-banner strong {
+  padding: 0.5rem 0;
+}
+
+/* As tall as the banner, and up to its edge, so that it's easy to tap. */
+.disclaimer-banner button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+/* Inside the button, because the edge of the window would cut it off. */
+.disclaimer-banner button:focus-visible {
+  outline: 2px solid;
+  outline-offset: -0.25rem;
+}
+
+.disclaimer-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+
+  /* Smaller on a phone, also on its side, so that all of it fits in the window. */
+  font-size: clamp(1.0625rem, 4.5vmin, 1.25rem);
+  color: var(--ink);
+  background: var(--paper);
+  border: 0.5rem solid var(--notice);
+}
+
+.disclaimer-dialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.disclaimer-dialog h2 {
+  margin-top: 0;
+  font-size: 1.25em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.disclaimer-dialog button {
+  width: 100%;
+  padding: 0.75rem;
+  font: inherit;
+  font-weight: bold;
+  color: var(--paper);
+  cursor: pointer;
+  background: var(--ink);
+  border: none;
+}

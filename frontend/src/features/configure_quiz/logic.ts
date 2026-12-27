@@ -88,6 +88,14 @@ export function quizQuestions(
   );
 }
 
+/** The groups of practice options, in the order on the page. */
+export const SECTIONS = ["Limit", "Order", "Tags", "Topics"];
+
+/** "1 question", "2 questions" and so on. */
+export function inWords(questionCount: number): string {
+  return `${questionCount} ${questionCount === 1 ? "question" : "questions"}`;
+}
+
 /** What differs from `DEFAULT_SETTINGS`, in a few words, such as "MCP, at most 20 questions". */
 export function describeSettings({
   topics,
@@ -101,8 +109,7 @@ export function describeSettings({
     topics.length > 1 ? `${topics.length} topics` : topics[0]?.at(-1),
     tags.length > 1 ? `${tags.length} tags` : tags[0],
     order === "by_topic" && "in course order",
-    length !== null &&
-      `at most ${length} ${length === 1 ? "question" : "questions"}`,
+    length !== null && `at most ${inWords(length)}`,
   ]
     .filter(Boolean)
     .join(", ");

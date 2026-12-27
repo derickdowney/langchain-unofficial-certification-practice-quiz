@@ -150,7 +150,7 @@ function Field({ game }: { game: Game }) {
       {game.crosses.map((cross) => (
         <CrossSign key={cross.since} cross={cross} />
       ))}
-      {/* The key as it looks everywhere on the site (KeyCap, and `.key` in global.css). */}
+      {/* The key as it looks everywhere on the site (KeyCap, and `.key` in shared/ui). */}
       <g
         transform={`translate(${PLAYER.x} ${GROUND - PLAYER.size - game.height})`}
       >

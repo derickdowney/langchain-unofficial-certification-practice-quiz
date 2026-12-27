@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  pressTab,
   acceptDisclaimer,
   answer,
   pressKeyOf,
@@ -102,7 +103,7 @@ test("an exam of two topics gives each its mark, and Tab leads on to the next on
     ["Topic One", 4],
     ["Topic Three", 7], // The only topic in its module.
   ] as const) {
-    for (let stop = 1; stop <= stops; stop++) await page.keyboard.press("Tab");
+    for (let stop = 1; stop <= stops; stop++) await pressTab(page);
     await expect(topic(name)).toBeFocused();
     if (stops > 1) await page.keyboard.press("Space");
   }
@@ -145,7 +146,8 @@ test("an exam of two topics gives each its mark, and Tab leads on to the next on
   await expect(topic("Nightmare Mode")).toHaveAccessibleName(
     "Nightmare Mode: every question (10)",
   );
-  for (const key of ["Tab", "Space", "Enter"]) await page.keyboard.press(key);
+  await pressTab(page);
+  for (const key of ["Space", "Enter"]) await page.keyboard.press(key);
   await expect(
     page.getByRole("heading", { name: "Question 1 of 8" }),
   ).toBeVisible();

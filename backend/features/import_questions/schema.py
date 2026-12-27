@@ -1,7 +1,7 @@
 """The text format that questions are written in, and how to read it.
 
 `content/README.md` describes the format. Reading never fails: whatever a file holds, it becomes
-questions, some of them unfinished. `handler.py` then checks them.
+questions, some of them unfinished. `content.py` then checks them.
 """
 
 import re

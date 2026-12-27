@@ -25,7 +25,7 @@ export function QuizArrows({
     shown + 1 < total
       ? `Forward to question ${shown + 2}`
       : "Forward to the results";
-  // On a touch screen, → is only there on an earlier question (global.css).
+  // On a touch screen, → is only there on an earlier question (styles.css).
   const lookingBack = shown < quiz.position;
   return (
     <div className={lookingBack ? "quiz-arrows looking-back" : "quiz-arrows"}>

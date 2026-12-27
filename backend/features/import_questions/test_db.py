@@ -1,19 +1,15 @@
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from features.import_questions.content import Bank, validate_content
+from features.import_questions.content import Topic as BankTopic
 from features.import_questions.db import (
     IMPORT_LOCK,
     apply_plan,
     load_current_state,
     lock_import,
 )
-from features.import_questions.handler import (
-    Bank,
-    ImportQuestions,
-    SyncPlan,
-    validate_content,
-)
-from features.import_questions.handler import Topic as BankTopic
+from features.import_questions.handler import ImportQuestions, SyncPlan
 from shared.models import BankPublication, Question, QuestionRevision, Topic
 from shared.result import Ok
 

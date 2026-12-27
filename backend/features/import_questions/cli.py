@@ -7,21 +7,20 @@ from collections import Counter
 from pathlib import Path
 from typing import get_args
 
-from features.import_questions.db import apply_plan, load_current_state, lock_import
-from features.import_questions.handler import (
+from features.import_questions.content import (
     QUESTIONS_FOLDER,
     TAGS_FILE,
     Bank,
     ContentProblem,
     DraftReport,
     ExamSection,
-    ImportQuestions,
     QuestionType,
-    SyncPlan,
     bank_version,
     review_drafts,
     validate_content,
 )
+from features.import_questions.db import apply_plan, load_current_state, lock_import
+from features.import_questions.handler import ImportQuestions, SyncPlan
 from shared.deps import AppDeps
 from shared.result import Err, Ok
 

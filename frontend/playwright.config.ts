@@ -11,7 +11,12 @@ export default defineConfig({
   retries: ci ? 1 : 0,
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: APP_URL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // `make e2e` runs one of them: Chromium, or the one in `browser=`.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
   // The ports differ from the dev servers', so both can run at once. The empty values are on
   // purpose: they win over the .env files, so the tests never send traces with a real key.
   webServer: [

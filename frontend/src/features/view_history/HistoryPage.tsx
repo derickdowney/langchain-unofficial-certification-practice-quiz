@@ -28,7 +28,7 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
   }
 
   return (
-    <main className="history">
+    <main>
       <h1 ref={headingRef} tabIndex={-1}>
         Your history
       </h1>

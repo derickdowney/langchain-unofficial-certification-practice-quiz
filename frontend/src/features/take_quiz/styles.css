@@ -1,0 +1,211 @@
+/* One question of a quiz (QuestionCard). */
+
+.question-card h1 {
+  font-size: 1.25rem;
+}
+
+.question-card fieldset {
+  display: grid;
+  gap: 0.5rem;
+
+  /* Here and on a choice's text (shared/ui), so long code scrolls in its own block, not the whole page. */
+  min-width: 0;
+  padding: 0;
+  margin: 1rem 0;
+  border: none;
+}
+
+.answer-status {
+  min-height: 1.5em;
+  font-weight: bold;
+}
+
+/* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at
+   least as tall, and a longer one scrolls away under them. */
+main:has(> .quiz-arrows) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+html:has(.quiz-arrows) {
+  scroll-padding-bottom: 4rem;
+}
+
+.quiz-arrows {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  margin: auto -0.625rem 0;
+  background: linear-gradient(transparent, var(--paper) 0.625rem);
+}
+
+/* Easy to tap, with the first key in line with the text. */
+.quiz-arrows button {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  font: inherit;
+  scroll-margin-bottom: -6rem; /* Always in view, so their keys don't scroll the page. */
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.quiz-arrows button:disabled {
+  cursor: default;
+}
+
+/* The name fades like its key. */
+.quiz-arrows :disabled span {
+  opacity: 0.5;
+}
+
+/* On a touch screen, the end of a question also stays at the bottom of the window: "Correct" or
+   "Incorrect", and the button that goes on. So nobody has to scroll to the button, and it's in the same
+   place for every question. */
+@media (pointer: coarse) {
+  html:has(.answer-row) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  /* As tall as the window ever gets, even without the browser's own bars. So the footer comes after it,
+     and its theme button is never where the thumb expects "Next question". */
+  main:has(> .question-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100lvh;
+    padding-bottom: 0;
+  }
+
+  .question-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .question-card fieldset {
+    margin-bottom: 1.5rem;
+  }
+
+  /* "Select all that apply." has a margin below it already, and here the two would add up. */
+  .question-card p + fieldset {
+    margin-top: 0;
+  }
+
+  /* It comes right after the choices, although it's after the row below in the page's order. With less room
+     under it, the page would scroll on to the footer to show it. */
+  .question-card .explanation {
+    margin: -0.75rem 0 2.25rem;
+    border: none;
+  }
+
+  .answer-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    order: 1;
+    column-gap: 1rem;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0.25rem 0.75rem;
+    margin: auto -0.25rem 0;
+    background: var(--paper);
+  }
+
+  /* If there are more choices below, they fade out. A tap still picks one there. */
+  .answer-row::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 1.5rem;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(transparent, var(--paper));
+  }
+
+  .answer-row button {
+    scroll-margin-bottom: -6rem; /* Always in view, like the arrows. */
+  }
+
+  .answer-status {
+    margin: 0;
+  }
+
+  /* In line with the button. */
+  .quiz-arrows {
+    padding-bottom: 0.875rem;
+  }
+
+  /* Other keys are hidden here. These are the buttons themselves. */
+  .quiz-arrows .key {
+    display: inline-flex;
+    background: none;
+    border-bottom-width: 1px;
+  }
+
+  /* No room for names. And next to "Next question", which does the same, → is only there on an earlier
+     question. */
+  .quiz-arrows span,
+  .quiz-arrows:not(.looking-back) > :nth-child(2) {
+    display: none;
+  }
+
+  /* The arrows are on top of the row, which leaves room for one of them or for both. */
+  .question-card,
+  .question-card + .quiz-arrows {
+    grid-area: 1 / 1;
+  }
+
+  .question-card + .quiz-arrows {
+    justify-self: start;
+    background: none;
+  }
+
+  .question-card:has(+ .quiz-arrows) .answer-row {
+    padding-left: 2.375rem;
+  }
+
+  .question-card:has(+ .looking-back) .answer-row {
+    padding-left: 5.125rem;
+  }
+}
+
+/* On the start page: a link to an unfinished quiz, and the button that deletes it (ContinueQuiz). */
+.continue-quiz {
+  display: flex;
+  gap: 0.25rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+}
+
+/* The place in the quiz stays in one piece, if a small phone needs a second line. */
+.continue-quiz span {
+  white-space: nowrap;
+}
+
+/* Easy to tap, without making the row taller. */
+.continue-quiz > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0.5rem 0.625rem;
+  margin: -0.5rem 0;
+  color: var(--faint);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.continue-quiz > button > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

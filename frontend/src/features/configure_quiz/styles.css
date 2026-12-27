@@ -1,0 +1,221 @@
+/* The site's name (ConfigureQuizPage). */
+.site-title {
+  margin: 1.25rem 0 0;
+
+  /* As large as two lines allow, down to a window of 320 px. */
+  font-size: clamp(1.0625rem, (100vw - 2rem) / 12.7, 1.75rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* Task 8L removes this label. */
+.site-status {
+  width: fit-content;
+  padding: 0 0.5rem;
+  margin: 0.25rem 0 1.75rem;
+  font-size: 0.875rem;
+  color: var(--on-notice);
+  background: var(--notice);
+}
+
+.quiz-setup fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  border: none;
+}
+
+/* It only gets the focus so that Tab goes on from there. */
+.quiz-setup fieldset:focus {
+  outline: none;
+}
+
+.quiz-setup fieldset p {
+  margin: 0 0 0.25rem;
+}
+
+/* The modes, and right below "Practice Mode" its options, in line with its name. */
+.quiz-setup .quiz-modes {
+  margin: 0;
+}
+
+/* So is "Nightmare Mode", below the topics of an exam. */
+:is(.quiz-modes, .exam-topics) > .setup-option {
+  align-items: flex-start;
+}
+
+:is(.quiz-modes, .exam-topics) > .setup-option input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.1875rem 0;
+}
+
+/* As far in as the name "Practice Mode": past its button and the gap after it. */
+.practice-options {
+  position: relative; /* For .collapse-all. */
+  margin-left: 1.625rem;
+  scroll-margin-top: -1rem; /* It opens just below the banner, like the results. */
+}
+
+.practice-options > summary {
+  padding: 0.25rem;
+}
+
+.practice-options[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* As high as that line, which stays in its place when it opens. */
+.practice-options .collapse-all {
+  top: 0;
+  padding: 0.1875rem 0.625rem;
+}
+
+.quiz-setup .practice-options > fieldset {
+  margin: 0;
+}
+
+/* "Only the ones I got wrong", which is above the sections. */
+.practice-options > fieldset > .setup-option {
+  margin-bottom: 0.5rem;
+}
+
+/* A group of options that opens and closes (OptionSection), like a topic in the results. */
+.option-section {
+  border-top: 1px solid var(--line);
+}
+
+.option-section > summary {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+/* What is chosen in it, while it's closed. */
+.option-section > summary > span {
+  font-weight: normal;
+}
+
+.option-section > fieldset {
+  margin: 0 0 0.75rem 0.875rem;
+}
+
+/* The topics of an exam (ExamTopics). */
+.quiz-setup .exam-topics {
+  padding-top: 0.5rem;
+  margin: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+/* At the right, how many topics have a gold star. */
+.exam-topics-title {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-weight: bold;
+}
+
+.exam-topics-title h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* "Nightmare Mode". */
+.exam-topics > .topic-list + .setup-option {
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.setup-option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+}
+
+.setup-length {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.setup-length input {
+  width: 4rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+}
+
+/* Next to each other, because their names are short. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.topic-list {
+  padding-left: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* The room in front of the checkbox is for the triangle of a topic with others below it. */
+.topic-list li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.topic-list summary {
+  position: absolute;
+  top: 0;
+  left: -0.5rem;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 2rem;
+  padding: 0.25rem 0 0.25rem 0.5rem;
+  margin: 0;
+}
+
+.question-count {
+  color: var(--faint);
+}
+
+/* The topic list can be several screens long, so starting is always in reach. */
+html:has(.setup-start) {
+  scroll-padding-bottom: 6rem;
+}
+
+.setup-start {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0 0.75rem;
+  margin-top: 1rem;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+.setup-start p {
+  margin: 0;
+  font-weight: bold;
+}
+
+.history-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0.75rem 0 0;
+}
+
+.setup-start button {
+  flex: none; /* If the row is too narrow, as for "No question matches", the text next to it wraps. */
+  scroll-margin-bottom: -6rem; /* Always in view, so the page doesn't move for it. */
+}

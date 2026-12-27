@@ -40,6 +40,18 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
+/** The window of about the smallest phone in use. */
+export const SMALL_PHONE = { width: 320, height: 568 };
+
+/**
+ * For what sticks to the edge of the window. The text above it can end between two pixels, as the
+ * code in one of the questions does, and Chromium then counts a part of a pixel as outside.
+ */
+export const WHOLE = { ratio: 0.95 };
+
+const isSafari = (page: Page) =>
+  page.context().browser()!.browserType().name() === "webkit";
+
 /** Every test starts in a clean browser, so the disclaimer always comes first. */
 export async function acceptDisclaimer(page: Page) {
   await page.getByRole("button", { name: "I understand" }).click();
@@ -64,7 +76,10 @@ export async function answer(page: Page, { pick, multiple }: Question) {
       .click();
   }
   if (multiple) {
-    await page.getByRole("button", { name: "Submit" }).click();
+    const submit = page.getByRole("button", { name: "Submit" });
+    // Playwright scrolls to what it clicks. In Safari it does so even if the button is in view, because it
+    // sticks to the window's edge. A finger doesn't move the page, so the tests must not either.
+    await (isSafari(page) ? submit.dispatchEvent("click") : submit.click());
   }
 }
 
@@ -78,6 +93,24 @@ export async function pressKeyOf(control: Locator) {
   const keys = await control.getAttribute("aria-keyshortcuts");
   const name = (await cap.textContent()) || keys!.split(" ")[0];
   await control.page().keyboard.press(name);
+}
+
+/** Like `answer`, with the keys that the screen shows. It gives back the question it answered. */
+export async function answerWithKeys(page: Page): Promise<Question> {
+  const question = await questionOnScreen(page);
+  const role = question.multiple ? "checkbox" : "button";
+  for (const name of question.pick) {
+    await pressKeyOf(page.getByRole(role, { name, exact: true }));
+  }
+  if (question.multiple) {
+    await pressKeyOf(page.getByRole("button", { name: "Submit" }));
+  }
+  return question;
+}
+
+/** Moves the focus on. In Safari, Tab goes only to text fields, and ⌥Tab goes everywhere. */
+export async function pressTab(page: Page) {
+  await page.keyboard.press(isSafari(page) ? "Alt+Tab" : "Tab");
 }
 
 /** None of these covers a part of another. */
