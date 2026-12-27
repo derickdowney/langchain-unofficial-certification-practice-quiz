@@ -43,7 +43,7 @@
   padding: 1.5rem;
 
   /* Smaller on a phone, also on its side, so that all of it fits in the window. */
-  font-size: clamp(1.0625rem, 4.5vmin, 1.25rem);
+  font-size: clamp(1rem, 4.5vmin, 1.25rem);
   color: var(--ink);
   background: var(--paper);
   border: 0.5rem solid var(--notice);
@@ -58,6 +58,10 @@
   font-size: 1.25em;
   line-height: 1.25;
   text-wrap: balance;
+}
+
+.disclaimer-dialog a {
+  color: inherit;
 }
 
 .disclaimer-dialog button {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useLayoutEffect } from "react";
+import { type MouseEvent, useLayoutEffect, useSyncExternalStore } from "react";
 import {
   createBrowserRouter,
   Outlet,
@@ -17,24 +17,35 @@ const router = createBrowserRouter([{ element: <Pages />, children: routes }]);
 
 export function App() {
   useShortcuts();
+  const location = useSyncExternalStore(
+    router.subscribe,
+    () => router.state.location,
+  );
   return (
     <QueryClientProvider client={queryClient}>
-      {/* The banner and the footer are outside the router, whose error pages replace everything
+      {/* The disclaimer and the footer are outside the router, whose error pages replace everything
           inside it. */}
-      <Disclaimer />
+      <Disclaimer location={location} openPage={openPage} />
       <RouterProvider router={router} />
-      <SiteFooter onOpen={openPage} />
+      <SiteFooter openPage={openPage} />
     </QueryClientProvider>
   );
 }
 
 /**
- * For a link outside the router. If its page is open already, the click adds no step to the browser's
- * history, as with any link.
+ * For a click on a link outside the router, where there is no <Link>. The browser itself would load the
+ * whole site again, which takes seconds when the server has been idle.
  */
-function openPage(path: string) {
-  const replace = path === router.state.location.pathname;
-  void router.navigate(path, { replace });
+function openPage(event: MouseEvent<HTMLAnchorElement>) {
+  const { metaKey, ctrlKey, shiftKey, altKey } = event;
+  if (metaKey || ctrlKey || shiftKey || altKey) {
+    return; // The browser opens a new tab or window, as with any link.
+  }
+  event.preventDefault();
+  const { pathname } = event.currentTarget;
+  // If the page is open already, the click adds no step to the browser's history, as with any link.
+  const replace = pathname === router.state.location.pathname;
+  void router.navigate(pathname, { replace });
 }
 
 /**

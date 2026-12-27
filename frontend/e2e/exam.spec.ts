@@ -41,7 +41,9 @@ test("a visitor takes an exam of every topic, sees the score of each, and finds 
     await expect(choices.getByText("Your answer", { exact: true })).toHaveCount(
       question.pick.length,
     );
-    await expect(page.getByText(/correct|explanation|learn/i)).toHaveCount(0);
+    await expect(
+      page.getByRole("main").getByText(/correct|explanation|learn/i),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: /^(Next|See)/ }).click();
   }
   expect(asked.size).toBe(QUESTIONS.length);

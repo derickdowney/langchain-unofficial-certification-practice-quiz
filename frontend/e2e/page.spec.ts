@@ -75,3 +75,37 @@ test("the footer leads to the page about the site, and the Back button to the qu
   await expect(await newTab).toHaveURL(/\/about$/);
   await expect(heading).toBeVisible();
 });
+
+test("the disclaimer covers the start page until it's accepted, but never the page about the site", async ({
+  page,
+}) => {
+  const dialog = page.getByRole("dialog");
+  const link = dialog.getByRole("link", { name: "Learn more" });
+  const heading = page.getByRole("heading", { name: "About this site" });
+  await page.goto("/");
+  await link.click();
+  await expect(heading).toBeFocused();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(heading).toBeFocused();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(heading).toBeFocused();
+  await expect(dialog).toBeHidden();
+  await page.goForward();
+  await expect(dialog).toBeVisible();
+
+  // A new tab leaves the dialog where it is.
+  const newTab = page.context().waitForEvent("page");
+  await link.click({ modifiers: ["ControlOrMeta"] });
+  await expect(await newTab).toHaveURL(/\/about$/);
+  await expect(dialog).toBeVisible();
+
+  await acceptDisclaimer(page);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("10 questions");
+  await expect(dialog).toBeHidden();
+});

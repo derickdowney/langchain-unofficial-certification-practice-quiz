@@ -18,7 +18,8 @@ The texts were longer until December 2026, and filled most of a phone's first sc
 Keep all of them in one place in the frontend, so that every page shows the same words.
 
 ## Where it appears
-- **On landing:** a dialog covers the page the first time someone visits in a browser, whichever page they land on. It shows the site's name and the full form, and the visitor must choose "I understand" to go on. The browser remembers that, so the dialog doesn't come back on every visit. It fits in a phone's window without scrolling.
+- **On the start page:** a dialog covers it until the visitor chooses "I understand". Nothing else counts, not even the link in the dialog, and every quiz starts on this page. The dialog shows the site's name and the full form. The browser remembers the choice, so the dialog doesn't come back on every visit. It fits in a phone's window without scrolling.
+- **No other page has that dialog by itself.** Its link, "Learn more", leads to the About page, for who makes the site and why. Back on the start page, the dialog is there again.
 - **On every page:** a banner at the top shows the short form, with a "Details" link that opens the full form again. It can't be dismissed, and it takes one line on a phone.
 - **The browser tab's title and the main heading** are the site's name.
 - **The About page** starts with it, in the owner's own words (`AboutPage.tsx`).

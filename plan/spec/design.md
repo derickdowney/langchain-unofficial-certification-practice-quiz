@@ -42,7 +42,7 @@ What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) look
 
 ## The footer
 A thin line at the bottom of every page, or of the window if the page is short. It holds what is about the site itself: links to the About page, to the site's code on GitHub and to LangChain Academy, and the theme button.
-- **"About" leads to a very short page:** what the site is and why it exists, in the owner's own words, with a picture that they chose. It's behind a link so that the start page stays minimal.
+- **"About" leads to a very short page:** what the site is and why it exists, in the owner's own words, with a picture that they chose. It's behind a link so that the start page stays minimal. The disclaimer leads there too.
 - "LangChain Academy" is in words. The site never uses LangChain's logo (see [disclaimer.md](disclaimer.md)).
 - The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation. "About" opens in the same tab, and the browser's Back button leads to the same question again.
 

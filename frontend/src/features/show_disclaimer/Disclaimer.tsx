@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { type MouseEventHandler, useEffect, useRef } from "react";
 import { DISCLAIMER, SHORT_DISCLAIMER, SITE_NAME } from "@/shared/disclaimer";
 
 const STORAGE_KEY = "disclaimer-accepted";
 
 // localStorage throws in some browsers when storage is blocked. The dialog then
-// shows on every visit, and the site still works.
+// shows after every reload, and the site still works.
 function wasAccepted(): boolean {
   try {
     return localStorage.getItem(STORAGE_KEY) !== null;
@@ -21,27 +21,40 @@ function saveAccepted(): void {
   }
 }
 
-/** The banner on every page, and the dialog that covers the page on a first visit. */
-export function Disclaimer() {
+interface DisclaimerProps {
+  /** The page that is open. Each navigation brings a new object. */
+  location: { pathname: string };
+  /** For a click on a link to a page of this site. */
+  openPage: MouseEventHandler<HTMLAnchorElement>;
+}
+
+/** The banner on every page, and the dialog that covers the start page until the visitor accepts it. */
+export function Disclaimer({ location, openPage }: DisclaimerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const acceptButton = useRef<HTMLButtonElement>(null);
+  const accepted = useRef(false); // For when storage is blocked.
 
   function open() {
-    // StrictMode runs effects twice, and showModal throws if the dialog is already open.
-    if (!dialog.current?.open) {
-      dialog.current?.showModal();
-    }
+    dialog.current?.showModal();
+    acceptButton.current?.focus(); // The browser takes the first control, which is the link.
   }
 
   function accept() {
+    accepted.current = true;
     saveAccepted();
     dialog.current?.close();
+    // Otherwise it keeps the focus for some milliseconds, and a quick second Enter gets lost.
+    acceptButton.current?.blur();
   }
 
+  // Only the start page needs it, because every quiz starts there. A dialog that is still open belongs to the
+  // page before.
   useEffect(() => {
-    if (!wasAccepted()) {
+    dialog.current?.close();
+    if (location.pathname === "/" && !accepted.current && !wasAccepted()) {
       open();
     }
-  }, []);
+  }, [location]);
 
   return (
     <>
@@ -62,7 +75,12 @@ export function Disclaimer() {
       >
         <h2 id="disclaimer-title">{SITE_NAME}</h2>
         <p>{DISCLAIMER}</p>
-        <button type="button" onClick={accept}>
+        <p>
+          <a href="/about" onClick={openPage}>
+            Learn more
+          </a>
+        </p>
+        <button ref={acceptButton} type="button" onClick={accept}>
           I understand
         </button>
       </dialog>

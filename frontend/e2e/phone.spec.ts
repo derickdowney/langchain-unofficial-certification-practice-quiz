@@ -129,6 +129,7 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   for (const part of [
     dialog.getByRole("heading"),
     dialog.getByRole("button", { name: "I understand" }),
+    dialog.getByRole("link"),
   ]) {
     await expect(part).toBeInViewport({ ratio: 1 }); // So the dialog doesn't have to scroll.
   }
