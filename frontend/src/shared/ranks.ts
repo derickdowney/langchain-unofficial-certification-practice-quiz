@@ -1,7 +1,7 @@
 import type { Attempt } from "@/shared/attempts/attempt";
 import { percent } from "@/shared/grading";
 import type { QuestionBank } from "@/shared/question_bank/bank";
-import { samePath } from "@/shared/question_bank/topics";
+import { isWithin, samePath } from "@/shared/question_bank/topics";
 
 /** What an exam wins in a topic: a gold star, a green or a yellow pass, or none of them. */
 export type Rank = "gold" | "green" | "yellow" | "red";
@@ -13,14 +13,19 @@ export function rankOf(percentage: number): Rank {
   return percentage >= 80 ? "yellow" : "red";
 }
 
-/** The visitor's best exams, as percentages. Each is `null` as long as there is none. */
+/** What the visitor's exams have won so far. */
 export interface BestExams {
-  /** Every topic that has questions, in course order. */
-  topics: { path: string[]; best: number | null }[];
+  /** Every topic with questions in it or below it, in course order. */
+  topics: {
+    path: string[];
+    /**
+     * Its best exam, as a percentage, or `null` as long as there is none. A topic with subtopics has 100 once
+     * each of them has, no matter in how many exams, and `null` until then.
+     */
+    best: number | null;
+  }[];
   /** How many of those topics have a gold star. */
   stars: number;
-  /** Nightmare Mode, which asks about every topic. */
-  nightmare: number | null;
 }
 
 /** Whether every topic has a gold star, which wins the minigame. */
@@ -38,21 +43,28 @@ export function bestExams(
 ): BestExams {
   // Practice quizzes don't count: they show right and wrong as they go.
   const exams = attempts.filter(({ mode }) => mode === "exam");
-  const topics = bank.topics
+  const withQuestions = bank.topics
     .map((path) => ({
       path,
       questions: bank.questions.filter(({ topic }) => samePath(topic, path)),
     }))
     .filter(({ questions }) => questions.length > 0)
     .map(({ path, questions }) => ({ path, best: bestIn(questions, exams) }));
-  return {
-    topics,
-    stars: topics.filter(({ best }) => best === 100).length,
-    nightmare: bestIn(
-      bank.questions,
-      exams.filter(({ settings }) => !settings || settings.topics.length === 0),
-    ),
-  };
+  const topics = bank.topics.flatMap((path) => {
+    const inside = withQuestions.filter((topic) => isWithin(topic.path, path));
+    if (inside.length === 0) {
+      return [];
+    }
+    // Questions sit only in topics without subtopics (content/README.md), so above them, those decide.
+    const hasAll = inside.every(({ best }) => best === 100);
+    return (
+      inside.find((topic) => samePath(topic.path, path)) ?? {
+        path,
+        best: hasAll ? 100 : null,
+      }
+    );
+  });
+  return { topics, stars: topics.filter(({ best }) => best === 100).length };
 }
 
 /** The best score in these questions alone. */

@@ -5,8 +5,8 @@ import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import { bestExams, hasEveryStar } from "@/shared/ranks";
 
 /**
- * Says where the minigame is, below the scores of the exam that won the last gold star. On a phone, its row on
- * the start page is out of sight, so nobody would find it otherwise.
+ * Says where the minigame is, below the scores of the exam that won the last gold star. Its row on the start
+ * page is out of sight until the visitor opens the topics, so nobody would find it otherwise.
  */
 export function MinigameNews({ quiz }: { quiz: Quiz }) {
   const attempts = useAttempts();
@@ -24,8 +24,8 @@ export function MinigameNews({ quiz }: { quiz: Quiz }) {
   }
   return (
     <p className="minigame-news">
-      <strong>Every topic has a gold star.</strong> There's now a minigame at
-      the bottom of Exam Mode.
+      <strong>Every topic has a gold star.</strong> There's now a minigame in
+      Exam Mode, below the topics.
     </p>
   );
 }

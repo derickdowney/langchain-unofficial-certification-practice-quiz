@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
@@ -6,14 +6,15 @@ import {
   ONE,
   OPTIONS_LINE,
   attemptMissing,
+  examLine,
+  examMissing,
   group,
   ids,
   minigame,
   mode,
   most,
-  nightmare,
-  nightmareMissing,
   openEverything,
+  openExamTopics,
   renderPage,
   settings,
   start,
@@ -38,23 +39,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("when nothing has the focus, Tab goes to the first topic of the exam", async () => {
+test("while the topics are closed, their line says what is chosen", async () => {
   const user = userEvent.setup();
   stubBank();
   renderPage();
   await settings();
-  const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  fireEvent.click(mode("Exam Mode")); // Without the focus, as in Safari.
-  expect(group("Exam topics")).toHaveFocus();
-  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
-  await user.tab();
-  expect(topic(/^Course A/)).toHaveFocus();
-
-  // With an arrow key, the visitor is still on the modes, and Tab goes there anyway.
-  await user.click(mode("Practice Mode"));
-  await user.keyboard("{ArrowUp}");
-  expect(mode("Exam Mode")).toBeChecked();
-  expect(mode("Exam Mode")).toHaveFocus();
+  await openExamTopics(user);
+  for (const [name, line] of [
+    [/^Topic One/, "Exam topics: Topic One"],
+    [/^Course B/, "Exam topics: 2 chosen"],
+  ] as const) {
+    await user.click(topic(name));
+    expect(examLine().textContent).toBe("Exam topics"); // It's there to see.
+    await user.click(examLine());
+    expect(examLine().textContent).toBe(line);
+    await user.click(examLine());
+  }
 });
 
 test("an exam asks about topics of its own, and has no other options", async () => {
@@ -75,9 +75,8 @@ test("an exam asks about topics of its own, and has no other options", async () 
   expect(status()).toHaveTextContent(/^1 question$/);
   await user.click(screen.getAllByLabelText("Module 1")[1]);
 
-  await user.click(mode("Exam Mode"));
+  await openExamTopics(user);
   expect(screen.queryByText(OPTIONS_LINE)).toBeNull();
-  expect(group("Exam topics")).toBeVisible();
   for (const name of ["Practice options", "Limit", "Order", "Tags", "Topics"]) {
     expect(screen.queryByRole("group", { name })).toBeNull();
   }
@@ -114,7 +113,7 @@ test("an exam starts only once a topic is ticked", async () => {
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(mode("Exam Mode"));
+  await openExamTopics(user);
 
   expect(status()).toHaveTextContent(/^Choose a topic$/);
   expect(start()).toBeDisabled();
@@ -134,102 +133,101 @@ test("an exam starts only once a topic is ticked", async () => {
   expect(onStart).toHaveBeenCalledOnce();
 });
 
-test("Nightmare Mode is ticked whenever every topic is, and asks every question", async () => {
+test("an exam of every topic asks every question, and is saved without a topic", async () => {
   const user = userEvent.setup();
   stubBank();
   const onStart = renderPage();
   await settings();
-  await user.click(mode("Exam Mode"));
+  await openExamTopics(user);
 
-  // It ticks the topics that aren't yet, and one topic less unticks it.
   await user.click(topic(/^Topic One/));
-  await user.click(nightmare());
+  await user.click(topic(/^Course A/)); // Half ticked, so this ticks the rest of it.
+  await user.click(topic(/^Course B/));
   expect(ticked()).toEqual(screen.getAllByRole("checkbox"));
   expect(status()).toHaveTextContent(/^4 questions$/);
-  await user.click(topic(/^Topic Two/));
-  expect(nightmare()).not.toBeChecked();
-  expect(status()).toHaveTextContent(/^3 questions$/);
 
-  // It also unticks all of them.
-  await user.click(topic(/^Topic Two/));
-  expect(nightmare()).toBeChecked();
-  await user.click(nightmare());
-  expect(ticked()).toEqual([]);
-  expect(status()).toHaveTextContent(/^Choose a topic$/);
-
-  for (const name of [/^Topic Four/, /^Topic One/, /^Topic Two/]) {
-    expect(nightmare()).not.toBeChecked();
-    await user.click(topic(name));
-  }
-  expect(nightmare()).toBeChecked();
   await user.click(start());
   const [request] = onStart.mock.lastCall ?? [];
   expect(request?.mode).toBe("exam");
-  expect(request?.settings).toEqual(DEFAULT_SETTINGS); // No topic: every one, even those that come later.
+  expect(request?.settings).toEqual(DEFAULT_SETTINGS);
   expect(ids(request)).toEqual(["q1", "q2", "q3", "q4"]);
 });
 
 test.each([
   {
     name: "without an exam, no topic has a mark",
-    attempts: [{ ...nightmareMissing(), mode: "practice" as const }],
-    stars: "0 of 3",
-    lines: {
-      "Topic One (2)": [],
-      "Topic Two (1)": [],
-      "Topic Four (1)": [],
-      "Nightmare Mode: every question (4)": [],
-    },
+    attempts: [{ ...examMissing(), mode: "practice" as const }],
+    stars: "0 of 7",
+    topics: [
+      "Course A (3)",
+      "Module 1 (3)",
+      "Topic One (2)",
+      "Topic Two (1)",
+      "Course B (1)",
+      "Module 1 (1)",
+      "Topic Four (1)",
+    ],
   },
   {
     name: "after an exam, each topic shows what it has won there",
-    attempts: [nightmareMissing("q1", "q4")],
-    stars: "1 of 3",
-    lines: {
-      "Topic One (2) not passed, 50%": ["✗ 50%"],
-      "Topic Two (1) gold star": [""],
-      "Topic Four (1) not passed, 0%": ["✗ 0%"],
-      "Nightmare Mode: every question (4) not passed, 50%": ["✗ 50%"],
-    },
+    attempts: [examMissing("q1", "q4")],
+    stars: "1 of 7",
+    topics: [
+      "Course A (3)",
+      "Module 1 (3)",
+      "Topic One (2) not passed, 50%",
+      "Topic Two (1) gold star",
+      "Course B (1)",
+      "Module 1 (1)",
+      "Topic Four (1) not passed, 0%",
+    ],
   },
   {
-    name: "in the end, every topic has a star, and so has Nightmare Mode",
-    attempts: [nightmareMissing(), nightmareMissing("q1")],
-    stars: "3 of 3",
-    lines: {
-      "Topic One (2) gold star": [""],
-      "Topic Two (1) gold star": [""],
-      "Topic Four (1) gold star": [""],
-      "Nightmare Mode: every question (4) gold star": [""],
-    },
+    name: "a topic with subtopics has a star once each of them has one",
+    attempts: [examMissing("q1")],
+    stars: "4 of 7",
+    topics: [
+      "Course A (3)",
+      "Module 1 (3)",
+      "Topic One (2) not passed, 50%",
+      "Topic Two (1) gold star",
+      "Course B (1) gold star",
+      "Module 1 (1) gold star",
+      "Topic Four (1) gold star",
+    ],
   },
-])("$name", async ({ attempts, stars, lines }) => {
+  {
+    name: "in the end, every topic has a star, and then there is a minigame",
+    attempts: [examMissing("q3"), examMissing("q1")],
+    stars: "7 of 7",
+    topics: [
+      "Course A (3) gold star",
+      "Module 1 (3) gold star",
+      "Topic One (2) gold star",
+      "Topic Two (1) gold star",
+      "Course B (1) gold star",
+      "Module 1 (1) gold star",
+      "Topic Four (1) gold star",
+      "Minigame",
+    ],
+  },
+])("$name", async ({ attempts, stars, topics }) => {
   const user = userEvent.setup();
   stubBank();
   vi.mocked(readAttempts).mockResolvedValue(attempts);
   renderPage();
   await settings();
   await screen.findByRole("link", { name: "Your history" }); // So the quizzes are read, too.
-  await user.click(mode("Exam Mode"));
+  await openExamTopics(user);
 
   const count = screen.getByRole("img", { name: "Gold stars:" }).parentElement!;
+  expect(count).toBeVisible();
   expect(count.textContent.trim()).toBe(stars);
-  const marksIn = (element: HTMLElement) =>
-    within(element)
-      .queryAllByRole("img")
-      .map((mark) => mark.textContent);
-  for (const [name, marks] of Object.entries(lines)) {
-    const line = screen.getByRole("checkbox", { name }).closest("label")!;
-    expect(marksIn(line)).toEqual(marks);
+  const boxes = within(group("Exam topics")).getAllByRole("checkbox");
+  expect(boxes).toHaveLength(topics.length);
+  for (const [i, box] of boxes.entries()) {
+    expect(box).toHaveAccessibleName(topics[i]);
   }
-  // The minigame is only for those who have them all.
-  expect(screen.queryAllByRole("checkbox", { name: "Minigame" })).toHaveLength(
-    stars === "3 of 3" ? 1 : 0,
-  );
-  // None for a course or a module.
-  expect(marksIn(group("Exam topics"))).toHaveLength(
-    1 + Object.values(lines).flat().length,
-  );
 
   await user.click(mode("Practice Mode"));
   await openEverything(user);
@@ -237,15 +235,15 @@ test.each([
   expect(screen.queryByRole("img")).toBeNull();
 });
 
-/** The start page in Exam Mode, of someone who has every star. */
+/** The start page with the exam topics open, of someone who has every star. */
 async function renderWithEveryStar(game = minigame) {
   const user = userEvent.setup();
   stubBank();
-  vi.mocked(readAttempts).mockResolvedValue([nightmareMissing()]);
+  vi.mocked(readAttempts).mockResolvedValue([examMissing()]);
   const onStart = renderPage(undefined, game);
   await settings();
   await screen.findByRole("link", { name: "Your history" });
-  await user.click(mode("Exam Mode"));
+  await openExamTopics(user);
   return { user, onStart, game: () => topic(/^Minigame$/) };
 }
 
@@ -258,7 +256,7 @@ test("the minigame is a choice instead of the topics, and Start quiz plays it", 
   expect(ticked()).toEqual([game()]);
   expect(status()).toHaveTextContent(/^Best score: 14$/);
 
-  for (const other of [/^Topic One/, /^Nightmare Mode/]) {
+  for (const other of [/^Topic One/, /^Course A/]) {
     await user.click(topic(other));
     expect(game()).not.toBeChecked();
     expect(status()).toHaveTextContent(/questions$/);
@@ -272,6 +270,8 @@ test("the minigame is a choice instead of the topics, and Start quiz plays it", 
   expect(start()).toBeDisabled();
 
   await user.click(game());
+  await user.click(examLine());
+  expect(examLine().textContent).toBe("Exam topics: Minigame");
   await user.keyboard("{Enter}");
   expect(minigame.onStart).toHaveBeenCalledOnce();
   expect(onStart).not.toHaveBeenCalled();

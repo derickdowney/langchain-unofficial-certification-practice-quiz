@@ -6,7 +6,7 @@ import {
   type QuestionBank,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
-import { bestExams, rankOf } from "@/shared/ranks";
+import { bestExams, hasEveryStar, rankOf } from "@/shared/ranks";
 
 test.each([
   [0, "red"],
@@ -57,6 +57,9 @@ const bank = bankWith(
   [SKILLS, ids("skills", 6)],
 );
 
+/** The ID of every question in there. */
+const everything = bank.questions.map(({ id }) => id);
+
 /** An exam of some topics, with these answers. */
 function exam(
   right: readonly string[],
@@ -83,23 +86,26 @@ function exam(
   };
 }
 
-/** The best exam of each topic by its name, in the order given. */
+/** The best exam of each topic, by its name. */
 const bestOf = (attempts: Attempt[], questions = bank) =>
-  bestExams(questions, attempts).topics.map(({ path, best }) => [
-    path.at(-1),
-    best,
-  ]);
+  Object.fromEntries(
+    bestExams(questions, attempts).topics.map(({ path, best }) => [
+      path.at(-1),
+      best,
+    ]),
+  );
 
 describe("bestExams", () => {
-  test("has the topics with questions, in course order, and none for them at first", () => {
+  test("has the topics with questions in them or below them, in course order, and no exam at first", () => {
     expect(bestExams(bank, [])).toEqual({
       topics: [
+        { path: ["Course"], best: null },
+        { path: ["Course", "Tools"], best: null },
         { path: MCP, best: null },
         { path: SKILLS, best: null },
         { path: SERVER, best: null },
       ],
       stars: 0,
-      nightmare: null,
     });
   });
 
@@ -108,11 +114,11 @@ describe("bestExams", () => {
       [...ids("mcp", 3), ...ids("skills", 6)],
       ["mcp4", "server1", "server2"],
     );
-    expect(bestOf([attempt])).toEqual([
-      ["MCP", 75],
-      ["Skills", 100],
-      ["Server", 0],
-    ]);
+    expect(bestOf([attempt])).toMatchObject({
+      MCP: 75,
+      Skills: 100,
+      Server: 0,
+    });
     expect(bestExams(bank, [attempt]).stars).toBe(1);
   });
 
@@ -124,7 +130,7 @@ describe("bestExams", () => {
       [worse, best],
       [worse, best, worse],
     ]) {
-      expect(bestOf(attempts)[0]).toEqual(["MCP", 75]);
+      expect(bestOf(attempts).MCP).toBe(75);
     }
   });
 
@@ -133,39 +139,40 @@ describe("bestExams", () => {
       exam(["mcp1", "mcp2"], ["mcp3", "mcp4"]),
       exam(["mcp3", "mcp4"], ["mcp1", "mcp2"]),
     ];
-    expect(bestOf(attempts)[0]).toEqual(["MCP", 50]);
+    expect(bestOf(attempts).MCP).toBe(50);
     expect(bestExams(bank, attempts).stars).toBe(0);
 
     const large = bankWith([MCP, ids("mcp", 200)]);
     const almost = exam(ids("mcp", 199), ["mcp200"]);
-    expect(bestExams(large, [almost])).toEqual({
-      topics: [{ path: MCP, best: 99 }],
-      stars: 0,
-      nightmare: null,
-    });
+    expect(bestOf([almost], large).MCP).toBe(99);
+    expect(bestExams(large, [almost]).stars).toBe(0);
   });
 
   test("the score is rounded down", () => {
     const attempt = exam(ids("skills", 5), ["skills6"]); // 83.3%
-    expect(bestOf([attempt])[1]).toEqual(["Skills", 83]);
+    expect(bestOf([attempt]).Skills).toBe(83);
   });
 
   test("a practice quiz doesn't count", () => {
-    const right = [...ids("mcp", 4), ...ids("skills", 6), ...ids("server", 2)];
-    const attempt = exam(right, [], {
+    const attempt = exam(everything, [], {
       mode: "practice",
       settings: DEFAULT_SETTINGS,
     });
     expect(bestExams(bank, [attempt])).toEqual(bestExams(bank, []));
   });
 
+  test("an exam from before there were exam topics counts", () => {
+    const attempt = exam(everything, [], { settings: null });
+    expect(bestExams(bank, [attempt]).stars).toBe(5);
+  });
+
   test("an exam counts from half of the topic's questions on", () => {
-    expect(bestOf([exam(["mcp1"])])[0]).toEqual(["MCP", null]);
-    expect(bestOf([exam(["mcp1", "mcp2"])])[0]).toEqual(["MCP", 100]);
+    expect(bestOf([exam(["mcp1"])]).MCP).toBeNull();
+    expect(bestOf([exam(["mcp1", "mcp2"])]).MCP).toBe(100);
     // Of 5, 2 are too few.
     const five = bankWith([MCP, ids("mcp", 5)]);
-    expect(bestOf([exam(ids("mcp", 2))], five)).toEqual([["MCP", null]]);
-    expect(bestOf([exam(ids("mcp", 3))], five)).toEqual([["MCP", 100]]);
+    expect(bestOf([exam(ids("mcp", 2))], five).MCP).toBeNull();
+    expect(bestOf([exam(ids("mcp", 3))], five).MCP).toBe(100);
   });
 
   test("the questions count where they are now", () => {
@@ -175,52 +182,69 @@ describe("bestExams", () => {
       [MCP, ["mcp1", "mcp2", "new1", "new2"]],
       [SKILLS, ["mcp3", ...ids("skills", 6)]],
     );
-    expect(bestOf([attempt], now)).toEqual([
-      ["MCP", 100],
-      ["Skills", null], // Not a star for a single answer.
-    ]);
+    expect(bestOf([attempt], now)).toMatchObject({
+      MCP: 100,
+      Skills: null, // Not a star for a single answer.
+    });
+  });
+});
+
+describe("a topic with subtopics", () => {
+  const [mcp, skills, server] = [
+    exam(ids("mcp", 4)),
+    exam(ids("skills", 6)),
+    exam(ids("server", 2)),
+  ];
+
+  test("has a gold star once each of them has one, no matter in how many exams", () => {
+    expect(bestOf([mcp])).toEqual({
+      Course: null,
+      Tools: null,
+      MCP: 100,
+      Skills: null,
+      Server: null,
+    });
+    expect(bestOf([mcp, skills])).toMatchObject({ Course: null, Tools: 100 });
+    expect(bestOf([mcp, skills, server])).toMatchObject({
+      Course: 100,
+      Tools: 100,
+    });
+    expect(bestOf([exam(everything)])).toEqual(
+      bestOf([mcp, skills, server]), // All of them at once.
+    );
   });
 
-  describe("Nightmare Mode", () => {
-    const everything = { settings: DEFAULT_SETTINGS };
-    const [right, wrong] = [
-      [...ids("mcp", 4), ...ids("skills", 6), "server1"],
-      ["server2"],
-    ];
-
-    test("has the best score of an exam of every topic, also one from before there were exam topics", () => {
-      const nightmare = exam(right, wrong, everything); // 91.7%
-      const before = exam(right.slice(0, 6), right.slice(6).concat(wrong), {
-        settings: null,
-      });
-      expect(bestExams(bank, [before]).nightmare).toBe(50);
-      expect(bestExams(bank, [before, nightmare]).nightmare).toBe(91);
-      // It counts for each topic as well.
-      expect(bestOf([nightmare])).toEqual([
-        ["MCP", 100],
-        ["Skills", 100],
-        ["Server", 50],
-      ]);
-      expect(bestExams(bank, [nightmare]).stars).toBe(2);
+  test("shows nothing before that, however good the exams were", () => {
+    // It asked every question, and a single answer was wrong.
+    const almost = exam(
+      everything.filter((id) => id !== "mcp1"),
+      ["mcp1"],
+    );
+    expect(bestOf([almost, skills, server])).toMatchObject({
+      Course: null,
+      Tools: null,
+      MCP: 75,
     });
+  });
 
-    test("an exam of chosen topics doesn't count, however many there are", () => {
-      const chosen = { ...DEFAULT_SETTINGS, topics: [MCP, SKILLS] };
-      const attempt = exam([...right, ...wrong], [], { settings: chosen });
-      expect(bestExams(bank, [attempt]).nightmare).toBeNull();
+  test("doesn't wait for a subtopic without questions", () => {
+    const onlyMcp = bankWith([MCP, ids("mcp", 4)]);
+    expect(bestExams(onlyMcp, [mcp])).toEqual({
+      topics: [
+        { path: ["Course"], best: 100 },
+        { path: ["Course", "Tools"], best: 100 },
+        { path: MCP, best: 100 },
+      ],
+      stars: 3,
     });
+  });
 
-    test("an exam no longer counts once the bank has more than twice its questions", () => {
-      const attempt = exam([...right, ...wrong], [], everything);
-      const grown = (count: number) => ({
-        ...bank,
-        questions: [
-          ...bank.questions,
-          ...bankWith([MCP, ids("new", count)]).questions,
-        ],
-      });
-      expect(bestExams(grown(12), [attempt]).nightmare).toBe(100);
-      expect(bestExams(grown(13), [attempt]).nightmare).toBeNull();
-    });
+  test("counts as one of the stars, and all of them win the minigame", () => {
+    const of = (...attempts: Attempt[]) => bestExams(bank, attempts);
+    expect(of(mcp).stars).toBe(1);
+    expect(of(mcp, skills).stars).toBe(3);
+    expect(hasEveryStar(of(mcp, skills))).toBe(false);
+    expect(of(mcp, skills, server).stars).toBe(5);
+    expect(hasEveryStar(of(mcp, skills, server))).toBe(true);
   });
 });

@@ -121,7 +121,7 @@ export const attemptMissing = (...missed: string[]) =>
   }) as Attempt;
 
 /** A finished exam of every topic, in which these questions were wrong. */
-export const nightmareMissing = (...missed: string[]): Attempt => ({
+export const examMissing = (...missed: string[]): Attempt => ({
   ...attemptMissing(...missed),
   mode: "exam",
   settings: DEFAULT_SETTINGS,
@@ -137,10 +137,11 @@ export const most = () =>
   screen.getByRole("spinbutton", { name: "How many questions at most?" });
 export const mode = (name: "Exam Mode" | "Practice Mode") =>
   screen.getByRole("radio", { name: new RegExp(`^${name}:`) });
-export const nightmare = () => topic(/^Nightmare Mode: every question \(4\)$/);
 export const ticked = () =>
   screen.queryAllByRole("checkbox", { checked: true });
-/** The line that opens and closes the practice options. It can go on after its name. */
+/** The line that opens and closes the exam topics. It can go on after its name. */
+export const examLine = () => screen.getByText(/^Exam topics/);
+/** The same for the practice options. */
 export const OPTIONS_LINE = /^Practice options/;
 export const optionsLine = () => screen.getByText(OPTIONS_LINE);
 /** The line of a section in there, such as "Tags". */
@@ -148,6 +149,11 @@ export const sectionLine = (name: string) =>
   screen.getByText(new RegExp(`^${name}(:|$)`), { selector: "summary" });
 export const group = (name: string) => screen.getByRole("group", { name });
 export const button = (name: string) => screen.getByRole("button", { name });
+/** Chooses Exam Mode and opens its topics, which are closed at first. */
+export async function openExamTopics(user: UserEvent) {
+  await user.click(mode("Exam Mode"));
+  await user.click(examLine());
+}
 /** Opens the practice options and everything in them: at first, their sections are closed. */
 export async function openEverything(user: UserEvent) {
   await user.click(optionsLine());

@@ -58,6 +58,20 @@ export async function acceptDisclaimer(page: Page) {
   await expect(page.getByRole("dialog")).toBeHidden();
 }
 
+/** On the start page, chooses Exam Mode and opens its topics, which are closed at first. */
+export async function openExamTopics(page: Page) {
+  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await page.getByText("Exam topics").click();
+}
+
+/** On the start page, chooses an exam of every topic. */
+export async function chooseWholeExam(page: Page) {
+  await openExamTopics(page);
+  for (const course of [/^Placeholder Course A/, /^Placeholder Course B/]) {
+    await page.getByRole("checkbox", { name: course }).check();
+  }
+}
+
 /** It doesn't wait: first make sure that the question is there, by its heading. */
 export async function questionOnScreen(page: Page): Promise<Question> {
   for (const question of QUESTIONS) {

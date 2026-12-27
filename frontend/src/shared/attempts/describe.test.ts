@@ -71,7 +71,7 @@ test("an exam always says that it was one", () => {
     null, // From before visitors could choose the topics.
   ].map((settings) => describeAttempt(attempt("exam", settings)));
 
-  const names = ["Exam: MCP, Course B", "Nightmare Mode", "Exam"];
+  const names = ["Exam: MCP, Course B", "Exam: all topics", "Exam: all topics"];
   expect(exams.map(({ title }) => title)).toEqual(names);
   expect(exams.map(({ shortTitle }) => shortTitle)).toEqual(names);
 });

@@ -3,18 +3,19 @@ import {
   pressTab,
   acceptDisclaimer,
   answer,
+  chooseWholeExam,
+  openExamTopics,
   pressKeyOf,
   QUESTIONS,
   questionOnScreen,
 } from "./helpers.ts";
 
-test("a visitor takes Nightmare Mode, sees the score of each topic, and finds it in the history", async ({
+test("a visitor takes an exam of every topic, sees the score of each, and finds it in the history", async ({
   page,
 }) => {
   await page.goto("/");
   await acceptDisclaimer(page);
-  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
-  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
+  await chooseWholeExam(page);
   await expect(page.getByRole("status")).toHaveText("10 questions");
   await page.getByRole("button", { name: "Start quiz" }).click();
 
@@ -72,32 +73,34 @@ test("a visitor takes Nightmare Mode, sees the score of each topic, and finds it
   await expect(page.getByText("more than 5,000 °C")).toBeVisible();
 
   await page.getByRole("link", { name: "Back to the start" }).click();
-  await expect(
-    page.getByRole("checkbox", { name: /^Nightmare Mode.* passed with 80%$/ }),
-  ).toBeVisible();
   await page.getByRole("link", { name: "Your history" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page
-    .getByRole("link", { name: /^Nightmare Mode 80% .+ 8 of 10$/ })
+    .getByRole("link", { name: /^Exam: all topics 80% .+ 8 of 10$/ })
     .click();
   expect(await results()).toEqual(before);
 });
 
 // Only a real browser moves the focus on Tab.
-test("an exam of two topics gives each its mark, and Tab leads on to the next one", async ({
+test("an exam of two topics gives each its mark, and Tab leads to the topics", async ({
   page,
 }) => {
   const status = page.getByRole("status");
+  const line = page.getByText("Exam topics");
   const topic = (name: string) =>
     page.getByRole("checkbox", { name: new RegExp(`^${name}`) });
   await page.goto("/");
   await acceptDisclaimer(page);
   await page.getByRole("radio", { name: /^Exam Mode/ }).check();
+  await expect(line).toBeVisible();
+  await expect(topic("Placeholder Course A")).toBeHidden();
   await expect(status).toHaveText("Choose a topic");
   await page.keyboard.press("Enter"); // Not without a topic.
   await expect(status).toBeVisible();
 
-  // Tab begins right there, and stops at the checkbox and the triangle of each topic on the way.
+  // From its line, Tab stops at the checkbox and the triangle of each topic on the way.
+  await line.focus();
+  await page.keyboard.press("Enter");
   for (const [name, stops] of [
     ["Placeholder Course A", 1],
     ["Topic One", 4],
@@ -135,18 +138,23 @@ test("an exam of two topics gives each its mark, and Tab leads on to the next on
 
   await page.getByRole("link", { name: "Back to the start" }).click();
   await expect(status).toHaveText("Choose a topic");
-  await expect(page.getByText("1 of 5")).toBeVisible();
+  await expect(topic("Topic One")).toBeHidden();
+  await line.click();
+  await expect(page.getByText("2 of 11")).toBeVisible();
   await expect(topic("Topic One")).toHaveAccessibleName(
     "Topic One (2) not passed, 50%",
   );
   await expect(topic("Topic Three")).toHaveAccessibleName(
     "Topic Three (2) gold star",
   );
-  await expect(topic("Topic Four")).toHaveAccessibleName("Topic Four (2)");
-  await expect(topic("Nightmare Mode")).toHaveAccessibleName(
-    "Nightmare Mode: every question (10)",
+  await expect(topic("Module 2")).toHaveAccessibleName(
+    "Module 2 (2) gold star", // It has no other topic.
   );
-  await pressTab(page);
+  await expect(topic("Placeholder Course A")).toHaveAccessibleName(
+    "Placeholder Course A (8)",
+  );
+  await expect(topic("Topic Four")).toHaveAccessibleName("Topic Four (2)");
+  await pressTab(page); // Right to the first topic, because nothing had the focus.
   for (const key of ["Space", "Enter"]) await page.keyboard.press(key);
   await expect(
     page.getByRole("heading", { name: "Question 1 of 8" }),
@@ -158,17 +166,15 @@ test("an exam of two topics gives each its mark, and Tab leads on to the next on
   );
 });
 
-test("a perfect Nightmare Mode wins every gold star, and with them the minigame", async ({
+test("a perfect exam of every topic wins every gold star, and with them the minigame", async ({
   page,
 }) => {
   const examMode = page.getByRole("radio", { name: /^Exam Mode/ });
-  const nightmare = page.getByRole("checkbox", { name: /^Nightmare Mode/ });
   const minigame = page.getByRole("checkbox", { name: "Minigame" });
   const back = page.getByRole("link", { name: "Back to the start" });
   await page.goto("/");
   await acceptDisclaimer(page);
-  await examMode.check();
-  await nightmare.check();
+  await chooseWholeExam(page);
   await expect(minigame).toHaveCount(0);
   await page.keyboard.press("Enter");
   for (let number = 1; number <= QUESTIONS.length; number++) {
@@ -183,8 +189,8 @@ test("a perfect Nightmare Mode wins every gold star, and with them the minigame"
   await expect(page.getByText("There's now a minigame")).toBeVisible();
 
   await back.click();
-  await expect(page.getByText("5 of 5")).toBeVisible();
-  await expect(nightmare).toHaveAccessibleName(/ gold star$/);
+  await openExamTopics(page);
+  await expect(page.getByText("11 of 11")).toBeVisible();
   await minigame.check();
   await page.keyboard.press("Enter");
   await expect(
@@ -197,5 +203,6 @@ test("a perfect Nightmare Mode wins every gold star, and with them the minigame"
   await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
   await back.click();
   await expect(examMode).toBeChecked();
+  await openExamTopics(page);
   await expect(minigame).not.toBeChecked();
 });

@@ -112,10 +112,9 @@ function QuizSetup({
   const id = useId();
 
   const exam = mode === "exam";
-  const hasMinigame = exam && hasEveryStar(best);
-  const startsGame = hasMinigame && playing;
-  // An exam has only a choice of topics. All of them are saved as none, so that Nightmare Mode still is
-  // one after the course has grown.
+  const startsGame = exam && playing && hasEveryStar(best);
+  // An exam has only a choice of topics. All of them are saved as none, which is how the history knows an
+  // exam of every topic.
   const quizSettings: QuizSettings = exam
     ? {
         ...DEFAULT_SETTINGS,
@@ -160,30 +159,26 @@ function QuizSetup({
     });
   }
 
+  const modeOption = (value: QuizMode, name: string, description: string) => (
+    <label className="setup-option">
+      <input
+        type="radio"
+        name={`${id}-mode`}
+        checked={mode === value}
+        onChange={() => setMode(value)}
+      />
+      <span>
+        <strong>{name}</strong>: {description}
+      </span>
+    </label>
+  );
+
   return (
     <form className="quiz-setup" onSubmit={submit}>
       <fieldset className="quiz-modes" aria-label="Mode">
-        {(
-          [
-            ["exam", "Exam Mode", "answers at the end"],
-            ["practice", "Practice Mode", "answers as you go"],
-          ] as const
-        ).map(([value, name, description]) => (
-          <label key={value} className="setup-option">
-            <input
-              type="radio"
-              name={`${id}-mode`}
-              checked={mode === value}
-              onChange={() => setMode(value)}
-            />
-            <span>
-              <strong>{name}</strong>: {description}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {exam && (
+        {modeOption("exam", "Exam Mode", "answers at the end")}
         <ExamTopics
+          shown={exam}
           tree={tree}
           chosen={examTopics}
           onChange={(topics) => {
@@ -192,36 +187,28 @@ function QuizSetup({
           }}
           closed={closed}
           onToggle={toggle}
-          questionCount={bank.questions.length}
           best={best}
-        >
-          {hasMinigame && (
-            <label className="setup-option">
-              <input
-                type="checkbox"
-                checked={playing}
-                onChange={() => {
-                  setPlaying(!playing);
-                  setExamTopics([]);
-                }}
-              />
-              <strong>Minigame</strong>
-            </label>
-          )}
-        </ExamTopics>
-      )}
-      <PracticeOptions
-        shown={!exam}
-        settings={settings}
-        onChange={(changes) => setSettings({ ...settings, ...changes })}
-        tree={tree}
-        tags={tags}
-        missedCount={missed.length}
-        closed={closed}
-        onClosedChange={setClosed}
-        onToggle={toggle}
-        lastRow={lastRowRef}
-      />
+          playing={playing}
+          onPlayingChange={(value) => {
+            setPlaying(value);
+            setExamTopics([]);
+          }}
+          lastRow={lastRowRef}
+        />
+        {modeOption("practice", "Practice Mode", "answers as you go")}
+        <PracticeOptions
+          shown={!exam}
+          settings={settings}
+          onChange={(changes) => setSettings({ ...settings, ...changes })}
+          tree={tree}
+          tags={tags}
+          missedCount={missed.length}
+          closed={closed}
+          onClosedChange={setClosed}
+          onToggle={toggle}
+          lastRow={lastRowRef}
+        />
+      </fieldset>
       <div ref={lastRowRef} className="setup-start">
         <p role="status">
           {startsGame

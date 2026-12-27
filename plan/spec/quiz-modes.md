@@ -4,7 +4,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 
 | | Exam Mode | Practice Mode |
 |---|---|---|
-| Questions | Every question of the chosen topics, or of all topics in Nightmare Mode | Only questions that match the chosen topics and tags |
+| Questions | Every question of the chosen topics | Only questions that match the chosen topics and tags |
 | Order | Shuffled | Shuffled, or grouped by topic |
 | Length | All questions of those topics | All matching questions, or a set number |
 | Right/wrong feedback, and why | At the end, in the results | After each answer, and again in the results |
@@ -12,13 +12,13 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 
 ## Exam Mode
 - **It's something to work through, topic by topic.** Nobody has to answer hundreds of questions at once. Each topic is a level to win: see [below](#gold-stars-and-passes).
-- **Pick the topics:** one or more, at any level, as in Practice Mode. They are always in view, because they are what an exam is about. All of their questions are asked, shuffled together.
-- **"Nightmare Mode" ticks every topic:** hundreds of questions, and no word about right or wrong until the end. It's below the topics, always there, and ticked whenever all of them are.
+- **Pick the topics:** one or more, at any level, as in Practice Mode. All of their questions are asked, shuffled together. Ticking the course ticks everything in it. A checkbox of its own for that, "Nightmare Mode", did the same, so the owner removed it.
+- **The topics stay out of the way,** like the options of Practice Mode. They are in one panel, "Exam topics", right below "Exam Mode". It is closed until the visitor opens it. While it's closed, its line also says what is ticked, e.g. "MCP" or "5 chosen".
 - **An exam starts only with a topic.** Until one is ticked, the start page says "Choose a topic", and "Start quiz" can't be pressed.
 - There are no other options, such as a limit or tags: an exam always tests whole topics.
 - There is no way back to earlier questions.
 - Like the real exam, it gives no right/wrong feedback along the way, and no explanations.
-- **At the end, the results show what each topic has won.** "Back to the start" then leads to Exam Mode, where the same marks are next to the topics. Nothing is ticked there, and Tab goes to the first topic. Any other visit starts with Practice Mode.
+- **At the end, the results show what each topic has won.** "Back to the start" then leads to Exam Mode, where the same marks are next to the topics. Nothing is ticked there, and the panel is closed again. Any other visit starts with Practice Mode.
 
 ### Gold stars and passes
 Each topic shows how well its best exam went:
@@ -33,16 +33,16 @@ Each topic shows how well its best exam went:
 
 - **An exam of several topics counts for each of them,** by its score in that topic alone. The score is rounded down, so a gold star always means that every answer was right.
 - **The best exam counts,** so a worse one later takes nothing away. Practice quizzes don't count, because they show right and wrong as they go.
-- **Only topics with questions have a mark,** not the modules and courses above them. At the right of "Exam topics" is how many have a gold star, e.g. "★ 2 of 9".
-- **Nightmare Mode has a mark of its own,** for its score as a whole. Only exams of every topic count for it.
+- **Every topic can win a gold star, also one with subtopics,** such as a module or a course. It has one as soon as each of its subtopics does, no matter in how many exams. Until then it shows nothing, because no single exam decides it.
+- **At the right of "Exam topics" is how many have a gold star,** of everything in the list, e.g. "★ 6 of 13".
 - **An exam counts for a topic only if it asked at least half of the questions that the topic has now.** Questions sometimes move to another topic. Without this rule, one right answer from an older exam could win their new topic a gold star. So a star stays when a topic gets a few more questions, and a new topic starts without one.
 - **Nothing is locked, and nothing is chosen for the user.** They pick any topics, in any order.
 - A mark is about this quiz only. Nothing says what it means for the real exam ([disclaimer.md](disclaimer.md)).
 
 ### The minigame
 A gold star for every topic wins a small game, "Jump over the wrong answers".
-- **"Minigame" is then the last row of Exam Mode,** below "Nightmare Mode". It takes the place of an exam: ticking it unticks the topics, and ticking a topic unticks it. "Start quiz" plays it, and next to that is the best score. A new topic in the course hides the row until it has its star too.
-- **The results say so once,** after the exam that won the last star: "Every topic has a gold star. There's now a minigame at the bottom of Exam Mode."
+- **"Minigame" is then the last row of "Exam topics".** It takes the place of an exam: ticking it unticks the topics, and ticking a topic unticks it. "Start quiz" plays it, and next to that is the best score. A new topic in the course hides the row until it has its star too.
+- **The results say so once,** after the exam that won the last star: "Every topic has a gold star. There's now a minigame in Exam Mode, below the topics."
 - **One press is all it takes:** the site's Enter key runs along a line, and red ✗ come towards it. Enter, Space, a click or a tap makes it jump, and each ✗ behind it is a point. Nothing moves before the first jump. After the end, the next press plays again, but only after a moment, so that a jump that came too late doesn't hide the score.
 - **The whole game slowly speeds up,** the ✗ as well as the jumps and the gaps between the ✗. After half a minute, everything is twice as fast. That goes on until the player misses one, so no game lasts forever.
 - **It isn't a quiz.** It isn't in the history, and an unfinished exam stays as it is. Its page, `/game`, isn't protected: whoever finds it may play.
@@ -75,10 +75,10 @@ A gold star for every topic wins a small game, "Jump over the wrong answers".
 ## Both modes
 - Answer choices are shuffled every time (except true/false), so users can't memorize where the right answer sits.
 - **Answering:** in single choice and true/false questions, picking a choice submits it right away, in both modes. Multiple select has a "Submit" button. An answer can't be changed. On the keyboard, ↑ and ↓ only move between the choices, and Enter or Space picks one.
-- A quiz in progress survives a page refresh or a closed tab. This matters most in Nightmare Mode, with its hundreds of questions.
+- A quiz in progress survives a page refresh or a closed tab. This matters most in an exam of every topic, with its hundreds of questions.
 - Each mode keeps its own unfinished quiz, so a short practice quiz doesn't throw away an exam of hundreds of questions. The start page offers to continue each one, and has an ✕ next to it that deletes it, after asking "Are you sure you want to delete this quiz?". Starting a new quiz replaces only the unfinished quiz of its own mode, and asks first if that one has answers.
 - **The results are short at first:** the overall score and, after an exam, a table "Score per Topic" with the mark that each topic has won, in course order. The rest is in one panel below, "Review Results", closed until the visitor opens it:
-  - *The topics are nested as in the course,* each with its score and its questions, and each opens and closes. At first all of them are open. After an exam, each has its mark here too. After a practice quiz, a topic with a wrong answer has a red score, and one without a green one. A topic with subtopics has the sum of their scores, and neither a mark nor a color. One that holds the whole quiz isn't there if it has subtopics, because its score is the quiz's.
+  - *The topics are nested as in the course,* each with its score and its questions, and each opens and closes. At first all of them are open. After an exam, each has its mark here too. After a practice quiz, a topic with a wrong answer has a red score, and one without a green one. A topic with subtopics has the sum of their scores, and neither a mark nor a color: its gold star can take several exams, so only the start page shows it. One that holds the whole quiz isn't there if it has subtopics, because its score is the quiz's.
   - *"Collapse all" leaves only the topics with their scores.* "Expand all" brings the questions back.
   - *The questions are made to skim.* Each one shows its number, "Correct" or "Incorrect", and its text. It opens by itself, and then shows its choices with the user's answer and the correct one, with the marks described above. Below them is its explanation, again behind a line of its own.
   - *A checkbox leaves only the questions that were wrong,* in their topics. It isn't there if none was, because it would leave nothing to see.

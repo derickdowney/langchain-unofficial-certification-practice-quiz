@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   describeSettings,
+  inShort,
   isEverything,
   matchingQuestions,
   missedQuestions,
@@ -302,6 +303,12 @@ describe("describeSettings", () => {
       "Sub 1, in course order, at most 20 questions",
     );
   });
+});
+
+test("inShort names a single choice, and counts several", () => {
+  expect(inShort([])).toBe("");
+  expect(inShort(["MCP"])).toBe("MCP");
+  expect(inShort(["MCP", "Tools"])).toBe("2 chosen");
 });
 
 describe("topicTree", () => {

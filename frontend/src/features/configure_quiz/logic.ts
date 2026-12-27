@@ -115,6 +115,11 @@ export function describeSettings({
     .join(", ");
 }
 
+/** The name of a single choice, or how many there are, for the line of what is closed. */
+export function inShort(names: readonly string[]): string {
+  return names.length > 1 ? `${names.length} chosen` : (names[0] ?? "");
+}
+
 /** A tag to choose. */
 export interface TagOption {
   tag: string;
@@ -200,7 +205,7 @@ function isChosen(leaf: string[], chosen: readonly string[][]): boolean {
   return chosen.some((topic) => isWithin(leaf, topic));
 }
 
-/** Whether every topic is ticked, however that came about. For an exam, that is "Nightmare Mode". */
+/** Whether every topic is ticked, however that came about. */
 export function isEverything(
   tree: readonly TopicNode[],
   chosen: readonly string[][],

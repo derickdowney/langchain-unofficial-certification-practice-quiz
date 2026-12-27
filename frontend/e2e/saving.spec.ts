@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { acceptDisclaimer, answer, questionOnScreen } from "./helpers.ts";
+import {
+  acceptDisclaimer,
+  answer,
+  chooseWholeExam,
+  questionOnScreen,
+} from "./helpers.ts";
 
 test("a second visit has no dialog, and doesn't download the questions again", async ({
   page,
@@ -80,8 +85,7 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
     page.getByRole("heading", { name: /^Question 1/ }),
   ).toBeVisible();
   await page.goto("/");
-  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
-  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
+  await chooseWholeExam(page);
   await start.click();
   await expect(
     page.getByRole("heading", { name: "Question 1 of 10" }),

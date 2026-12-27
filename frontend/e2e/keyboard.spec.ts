@@ -4,6 +4,7 @@ import {
   acceptDisclaimer,
   answer,
   answerWithKeys,
+  chooseWholeExam,
   pressKeyOf,
   QUESTIONS,
   questionOnScreen,
@@ -52,8 +53,7 @@ test("a visitor takes a whole quiz and a whole exam with the keyboard alone", as
 
   // And on to an exam. The start page has only one key.
   await page.getByRole("link", { name: "Back to the start" }).click();
-  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
-  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
+  await chooseWholeExam(page);
   await expect(page.locator("kbd")).toHaveCount(1);
   await pressKeyOf(button("Start quiz"));
   for (let number = 1; number <= QUESTIONS.length; number++) {

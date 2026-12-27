@@ -9,7 +9,7 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 | Available on other devices | No | Yes |
 
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
-- **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in Module 2 would be called "Exam: Module 2". Only practice quizzes from before task 5AK can still have a module's name.
+- **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in Module 2 would be called "Exam: Module 2". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
 - **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account.
 - **The best score of the minigame isn't part of it.** The browser keeps it in `localStorage`, like the theme. "Clear history" leaves it alone, and it doesn't move into an account.
@@ -53,7 +53,7 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 ```
 
 - `id` is the quiz's random ID, so saving the same attempt twice changes nothing.
-- `settings` is what the visitor chose. No `topics` means every topic. They are always topics without subtopics, but in practice quizzes from before task 5AK, one can stand for everything below it. An exam has only a choice of topics, and the rest is always as in this example without `tags` and `only`: shuffled, and without a `length`. After Nightmare Mode, it has no `topics` either.
+- `settings` is what the visitor chose. No `topics` means every topic. They are always topics without subtopics, but in practice quizzes from before task 5AK, one can stand for everything below it. An exam has only a choice of topics, and the rest is always as in this example without `tags` and `only`: shuffled, and without a `length`. After an exam of every topic, it has no `topics` either.
 - `settings` is `null` in an exam from before visitors could choose its topics (task 5AK), which asked every question. Attempts from before the tag filter (task 5K) have no `tags`, and ones from before the retry (task 5I) have no `only`.
 - Both times are in UTC.
 - `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.

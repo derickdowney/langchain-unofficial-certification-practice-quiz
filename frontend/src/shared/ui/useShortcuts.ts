@@ -107,7 +107,7 @@ function isFree(key: string, here: Element): boolean {
  * without the browser's own action, nobody could select their text.
  */
 const HOLDS_FOCUS = [
-  "form summary", // What opens the practice options, or an explanation. Enter starts the quiz, or goes on.
+  "form summary", // What opens the options of a mode, or an explanation. Enter starts the quiz, or goes on.
   ":is(a, button):not([aria-keyshortcuts])",
 ].join();
 

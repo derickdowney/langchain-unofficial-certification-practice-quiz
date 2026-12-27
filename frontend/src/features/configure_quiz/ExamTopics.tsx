@@ -1,80 +1,72 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { isEverything } from "@/features/configure_quiz/logic";
+import { inShort } from "@/features/configure_quiz/logic";
+import {
+  OptionsPanel,
+  type OptionsPanelProps,
+} from "@/features/configure_quiz/OptionsPanel";
 import {
   TopicPicker,
   type TopicPickerProps,
 } from "@/features/configure_quiz/TopicPicker";
 import { samePath } from "@/shared/question_bank/topics";
-import type { BestExams } from "@/shared/ranks";
+import { hasEveryStar, type BestExams } from "@/shared/ranks";
 import { GoldStar, RankMark } from "@/shared/ui/RankMark";
 
-interface ExamTopicsProps extends Omit<TopicPickerProps, "markOf"> {
-  /** How many questions there are in all. */
-  questionCount: number;
+interface ExamTopicsProps
+  extends
+    Omit<TopicPickerProps, "markOf">,
+    Pick<OptionsPanelProps, "shown" | "lastRow"> {
   best: BestExams;
-  /** The rows below it. */
-  children: ReactNode;
+  /** Whether the minigame is ticked, which takes the place of the topics. */
+  playing: boolean;
+  onPlayingChange: (playing: boolean) => void;
 }
 
 /**
- * What an exam asks about: the topics, and below them "Nightmare Mode", which ticks every one. Each shows
- * what its best exam has won.
+ * What an exam asks about. Each topic shows what its best exam has won. One with subtopics has a gold star once
+ * each of them has one.
  */
 export function ExamTopics({
-  questionCount,
+  shown,
+  lastRow,
   best,
-  children,
+  playing,
+  onPlayingChange,
   ...picker
 }: ExamTopicsProps) {
-  const { tree, chosen, onChange } = picker;
-  const everything = isEverything(tree, chosen);
-  const groupRef = useRef<HTMLFieldSetElement>(null);
-  const titleId = useId();
+  const hasMinigame = hasEveryStar(best);
 
-  // Back from an exam, nothing has the focus. From here, Tab goes to the first topic.
-  useEffect(() => {
-    if (document.activeElement === document.body) {
-      groupRef.current?.focus({ preventScroll: true });
-    }
-  }, []);
-
-  const mark = (percentage: number | null | undefined) =>
-    percentage != null && <RankMark percentage={percentage} />;
+  function markOf(path: string[]) {
+    const topic = best.topics.find((other) => samePath(other.path, path));
+    return topic?.best != null && <RankMark percentage={topic.best} />;
+  }
 
   return (
-    <fieldset
-      ref={groupRef}
-      className="exam-topics"
-      tabIndex={-1}
-      aria-labelledby={titleId}
-    >
-      <div className="exam-topics-title">
-        <h2 id={titleId}>Exam topics</h2>
-        <span>
+    <OptionsPanel
+      name="Exam topics"
+      chosen={
+        hasMinigame && playing
+          ? "Minigame"
+          : inShort(picker.chosen.map((path) => path.at(-1)!))
+      }
+      shown={shown}
+      corner={
+        <span className="star-count">
           <GoldStar name="Gold stars:" /> {best.stars} of {best.topics.length}
         </span>
-      </div>
-      <TopicPicker
-        {...picker}
-        markOf={(path) =>
-          mark(best.topics.find((topic) => samePath(topic.path, path))?.best)
-        }
-      />
-      <label className="setup-option">
-        <input
-          type="checkbox"
-          checked={everything}
-          onChange={() =>
-            onChange(everything ? [] : tree.map(({ path }) => path))
-          }
-        />
-        <span>
-          <strong>Nightmare Mode</strong>: every question{" "}
-          <span className="question-count">({questionCount})</span>{" "}
-          {mark(best.nightmare)}
-        </span>
-      </label>
-      {children}
-    </fieldset>
+      }
+      lastRow={lastRow}
+    >
+      <TopicPicker {...picker} markOf={markOf} />
+      {hasMinigame && (
+        <label className="setup-option">
+          <input
+            type="checkbox"
+            checked={playing}
+            onChange={() => onPlayingChange(!playing)}
+          />
+          <strong>Minigame</strong>
+        </label>
+      )}
+    </OptionsPanel>
   );
 }

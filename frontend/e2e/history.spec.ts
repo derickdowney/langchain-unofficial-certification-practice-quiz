@@ -3,6 +3,7 @@ import {
   acceptDisclaimer,
   answer,
   answerWithKeys,
+  chooseWholeExam,
   pressKeyOf,
   QUESTIONS,
   questionOnScreen,
@@ -66,8 +67,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
 
   await page.goto("/");
   await acceptDisclaimer(page);
-  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
-  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
+  await chooseWholeExam(page);
   await page.keyboard.press("Enter");
   for (let number = 1; number <= QUESTIONS.length; number++) {
     await questionNumber(number, QUESTIONS.length);
@@ -101,7 +101,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await history.click();
   await expect(page.getByRole("listitem")).toHaveText([
     /The ones I got wrong.*50%/s,
-    /Nightmare Mode.*80%/s,
+    /Exam: all topics.*80%/s,
   ]);
 
   await back.click();
@@ -120,7 +120,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await expect(known).toHaveText("You knew 0 of 10 questions");
   await page.keyboard.press("ArrowRight");
   await expect(known).toHaveText("You knew 8 of 10 questions");
-  await page.getByRole("link", { name: "Nightmare Mode" }).click();
+  await page.getByRole("link", { name: "Exam: all topics" }).click();
   await expect(page.getByText("Your score: 80%")).toBeVisible();
 });
 
@@ -133,8 +133,7 @@ test("a visitor clears the history, and only the unfinished quiz stays", async (
   const dialog = page.getByRole("dialog");
   await page.goto("/");
   await acceptDisclaimer(page);
-  await page.getByRole("radio", { name: /^Exam Mode/ }).check();
-  await page.getByRole("checkbox", { name: /^Nightmare Mode/ }).check();
+  await chooseWholeExam(page);
   await start.click();
   await expect(
     page.getByRole("heading", { name: "Question 1 of 10" }),

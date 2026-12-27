@@ -62,8 +62,8 @@ test("lists each quiz with what it was about, its score and its time, and leads 
     }),
     attempt("all", { mode: "practice", settings: DEFAULT_SETTINGS }),
     attempt("mcp", { settings: { ...DEFAULT_SETTINGS, topics } }),
-    attempt("nightmare", { settings: DEFAULT_SETTINGS }),
-    attempt("exam", { finished_at: "2026-12-15T08:00:00.000Z" }),
+    attempt("exam", { settings: DEFAULT_SETTINGS }),
+    attempt("older", { finished_at: "2026-12-15T08:00:00.000Z" }),
   ]);
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
   renderPage();
@@ -92,11 +92,15 @@ test("lists each quiz with what it was about, its score and its time, and leads 
     ],
     ["Exam: MCP 100% TIME 1 of 1", "2026-12-16T21:50:00.000Z", "/history/mcp"],
     [
-      "Nightmare Mode 100% TIME 1 of 1",
+      "Exam: all topics 100% TIME 1 of 1",
       "2026-12-16T21:50:00.000Z",
-      "/history/nightmare",
+      "/history/exam",
     ],
-    ["Exam 100% TIME 1 of 1", "2026-12-15T08:00:00.000Z", "/history/exam"],
+    [
+      "Exam: all topics 100% TIME 1 of 1",
+      "2026-12-15T08:00:00.000Z",
+      "/history/older",
+    ],
   ]);
   expect(screen.getByText(/^Kept in this browser only/)).toBeInTheDocument();
 });

@@ -138,7 +138,7 @@ test.each<{ name: string; before: Quiz[]; quiz: Quiz; saved?: boolean }>([
     await openResults(quiz);
 
     expect(screen.getByText(/minigame/)).toHaveTextContent(
-      "Every topic has a gold star. There's now a minigame at the bottom of Exam Mode.",
+      "Every topic has a gold star. There's now a minigame in Exam Mode, below the topics.",
     );
   },
 );
@@ -183,6 +183,7 @@ test("the start page has the best score, and Start quiz opens the game", async (
   saveScore(14);
   open("/");
   await user.click(await screen.findByRole("radio", { name: /^Exam Mode/ }));
+  await user.click(screen.getByText("Exam topics"));
   await user.click(await screen.findByRole("checkbox", { name: "Minigame" }));
   expect(screen.getByText("Best score: 14")).toBeVisible();
 

@@ -172,11 +172,11 @@ test("the slider goes back to any quiz, and to before the first one", async () =
     "1 wrong last time",
     "2 not asked yet",
   ]);
-  expect(quizLine()).toHaveTextContent(/^Exam 50%, 1 of 2, /);
+  expect(quizLine()).toHaveTextContent(/^Exam: all topics 50%, 1 of 2, /);
   // A screen reader hears all of it, because it can't see the charts.
   expect(slider()).toHaveAttribute(
     "aria-valuetext",
-    `Exam, ${day(14)}, 50%. You knew 1 of 4 questions, 1 wrong last time, 2 not asked yet`,
+    `Exam: all topics, ${day(14)}, 50%. You knew 1 of 4 questions, 1 wrong last time, 2 not asked yet`,
   );
   expect(charts()).toHaveAttribute("aria-hidden", "true");
 

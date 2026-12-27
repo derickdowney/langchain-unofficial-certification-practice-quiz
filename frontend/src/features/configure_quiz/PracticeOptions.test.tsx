@@ -399,33 +399,6 @@ test("a number the browser refuses is in view again, and starts nothing", async 
   expect(most()).toBeVisible();
 });
 
-test("the page scrolls to the options only when they open behind the last row", async () => {
-  const user = userEvent.setup();
-  stubBank();
-  renderPage();
-  await settings();
-  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-
-  // jsdom has no layout: everything is at 0, so nothing covers anything.
-  await user.click(optionsLine());
-  await user.click(optionsLine());
-  expect(scroll).not.toHaveBeenCalled();
-
-  // As on a phone: the first section ends below the top of the last row.
-  vi.spyOn(
-    HTMLDetailsElement.prototype,
-    "getBoundingClientRect",
-  ).mockReturnValue(new DOMRect(0, 0, 100, 100));
-  await user.click(optionsLine());
-  expect(scroll).toHaveBeenCalledOnce();
-
-  // Back from Exam Mode they are still open, but the visitor is looking at the modes.
-  await user.click(screen.getByRole("radio", { name: /^Exam Mode:/ }));
-  await user.click(screen.getByRole("radio", { name: /^Practice Mode:/ }));
-  expect(sectionLine("Limit")).toBeVisible();
-  expect(scroll).toHaveBeenCalledOnce();
-});
-
 test("the questions of the last quiz that were wrong can be practiced on their own", async () => {
   const user = userEvent.setup();
   stubBank();

@@ -113,6 +113,7 @@ test("the start page has only one key, Enter for Start quiz", async () => {
   await expectNoKeys();
 
   await user.click(screen.getByRole("radio", { name: /^Exam Mode/ }));
+  await user.click(screen.getByText("Exam topics"));
   await user.click(screen.getByRole("checkbox", { name: "Minigame" }));
   expect(withKey()).toEqual(["Start quiz"]);
   screen.getByRole<HTMLInputElement>("checkbox", { checked: true }).blur();

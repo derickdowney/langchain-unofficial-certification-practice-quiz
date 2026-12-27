@@ -9,8 +9,7 @@
 - **Tag**: a short name for a concept that a question touches besides its topic, such as `mcp`. A question has zero or more, all from the approved list in `content/tags.txt`.
 - **Exam section**: one of the four parts of the real exam: Build, Test, Deploy or Monitor. Every question belongs to one.
 - **Exam Mode**: a quiz of every question in the topics the user chooses, shuffled together, with feedback only at the end.
-- **Nightmare Mode**: an exam of every topic, so of every published question.
-- **Gold star**: what a topic gets for an exam in which every answer in that topic was right. Clearing the history takes it away.
+- **Gold star**: what a topic gets for an exam in which every answer in that topic was right. One with subtopics gets it once all of them have it. Clearing the history takes it away.
 - **Minigame**: a small game about jumping over red ✗, which a gold star for every topic wins. It isn't a quiz.
 - **Pass**: what a topic gets for an exam with at least 80% in that topic: a yellow one, or a green one from 90%. It says nothing about the real exam.
 - **Practice Mode**: a quiz of questions the user chooses by topic and tag, in the order and length they choose, with feedback after each answer.

@@ -155,7 +155,7 @@ test.each<[QuizMode, RegExp]>([
   ["exam", /^Exam Mode/],
   ["practice", /^Practice Mode/],
 ])(
-  "back at the start, the mode is still the same (%s), and nothing else is chosen",
+  "back at the start, the mode is still the same (%s), and nothing else is chosen or open",
   async (mode, name) => {
     const user = userEvent.setup();
     renderResults(finished(mode));
@@ -163,10 +163,9 @@ test.each<[QuizMode, RegExp]>([
     await user.click(screen.getByRole("link", { name: "Back to the start" }));
     expect(await screen.findByRole("radio", { name })).toBeChecked();
     expect(screen.queryByRole("checkbox", { checked: true })).toBeNull();
-    if (mode === "exam") {
-      expect(screen.getByRole("group", { name: "Exam topics" })).toHaveFocus();
-      await user.tab();
-      expect(screen.getByRole("checkbox", { name: /^Course/ })).toHaveFocus();
-    }
+    const line = mode === "exam" ? "Exam topics" : "Practice options";
+    expect(screen.getByText(line).closest("details")).not.toHaveAttribute(
+      "open",
+    );
   },
 );
