@@ -3,7 +3,7 @@
 
 # Building and Deploying Managed Agents
 
-## Module 1: Building the Agent
+## Building the Agent
 
 ### Managed Agents Overview
 
@@ -2068,7 +2068,7 @@ tags: agent-definition, deployment
 source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
-## Module 2: Running the Agent
+## Running the Agent
 
 ### LangSmith Agent Server
 
@@ -2734,12 +2734,12 @@ section: build
 tags: project-structure, terminology
 source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: Every sandbox starts from a ready-made system, and your own tools are added on top. What is this system called?
+Q: What do you call a sandbox's ready-made system, before your own tools are added on top?
 A: The base image
 W: The snapshot
 W: The registry
 W: The proxy
-E: An *image* is a frozen copy of a whole system, such as Linux with Python. Add your own tools to the base image, and the saved result is the *snapshot*. A *registry* is the place where images are stored.
+E: The *base image* is a frozen copy of a whole system, such as Linux with Python. The *snapshot* comes later: it's the base image plus your own tools. A *registry* is the place where images are stored.
 id: base-image-definition
 section: build
 tags: terminology

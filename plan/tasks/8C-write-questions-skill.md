@@ -9,7 +9,7 @@
 One command turns the owner's drafts for a topic into finished questions. Write the rules for hard and accurate questions, the list of tags, and a skill that the owner starts with, for example, `/write-questions MCP`. Then use it on one topic. Every other topic follows the same path (8D), so quality matters more than speed here.
 
 ## Good to know
-- **This was written for MCP, which is finished by now.** So are the rest of Module 1 and the first two topics of Module 2: 239 questions, and no drafts (`make check-content`, December 2026). So the task waits until the owner has new notes. Ask which topic to start with.
+- **This was written for MCP, which is finished by now.** So are the rest of "Building the Agent" and the first two topics of "Running the Agent": 239 questions, and no drafts (`make check-content`, December 2026). So the task waits until the owner has new notes. Ask which topic to start with.
 - `content/README.md` describes the format, and `content/SECTIONS.md` (8A) the exam sections. The owner's wishes are under `# NOTES` in `content/questions/langchain-academy.md`.
 - `.claude/skills/next-task/SKILL.md` is an example of a skill.
 - **Only two slips change other questions without an error:** a changed `id:`, and a heading that is changed, deleted or pasted in. The import shows them as `retired` or `revised`, so look at those two numbers.
