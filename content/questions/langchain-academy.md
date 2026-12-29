@@ -3,7 +3,7 @@
 
 # Building and Deploying Managed Agents
 
-## Module 1
+## Module 1: Building the Agent
 
 ### Managed Agents Overview
 
@@ -2068,7 +2068,7 @@ tags: agent-definition, deployment
 source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
-## Module 2
+## Module 2: Running the Agent
 
 ### LangSmith Agent Server
 
@@ -2398,3 +2398,192 @@ tags: deployment
 source: [LangSmith: deploy agents](https://docs.langchain.com/langsmith/deploy-overview)
 source: [LangSmith: bring your own cloud](https://docs.langchain.com/langsmith/byoc)
 source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/deploy-standalone-server)
+
+### Sandboxes
+
+Q: Using a sandbox requires developers to define a separate custom tool for every task an agent needs to perform.
+A: False
+E: When an agent has a sandbox, it can write its own scripts to accomplish whatever task it needs to.
+
+Q: What is a sandbox?
+A: An isolated computer your agent can use
+
+Q: Which of the following comes with every sandbox?
+A: A filesystem where the agent can create and edit files
+A: A shell where the agent can run commands
+
+Q: Code executed in a sandbox can never access or modify your host servers.
+A: True
+
+Q: What is the name of the built-in tool that runs shell commands?
+A: `execute`
+
+Q: What three built-in tools enable an agent to work within a sandbox?
+A: read_file
+A: write_file
+A: execute
+
+Q: What built-in tool enables an agent to run `git` within a sandbox?
+A: `execute`
+
+Q: Which of the following agents would benefit most from having a sandbox?
+A: A data analyst agent
+A: A report-writing agent
+A: A coding agent
+W: A support-bot agent
+E: A data agent can write whatever scripts it needs to analyze the data. A report-writing agent can generate as many files as it needs to complete the report. A coding agent can execute whatever tests it needs to ensure the code it wrote is good. A support bot shouldn't need a sandbox since it's just answering questions.
+
+Q: An agent cannot install packages in its sandbox.
+A: False
+E: An agent has total control over its own sandbox environment, so it can install whatever it wants, including Python packages used by the Python scripts it writes.
+
+Q: What sandbox provider do Managed Agents use?
+A: LangSmith Sandboxes
+
+Q: When does Managed Agents create a sandbox?
+A: When the agent needs one for the first time
+W: When the user starts a new thread
+
+Q: How does Managed Agents decide when to clean up existing sandboxes?
+A: Using the `idle_ttl_seconds` check
+
+Q: How does Managed Agents allow you to customize the environment that sandboxes start from?
+A: Using a `setup.sh` script
+A: Using a `docker_image`
+
+Q: What does a "sandbox proxy" do?
+A: Helps keep secrets and credentials out of sandboxes
+
+Q: What must a developer do to declare a sandbox for an agent?
+A: Create a `sandbox/` directory with an `__init__.py` that calls out `define_sandbox`
+
+Q: Which `sandbox/__init__.py` defines a valid sandbox while adhering to runtime conventions?
+A:
+```python
+from managed_deepagents import define_sandbox
+
+sandbox = define_sandbox(
+    idle_ttl_seconds=600,
+    default_timeout=600,
+)
+```
+
+Q: What is `idle_ttl_seconds` in relation to a Managed Agents sandbox?
+A: How long a sandbox can sit unused before it is deleted
+
+Q: When a sandbox is deleted, all files within that sandbox are stored in the LangSmith Agent Server.
+A: False
+
+Q: What is `default_timeout` in relation to a Managed Agents sandbox?
+A: How long a single command can run in a sandbox before it is stopped
+
+Q: `mda init` creates a `sandbox/__init__.py` file by default.
+A: True
+
+Q: Sandboxes are shared between threads.
+A: False
+
+Q: Sandboxes are shared between agents.
+A: False
+
+Q: Sandboxes are shared between an agent and its subagents.
+A: True
+
+Q: What should you do with things inside a sandbox that you want to persist or share between agents?
+A: Move them out of the sandbox
+
+Q: After a sandbox is deleted, it is gone permanently.
+A: True
+
+Q: What is the default value for a sandbox's `default_timeout` and `idle_ttl_seconds`?
+A: 600
+
+Q: What's a good reason to raise the `default_timeout` value?
+A: Your agent runs a big test suite that takes longer than 10 minutes
+
+Q: Sandboxes are considered "managed configuration."
+A: True
+E: This is because you don't need to manually declare the sandbox in your `agent.py` file. As long as a valid `sandbox/__init__.py` file exists, the sandbox is detected and created automatically by the Managed Agents framework.
+
+Q: Every sandbox starts from a:
+A: Base image
+
+Q: What is LangSmith's default base image for sandboxes?
+A: An Ubuntu OS with Python, git, and curl installed
+
+Q: When does the `setup.sh` script run?
+A: After `mda deploy` is called
+A: After `mda dev` is called
+W: At the start of each thread
+W: After a sandbox is created
+E: The `setup.sh` is run only once per deployment. After it is run, the Managed Agents system saves the result as a "snapshot."
+
+Q: What is a "snapshot" in relation to sandboxes?
+A: The cached result of the `setup.sh` running in the sandbox's base image
+
+Q: When an agent needs a new sandbox, it copies what?
+A: Your sandbox's snapshot
+W: Your sandbox's base image
+W: Your `script.sh` file
+
+Q: What are benefits of sandbox snapshots?
+A: Agents run faster because nothing gets installed at run time
+A: Agents behave more consistently since the same tools are installed all of them
+
+Q: Values in your `.env` file are accessible within sandboxes.
+A: False
+
+Q: Values in your `.env` file are accessible while `setup.sh` is running.
+A: True
+
+Q: What does the `docker_image` argument do in the `define_sandbox` function?
+A: Allows you to use a base image different than the one LangSmith provides
+
+Q: What does the `registry` argument do in the `define_sandbox` function?
+A: Allows your sandbox to use a Docker image from a private registry as its base image
+
+Q: Where does the sandbox proxy sit?
+A: Between the sandbox and the internet
+
+Q: What goes through the sandbox proxy?
+A: All web requests
+
+Q: What does the sandbox proxy allow a developer to safely add to outgoing web requests?
+A: Headers
+
+Q: The sandbox proxy controls which websites a sandbox can reach.
+A: True
+E: The sandbox proxy has an "allow list".
+
+Q: "LangSmith workspace secrets" are the keys stored in your `.env` file.
+A: False
+
+Q: What can you use instead of workspace secrets?
+A: Connections
+
+Q: Which of the following is a valid configuration of a sandbox proxy?
+A:
+```python
+# sandbox/__init__.py
+from managed_deepagents import define_sandbox
+
+sandbox = define_sandbox(
+    proxy_config={
+        "rules": [
+            {
+                "name": "openai-api",
+                "match_hosts": ["api.openai.com"],
+                "headers": [
+                    {
+                        "name": "Authorization",
+                        "type": "workspace_secret",
+                        "value": "Bearer {OPENAI_API_KEY}",
+                    },
+                ],
+            },
+        ],
+        "access_control": {"allow_list": ["api.openai.com"]},
+    },
+)
+```
+
