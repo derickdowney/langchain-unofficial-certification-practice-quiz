@@ -10,7 +10,7 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 | An unfinished quiz can be continued on another device | No | Yes |
 
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
-- **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in Module 2 would be called "Exam: Module 2". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
+- **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in a module would have a name like "Exam: Module 2". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
 - **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account.
 - **The best score of the minigame isn't part of it.** The browser keeps it in `localStorage`, like the theme. "Clear history" leaves it alone, and it doesn't move into an account.
