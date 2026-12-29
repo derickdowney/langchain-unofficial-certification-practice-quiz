@@ -2546,7 +2546,7 @@ A: The `docker_image` argument of `define_sandbox`
 W: The `default_timeout` argument of `define_sandbox`
 W: The packages listed in `pyproject.toml`
 W: The rules written in `instructions.md`
-E: The *base image* is the system that a sandbox starts from, and `docker_image` swaps it for your own. `setup.sh` then installs what's missing. Packages in `pyproject.toml` are for your agent's code, which runs outside the sandbox.
+E: `docker_image` sets the *base image*, a system such as Linux with Python, and `setup.sh` can add packages to it. New sandboxes start from the result. Packages in `pyproject.toml` are for your agent's code, which runs outside the sandbox.
 id: ways-to-customize-a-sandbox
 type: multiple_select
 section: build
@@ -2734,12 +2734,12 @@ section: build
 tags: project-structure, terminology
 source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: What do you call a sandbox's ready-made system, before your own tools are added on top?
+Q: What does LangChain call the environment that a sandbox's `setup.sh` runs on?
 A: The base image
 W: The snapshot
 W: The registry
 W: The proxy
-E: The *base image* is a frozen copy of a whole system, such as Linux with Python. The *snapshot* comes later: it's the base image plus your own tools. A *registry* is the place where images are stored.
+E: The *base image* is a frozen copy of a whole system, such as Linux with Python. `setup.sh` runs on it once, and the result is saved as the *snapshot*. A *registry* is the place where images are stored.
 id: base-image-definition
 section: build
 tags: terminology
@@ -2751,7 +2751,7 @@ A: Ubuntu with Python, Git and curl
 W: Ubuntu with nothing but a shell
 W: Alpine Linux with Python and Git
 W: The image that your deployment runs on
-E: *Ubuntu* is a common version of Linux. LangSmith adds tools that agents often need: Python runs scripts, Git manages code, and curl calls web addresses. So the agent can start working without installing them first.
+E: *Ubuntu* is a common version of Linux. LangSmith adds programs that agents often need: Python runs scripts, Git manages code, and curl calls web addresses. So the agent can start working without installing them first.
 id: default-sandbox-base-image
 section: build
 tags: defaults
@@ -2776,7 +2776,7 @@ A: The saved result of running `setup.sh` on the base image
 W: An automatic backup of a sandbox, made before it's deleted
 W: A picture of the sandbox's screen that the agent can look at
 W: A record of the agent's progress, saved after each step
-E: `setup.sh` installs tools once, and the finished environment is saved as a snapshot, ready to be copied. It isn't a backup: files that an agent creates later don't get into it. The agent's saved progress is a *checkpoint*.
+E: `setup.sh` installs packages once, and the finished environment is saved as a snapshot, ready to be copied. It isn't a backup: files that an agent creates later don't get into it. The agent's saved progress is a *checkpoint*.
 id: sandbox-snapshot-definition
 section: build
 tags: terminology
@@ -2788,7 +2788,7 @@ A: The snapshot
 W: The base image
 W: The `setup.sh` file
 W: The last sandbox that the agent used
-E: The *snapshot* is the base image plus everything that `setup.sh` installed, saved once. A copy of it is ready at once. The plain base image would lack your tools, and running `setup.sh` again each time would be slow.
+E: The *snapshot* is the base image plus everything that `setup.sh` installed, saved once. A copy of it is ready at once. The base image alone would lack those packages, and running `setup.sh` again each time would be slow.
 id: new-sandboxes-copy-the-snapshot
 section: build
 tags: deployment
@@ -2796,11 +2796,11 @@ source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/
 
 Q: What are the benefits of sandbox snapshots?
 A: Agents start working sooner, because nothing has to be installed first
-A: Agents behave more consistently, because all sandboxes start with the same tools
+A: Agents behave more consistently, because all sandboxes start with the same packages
 W: API keys are safer, because code in the sandbox never sees them
 W: Results last longer, because deleted sandboxes can be restored
 W: Agents work together more easily, because they share one sandbox
-E: The tools are installed once, and each new sandbox is a copy of the result. That saves time and gives every sandbox the same start. A snapshot holds no later work, and keys are the job of the *proxy*.
+E: The packages are installed once, and each new sandbox is a copy of the result. That saves time and gives every sandbox the same start. A snapshot holds no later work, and keys are the job of the *proxy*.
 id: snapshot-benefits
 type: multiple_select
 section: build
@@ -2830,14 +2830,14 @@ A: It replaces LangSmith's default base image with another one
 W: It sets the image that your agent is deployed with
 W: It lets the agent start Docker containers in its sandbox
 W: It saves the finished sandbox as a new Docker image
-E: The *base image* is the system that a sandbox starts from, for example Linux with Python. With `docker_image`, you pick your own. The agent itself runs on a server outside the sandbox, so its deployment doesn't change.
+E: The *base image* is a frozen copy of a whole system, such as Linux with Python. With `docker_image`, you pick your own. The agent itself runs on a server outside the sandbox, so its deployment doesn't change.
 id: docker-image-sets-the-base-image
 section: build
 tags: deployment
 source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
 Q: What is the `registry` argument of `define_sandbox` for?
-A: It lets a sandbox start from an image in a private registry
+A: It lets a sandbox use a base image from a private registry
 W: It lists the websites that the sandbox is allowed to reach
 W: It lists the packages that are installed in each new sandbox
 W: It publishes the sandbox's snapshot, so that others can use it
