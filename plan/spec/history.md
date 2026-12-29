@@ -7,6 +7,7 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 | Where history is kept | This browser only | The user's account, on the server |
 | Survives clearing browser data | No | Yes |
 | Available on other devices | No | Yes |
+| An unfinished quiz can be continued on another device | No | Yes |
 
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
 - **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in Module 2 would be called "Exam: Module 2". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
@@ -24,6 +25,17 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 - When a visitor signs in, the app offers to move the history stored in their browser into their account.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
+
+## On another device
+**Not built yet** (6E to 6G). A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
+
+- **Each answer is saved to the account as soon as it's given,** in the background. The quiz still runs in the browser, so nobody waits for the server.
+- **Opening the site on another device brings the unfinished quiz there,** e.g. as "Continue practice quiz (101 of 194)". It goes on at the first question without an answer. There is one unfinished quiz for each mode, as in a browser.
+- **The first answer to a question counts.** A page that is still open on the other device can't know about it, and may show a question that has an answer. A second answer changes nothing. The page says "An answer was already submitted for question 100 on another device.", and goes on at the first question without one. Two tabs of a browser already work like this ([quiz-modes.md](quiz-modes.md#both-modes)).
+- **Of two unfinished quizzes in the same mode, the one that started later counts.** If it was started on another device, an older page goes on with it after the next answer, and says so.
+- **The page asks the server only when the site is opened and when an answer is given.** It never asks again and again whether something has changed, and it keeps no connection open. The owner wants neither, because both cost money all the time.
+- **Answers that can't be sent wait in the browser,** e.g. while it's offline. They go along with the next one, or when the site is opened again, and fill only the places that are still empty.
+- **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## The progress
 "Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI).

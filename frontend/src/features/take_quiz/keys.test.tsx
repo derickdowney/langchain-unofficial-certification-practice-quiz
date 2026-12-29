@@ -7,6 +7,7 @@ import {
   checkbox,
   choice,
   heading,
+  recorded,
   renderQuiz,
   status,
   startEachTestAfresh,
@@ -20,8 +21,6 @@ startEachTestAfresh();
 beforeEach(() => {
   vi.mocked(recordAction).mockClear();
 });
-
-const recorded = () => vi.mocked(recordAction).mock.calls.map(([name]) => name);
 
 test("the arrow keys move between choices without submitting one", async () => {
   const user = userEvent.setup();
@@ -100,7 +99,7 @@ test("Enter on the focused button moves on exactly once, up to the results", asy
   await user.keyboard("{Enter}");
 
   expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
-  expect(recorded()).toEqual([
+  expect(await recorded()).toEqual([
     "quiz.answer",
     "quiz.answer",
     "quiz.answer",
@@ -149,7 +148,7 @@ test("on a focused checkbox, Space ticks it and Enter submits once", async () =>
   await user.keyboard("{Enter}");
 
   expect(status()).toHaveTextContent("Incorrect");
-  expect(recorded()).toEqual(["quiz.answer", "quiz.answer"]);
+  expect(await recorded()).toEqual(["quiz.answer", "quiz.answer"]);
 });
 
 test("a number with Shift, Ctrl, Alt or Cmd does nothing, and a held key acts once", async () => {

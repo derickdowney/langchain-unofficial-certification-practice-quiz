@@ -3,11 +3,13 @@ import { Navigate } from "react-router";
 import {
   answeredQuestions,
   answerQuestion,
-  isAnswered,
   isFinished,
   nextQuestion,
+  otherTabNotice,
   quizAttributes,
+  showsNotice,
   toAttempt,
+  type OtherTabNotice,
   type Quiz,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
@@ -15,12 +17,14 @@ import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { saveAttempt } from "@/shared/attempts/store";
 import { isCorrect, percent } from "@/shared/grading";
+import type { BankQuestion } from "@/shared/question_bank/bank";
 import { withLatestExplanations } from "@/shared/question_bank/explanations";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 import type { QuizMode } from "@/shared/quiz_settings";
 import { recordAction } from "@/shared/telemetry";
 
 interface TakeQuizPageProps {
+  mode: QuizMode;
   /** Shown once the quiz is finished. The results are another slice, so the host passes them in. */
   renderResults: (quiz: Quiz) => ReactNode;
 }
@@ -30,11 +34,10 @@ interface TakeQuizPageProps {
  * when a newer bank arrives, and it goes on while the API is down. Only the explanations are the bank's
  * latest, once it's there.
  */
-export function TakeQuizPage({
-  mode,
-  renderResults,
-}: TakeQuizPageProps & { mode: QuizMode }) {
-  const { quiz, save } = useSavedQuiz(mode);
+export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
+  const { quiz, take } = useSavedQuiz(mode, { keepResults: true });
+  const state = useQuestionBank();
+  const [notice, setNotice] = useState<OtherTabNotice | null>(null);
   if (quiz === undefined) {
     return (
       <main>
@@ -45,41 +48,31 @@ export function TakeQuizPage({
   if (quiz === null) {
     return <Navigate to="/" replace />;
   }
-  return (
-    <main>
-      <QuizInProgress quiz={quiz} save={save} renderResults={renderResults} />
-    </main>
-  );
-}
 
-function QuizInProgress({
-  quiz,
-  save,
-  renderResults,
-}: TakeQuizPageProps & { quiz: Quiz; save: (quiz: Quiz) => void }) {
-  // How many questions back the visitor is looking, in Practice Mode. It isn't saved, so a refresh
-  // shows the current question again.
-  const [stepsBack, setStepsBack] = useState(0);
-  // Only for multiple select: the choices ticked so far in the current question. Here and not in its
-  // card, so that they're still ticked after a look at an earlier question.
-  const [ticked, setTicked] = useState<number[]>([]);
-  const shown = quiz.position - stepsBack;
-  const state = useQuestionBank();
-  // Only to show. The quiz itself, which is saved, keeps its questions as they are.
-  const questions = withLatestExplanations(
-    quiz.questions,
-    state.status === "ready" ? state.bank : null,
-  );
+  /** Gives the quiz after the step, or `null` if the step doesn't count. */
+  async function go(step: (quiz: Quiz) => Quiz): Promise<Quiz | null> {
+    const taken = await take(step);
+    if (!taken) {
+      return null;
+    }
+    const { before, after, saved } = taken;
+    if (saved !== after) {
+      setNotice(otherTabNotice(saved, before));
+      return null;
+    }
+    return after;
+  }
 
-  // Recorded here and not in a setState updater, which StrictMode runs twice.
-  function answer(selected: number[]) {
-    if (isAnswered(quiz)) {
+  // Both record only a step that counts, so no answer is recorded twice, and no quiz is saved twice.
+
+  async function answer(selected: number[]) {
+    const answered = await go((current) => answerQuestion(current, selected));
+    if (!answered) {
       return;
     }
-    save(answerQuestion(quiz, selected));
-    const question = quiz.questions[quiz.position];
+    const question = answered.questions[answered.position];
     recordAction("quiz.answer", {
-      ...quizAttributes(quiz),
+      ...quizAttributes(answered),
       "question.id": question.id,
       "question.revision_id": question.revision_id,
       "question.type": question.type,
@@ -88,35 +81,88 @@ function QuizInProgress({
     });
   }
 
-  function next() {
-    const moved = nextQuestion(quiz);
-    if (moved === quiz) {
+  async function next() {
+    const moved = await go(nextQuestion);
+    if (!moved || !isFinished(moved)) {
       return;
     }
-    save(moved);
-    setTicked([]);
-    if (isFinished(moved)) {
-      // Here, on "See results", and not in an effect, which would run again after a refresh.
-      void saveAttempt(
-        toAttempt(moved, new Date().toISOString()),
-        moved.questions,
-      );
-      const correct = answeredQuestions(moved).filter(
-        ({ question, selected }) => isCorrect(question.choices, selected),
-      ).length;
-      recordAction("quiz.finish", {
-        ...quizAttributes(moved),
-        "quiz.correct_count": correct,
-        "quiz.score_percent": percent({
-          correct,
-          total: moved.questions.length,
-        }),
-      });
-    }
+    // Here, on "See results", and not in an effect, which would run again after a refresh.
+    void saveAttempt(
+      toAttempt(moved, new Date().toISOString()),
+      moved.questions,
+    );
+    const correct = answeredQuestions(moved).filter(({ question, selected }) =>
+      isCorrect(question.choices, selected),
+    ).length;
+    recordAction("quiz.finish", {
+      ...quizAttributes(moved),
+      "quiz.correct_count": correct,
+      "quiz.score_percent": percent({
+        correct,
+        total: moved.questions.length,
+      }),
+    });
   }
 
+  // Each question starts afresh, also if the quiz has got there in another tab.
+  const place = `${quiz.id} ${quiz.position}`;
+  return (
+    <main>
+      {notice && showsNotice(quiz, notice) && (
+        <p
+          key={`notice ${place}`} // Or the next question would leave it above the window.
+          ref={scrollIntoView}
+          role="alert"
+          className="quiz-notice"
+        >
+          {notice.text}
+        </p>
+      )}
+      <QuizInProgress
+        key={place}
+        quiz={quiz}
+        // Only to show. The quiz itself, which is saved, keeps its questions as they are.
+        questions={withLatestExplanations(
+          quiz.questions,
+          state.status === "ready" ? state.bank : null,
+        )}
+        onAnswer={answer}
+        onNext={next}
+        renderResults={renderResults}
+      />
+    </main>
+  );
+}
+
+function scrollIntoView(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" });
+}
+
+interface QuizInProgressProps extends Pick<TakeQuizPageProps, "renderResults"> {
+  quiz: Quiz;
+  questions: BankQuestion[];
+  onAnswer: (selected: number[]) => void;
+  onNext: () => void;
+}
+
+/** The current question, or the results. In Practice Mode, the visitor can look back from there. */
+function QuizInProgress({
+  quiz,
+  questions,
+  onAnswer,
+  onNext,
+  renderResults,
+}: QuizInProgressProps) {
+  // How many questions back the visitor is looking, in Practice Mode. It isn't saved, so a refresh
+  // shows the current question again.
+  const [stepsBack, setStepsBack] = useState(0);
+  // Only for multiple select: the choices ticked so far in the current question. Here and not in its
+  // card, so that they're still ticked after a look at an earlier question.
+  const [ticked, setTicked] = useState<number[]>([]);
+  const shown = quiz.position - stepsBack;
+
   // From an earlier question, this only leads forward again.
-  const goOn = stepsBack > 0 ? () => setStepsBack(stepsBack - 1) : next;
+  const goOn = stepsBack > 0 ? () => setStepsBack(stepsBack - 1) : onNext;
 
   const question = questions.at(shown);
   return (
@@ -131,7 +177,7 @@ function QuizInProgress({
           ticked={ticked}
           exam={quiz.mode === "exam"}
           onTick={setTicked}
-          onAnswer={answer}
+          onAnswer={onAnswer}
           onNext={goOn}
         />
       ) : (

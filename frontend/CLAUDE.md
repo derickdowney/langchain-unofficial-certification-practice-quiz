@@ -26,6 +26,7 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - **The question bank** comes from `useQuestionBank()`. A newer one can arrive while a page is open. A running quiz keeps the questions that it started with.
 - **Only `shared/database.ts` opens IndexedDB.** It says how to add a store. Never change or remove one, because older code still opens the database after a rollback, and in a tab from before a deploy.
 - **Check what comes out of a store,** and ignore a format you don't know. Attempts only ever gain optional fields. A higher `QUIZ_FORMAT` throws away every visitor's unfinished quiz, so add an optional field instead.
+- **The same quiz can be open in two tabs.** So a step in it goes through `take` in `useSavedQuiz`, which compares it with the saved quiz first. Writing it without that would delete the answers from the other tab.
 - **Calls to our API** go through `shared/api.ts` and TanStack Query.
 
 ## Keys, focus and scrolling

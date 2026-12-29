@@ -28,9 +28,10 @@ export function useStartQuiz(): (request: QuizRequest) => void {
   };
   const navigate = useNavigate();
 
-  return (request) => {
-    const { quiz: earlier, save } = saved[request.mode];
+  return async (request) => {
+    const { reread, start } = saved[request.mode];
     const name = QUIZ_NAMES[request.mode];
+    const earlier = await reread(); // The visitor may have gone on with it in another tab.
     if (
       hasUnfinishedAnswers(earlier) &&
       !window.confirm(
@@ -45,7 +46,7 @@ export function useStartQuiz(): (request: QuizRequest) => void {
       new Date().toISOString(),
       request,
     );
-    save(quiz);
+    start(quiz);
     recordAction("quiz.start", quizAttributes(quiz));
     void navigate(QUIZ_PATHS[quiz.mode]);
   };

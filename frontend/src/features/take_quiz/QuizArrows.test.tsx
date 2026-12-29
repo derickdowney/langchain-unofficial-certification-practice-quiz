@@ -12,6 +12,7 @@ import {
   choice,
   even,
   heading,
+  recorded,
   refresh,
   renderPage,
   renderQuiz,
@@ -37,8 +38,6 @@ beforeEach(() => {
   vi.mocked(recordAction).mockClear();
   vi.mocked(saveAttempt).mockClear();
 });
-
-const recorded = () => vi.mocked(recordAction).mock.calls.map(([name]) => name);
 
 test("the arrows lead back through the quiz, and forward again as far as it has got", async () => {
   const user = userEvent.setup();
@@ -108,7 +107,7 @@ test("→ also goes on from an answer, like Enter, up to the results", async () 
   await user.keyboard("{ArrowRight}");
 
   expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
-  expect(recorded()).toEqual([
+  expect(await recorded()).toEqual([
     "quiz.answer",
     "quiz.answer",
     "quiz.answer",
@@ -132,7 +131,7 @@ test("looking back changes nothing, and Next question leads forward too", async 
   await user.keyboard("{Enter}");
   expect(heading("Question 3 of 3")).toHaveFocus();
   expect(await readQuiz("practice")).toEqual(before);
-  expect(recorded()).toEqual(["quiz.answer", "quiz.answer"]);
+  expect(await recorded()).toEqual(["quiz.answer", "quiz.answer"]);
 
   await user.keyboard("2{Enter}"); // The quiz goes on as usual.
   expect(screen.getByText("Finished with [[1],[0,2],[1]]")).toBeInTheDocument();
@@ -177,7 +176,9 @@ test("the arrows also lead from the results to the questions and back", async ()
   await user.click(button("See results"));
 
   expect(screen.getByText(results)).toBeInTheDocument();
-  expect(recorded().filter((name) => name === "quiz.finish")).toHaveLength(1);
+  expect(
+    (await recorded()).filter((name) => name === "quiz.finish"),
+  ).toHaveLength(1);
   expect(saveAttempt).toHaveBeenCalledOnce();
 });
 

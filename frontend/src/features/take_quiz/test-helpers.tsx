@@ -21,6 +21,7 @@ import {
   type QuestionType,
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
+import { recordAction } from "@/shared/telemetry";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 // A saved quiz of three questions on its page, for the tests of its parts.
@@ -167,6 +168,15 @@ export async function refresh(question: string, path = "/quiz") {
   renderPage(undefined, path);
   expect(screen.getByText("Loading your quiz…")).toBeInTheDocument();
   await screen.findByRole("heading", { name: question });
+}
+
+/**
+ * What was recorded, as soon as the last step is saved: before that, the page doesn't know whether it counts.
+ * For a test file that mocks `recordAction`.
+ */
+export async function recorded() {
+  await readQuiz("practice"); // Waits for the last write.
+  return vi.mocked(recordAction).mock.calls.map(([name]) => name);
 }
 
 export const button = (name: string) => screen.getByRole("button", { name });

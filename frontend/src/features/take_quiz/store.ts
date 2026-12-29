@@ -1,5 +1,5 @@
 /** The quizzes in progress, one for each mode, saved in the browser's database so that it survives a refresh. */
-import type { Quiz } from "@/features/take_quiz/logic";
+import { isAhead, type Quiz } from "@/features/take_quiz/logic";
 import { withDatabase } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
@@ -48,12 +48,35 @@ export async function readQuiz(mode: QuizMode): Promise<Quiz | null> {
   }
 }
 
+/** Saves a new quiz, in place of the one before. */
 export function writeQuiz(quiz: Quiz): Promise<void> {
   const stored: StoredQuiz = { format: QUIZ_FORMAT, quiz };
   return write((db) => db.put("quizzes", stored, quiz.mode));
 }
 
-/** Deletes the saved quiz of a mode. Finished quizzes are also in the attempts, which stay. */
-export function deleteQuiz(mode: QuizMode): Promise<void> {
-  return write((db) => db.delete("quizzes", mode));
+/**
+ * Saves a quiz after a step, or deletes it if `after` is `null`. But if the saved quiz `isAhead` of `before`,
+ * it stays as it is, because it's what the visitor has done in another tab. Gives what is saved then.
+ */
+export async function changeQuiz<T extends Quiz | null>(
+  before: Quiz,
+  after: T,
+): Promise<T | Quiz> {
+  let saved: T | Quiz = after;
+  await write(async (db) => {
+    // One transaction to look and to write, so that no other tab can write in between.
+    const { store, done } = db.transaction("quizzes", "readwrite");
+    async function change() {
+      const stored = await store.get(before.mode);
+      if (isReadable(stored) && isAhead(stored.quiz, before)) {
+        saved = stored.quiz;
+      } else if (after) {
+        await store.put({ format: QUIZ_FORMAT, quiz: after }, before.mode);
+      } else {
+        await store.delete(before.mode);
+      }
+    }
+    await Promise.all([change(), done]);
+  });
+  return saved;
 }

@@ -143,7 +143,7 @@ test("Enter starts no quiz before the unfinished ones are read, which it could r
   answer(null);
   await screen.findByRole("button", { name: "Start quiz" });
   await user.keyboard("{Enter}");
-  expect(router.state.location.pathname).toBe("/quiz");
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe("/quiz"));
 });
 
 test.each([

@@ -150,7 +150,7 @@ test("starting saves a new quiz, records it once and opens it", async () => {
 
   await user.click(screen.getByRole("button", { name: "Start" }));
 
-  expect(screen.getByText("At /quiz")).toBeInTheDocument();
+  expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   const saved = await readQuiz("practice");
   expect(saved?.questions).toHaveLength(3);
   expect(screen.getByText(`practice ${saved?.id}`)).toBeInTheDocument();
@@ -177,8 +177,10 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
   await renderStartAndRead();
 
   await user.click(screen.getByRole("button", { name: "Start" }));
-  expect(confirm).toHaveBeenCalledExactlyOnceWith(
-    "You have an unfinished practice quiz (question 2 of 3). Start a new one and lose those answers?",
+  await waitFor(() =>
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(
+      "You have an unfinished practice quiz (question 2 of 3). Start a new one and lose those answers?",
+    ),
   );
   expect(screen.getByText("At /")).toBeInTheDocument();
   expect((await readQuiz("practice"))?.id).toBe("earlier");
@@ -186,7 +188,7 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
 
   confirm.mockReturnValue(true);
   await user.click(screen.getByRole("button", { name: "Start" }));
-  expect(screen.getByText("At /quiz")).toBeInTheDocument();
+  expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   expect((await readQuiz("practice"))?.id).not.toBe("earlier");
 });
 
@@ -203,7 +205,7 @@ test("a quiz without answers, or a finished one, is replaced without asking", as
     await writeQuiz(quiz);
     await renderStartAndRead();
     await user.click(screen.getByRole("button", { name: "Start" }));
-    expect(screen.getByText("At /quiz")).toBeInTheDocument();
+    expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   }
   expect(confirm).not.toHaveBeenCalled();
 });
@@ -214,6 +216,7 @@ test("a quiz started while the saved one is still being read isn't overwritten b
 
   // At once, before the database has answered.
   fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  await screen.findByText("At /quiz");
   await waitFor(() =>
     expect(client.getQueryState(["quiz", "practice"])?.fetchStatus).toBe(
       "idle",
@@ -243,20 +246,22 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
 
   // A new practice quiz leaves the exam alone, without asking.
   await user.click(screen.getByRole("button", { name: "Start" }));
+  expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
-  expect(screen.getByText("At /quiz")).toBeInTheDocument();
   expect((await readQuiz("exam"))?.id).toBe("the-exam");
 
   // A new exam asks about the exam.
   cleanup();
   await renderStartAndRead();
   await user.click(screen.getByRole("button", { name: "Start exam" }));
-  expect(confirm).toHaveBeenCalledExactlyOnceWith(
-    "You have an unfinished exam (question 3 of 3). Start a new one and lose those answers?",
+  await waitFor(() =>
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(
+      "You have an unfinished exam (question 3 of 3). Start a new one and lose those answers?",
+    ),
   );
   confirm.mockReturnValue(true);
   await user.click(screen.getByRole("button", { name: "Start exam" }));
-  expect(screen.getByText("At /exam")).toBeInTheDocument();
+  expect(await screen.findByText("At /exam")).toBeInTheDocument();
   const started = await readQuiz("exam");
   expect(started?.id).not.toBe("the-exam");
   expect(started?.mode).toBe("exam");
@@ -319,6 +324,37 @@ test("after a deletion, a new quiz starts without a question", async () => {
   await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
   await user.click(screen.getByRole("button", { name: "Start" }));
 
+  expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
-  expect(screen.getByText("At /quiz")).toBeInTheDocument();
+});
+
+test("the link keeps up with another tab, as soon as the visitor comes back", async () => {
+  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
+  await renderStartAndRead();
+  expect(links()).toEqual(["Continue practice quiz (1 of 3)"]);
+  await writeQuiz(earlier);
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByRole("link", { name: "Continue practice quiz (2 of 3)" });
+});
+
+test("another tab's answers aren't lost without a question, even if this tab hasn't seen them", async () => {
+  const user = userEvent.setup();
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
+  await renderStartAndRead();
+  await writeQuiz(earlier); // Its first answer, from the other tab.
+  expect(links()).toEqual(["Continue practice quiz (1 of 3)"]);
+
+  await user.click(screen.getByRole("button", { name: "Start" }));
+
+  await waitFor(() =>
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(
+      "You have an unfinished practice quiz (question 2 of 3). Start a new one and lose those answers?",
+    ),
+  );
+  expect(links()).toEqual(["Continue practice quiz (2 of 3)"]);
+  expect(await readQuiz("practice")).toEqual(earlier);
 });

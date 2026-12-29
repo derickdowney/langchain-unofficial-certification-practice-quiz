@@ -20,6 +20,15 @@
   font-weight: bold;
 }
 
+/* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). Gray,
+   because the colors show how a choice was answered. */
+.quiz-notice {
+  padding: 0.5rem 0.75rem;
+  margin: 1rem 0 0;
+  background: var(--code);
+  border-left: 3px solid var(--border);
+}
+
 /* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at
    least as tall, and a longer one scrolls away under them. */
 main:has(> .quiz-arrows) {
@@ -76,6 +85,7 @@ html:has(.quiz-arrows) {
      and its theme button is never where the thumb expects "Next question". */
   main:has(> .question-card) {
     display: grid;
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
     min-height: 100lvh;
     padding-bottom: 0;
@@ -159,7 +169,7 @@ html:has(.quiz-arrows) {
   /* The arrows are on top of the row, which leaves room for one of them or for both. */
   .question-card,
   .question-card + .quiz-arrows {
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
   }
 
   .question-card + .quiz-arrows {

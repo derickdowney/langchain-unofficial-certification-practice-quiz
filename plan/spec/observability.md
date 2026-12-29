@@ -44,8 +44,8 @@ The quiz runs in the browser without calling the API, so the frontend records th
 |---|---|---|
 | all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.only`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version` |
 | `quiz.start` | "Start quiz" is clicked, or Enter starts it | |
-| `quiz.answer` | an answer is submitted | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
-| `quiz.finish` | "See results" | `app.quiz.correct_count`, `app.quiz.score_percent` |
+| `quiz.answer` | an answer is submitted, unless it doesn't count because another tab already had one | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
+| `quiz.finish` | "See results", once for each quiz | `app.quiz.correct_count`, `app.quiz.score_percent` |
 
 - `app.quiz.mode` is `practice` or `exam`.
 - `app.quiz.order` is `shuffled` or `by_topic` in Practice Mode, and always `shuffled` in an exam. Until task 5AK, it was `by_section` in an exam.

@@ -8,6 +8,7 @@
 - Flagging questions to come back to later (the owner decided against it in task 5H, after trying it)
 - Free-text search of the questions (Practice Mode filters by topic and tag instead)
 - Native mobile apps (the site should work in a phone's browser)
+- Showing an answer on another device at once, with an open connection or with regular requests (the owner decided against both in December 2026: see [history.md](history.md#on-another-device))
 - Leaderboards, ads, paid features or social features
 - Optional donations towards the running costs (an idea for later: see [disclaimer.md](disclaimer.md#donations-future))
 - Moving to ECS Fargate, a bigger AWS setup that costs about $50 a month (an idea for later: see [ecs-fargate.md](ecs-fargate.md))

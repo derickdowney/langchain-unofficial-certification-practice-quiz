@@ -11,6 +11,7 @@ import {
   choice,
   even,
   heading,
+  recorded,
   refresh,
   renderPage,
   renderQuiz,
@@ -39,8 +40,6 @@ beforeEach(() => {
   vi.mocked(saveAttempt).mockClear();
 });
 
-const recorded = () => vi.mocked(recordAction).mock.calls.map(([name]) => name);
-
 test("the last question leads to the results, with every answer", async () => {
   const user = userEvent.setup();
   await renderQuiz();
@@ -67,13 +66,13 @@ test("records each answer and the finish once", async () => {
   await user.click(choice(/False/));
   await user.click(button("See results"));
 
-  const calls = vi.mocked(recordAction).mock.calls;
-  expect(calls.map(([name]) => name)).toEqual([
+  expect(await recorded()).toEqual([
     "quiz.answer",
     "quiz.answer",
     "quiz.answer",
     "quiz.finish",
   ]);
+  const { calls } = vi.mocked(recordAction).mock;
   const quiz = {
     "quiz.id": "quiz-1",
     "quiz.mode": "practice",
@@ -148,7 +147,9 @@ test("a refresh after the last question shows the results again", async () => {
   expect(
     await screen.findByText("Finished with [[1],[0,2],[1]]"),
   ).toBeInTheDocument();
-  expect(recorded().filter((name) => name === "quiz.finish")).toHaveLength(1);
+  expect(
+    (await recorded()).filter((name) => name === "quiz.finish"),
+  ).toHaveLength(1);
   // Saved once, on "See results", and not again by the refresh.
   expect(saveAttempt).toHaveBeenCalledOnce();
   await vi.mocked(saveAttempt).mock.results[0].value;
@@ -172,6 +173,7 @@ test("an unfinished quiz saves no attempt", async () => {
   await renderQuiz();
   await answerSky(user);
 
+  expect(await recorded()).toEqual(["quiz.answer"]);
   expect(saveAttempt).not.toHaveBeenCalled();
 });
 

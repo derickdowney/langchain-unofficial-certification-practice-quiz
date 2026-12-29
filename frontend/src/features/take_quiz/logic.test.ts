@@ -2,9 +2,12 @@ import { expect, test } from "vitest";
 import {
   answeredQuestions,
   answerQuestion,
+  isAhead,
   isFinished,
   nextQuestion,
+  otherTabNotice,
   quizAttributes,
+  showsNotice,
   startQuiz,
   toAttempt,
   type Quiz,
@@ -129,6 +132,80 @@ test("nextQuestion waits for an answer", () => {
   const quiz = startQuiz("quiz-1", STARTED_AT, request);
   expect(nextQuestion(quiz)).toBe(quiz);
   expect(nextQuestion(answerQuestion(quiz, [0])).position).toBe(1);
+});
+
+/** The first question answered with choice 0, and the second one on screen. */
+const mine: Quiz = {
+  ...startQuiz("quiz-1", STARTED_AT, request),
+  answers: [[0]],
+  position: 1,
+};
+const LATER = "2026-12-16T21:43:43.000Z";
+
+test.each<{ name: string; saved: Quiz; ahead: boolean; notice?: string }>([
+  { name: "the same", saved: { ...mine }, ahead: false },
+  {
+    name: "from before the last step",
+    saved: { ...mine, position: 0 },
+    ahead: false,
+  },
+  {
+    name: "from before the first answer",
+    saved: { ...mine, answers: [], position: 0 },
+    ahead: false,
+  },
+  {
+    name: "one answer further",
+    saved: { ...mine, answers: [[0], [0, 2]] },
+    ahead: true,
+    notice: "An answer was already submitted for question 2 in another tab.",
+  },
+  {
+    name: "two answers further",
+    saved: { ...mine, answers: [[0], [1], [1]], position: 3 },
+    ahead: true,
+    notice: "An answer was already submitted for question 2 in another tab.",
+  },
+  {
+    name: "with another answer to the same question",
+    saved: { ...mine, answers: [[1]], position: 0 },
+    ahead: true,
+    notice: "An answer was already submitted for question 1 in another tab.",
+  },
+  {
+    name: "on the next question, with the same answers",
+    saved: { ...mine, position: 2 },
+    ahead: true,
+  },
+  {
+    name: "a quiz that started later",
+    saved: { ...mine, id: "quiz-2", startedAt: LATER, answers: [] },
+    ahead: true,
+    notice: "You started this quiz in another tab.",
+  },
+])("the saved quiz is $name", ({ saved, ahead, notice }) => {
+  expect(isAhead(saved, mine)).toBe(ahead);
+  expect(otherTabNotice(saved, mine)?.text.slice(0, notice?.length)).toBe(
+    notice,
+  );
+});
+
+test("the notice stays up to the first question that has no answer yet", () => {
+  // The other tab has also answered question 2, but not gone on from it.
+  const saved = { ...mine, answers: [[0], [1]] };
+  const notice = otherTabNotice(saved, mine)!;
+  const at = (position: number) => ({ ...saved, position });
+  expect([1, 2, 3].map((place) => showsNotice(at(place), notice))).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(showsNotice({ ...at(1), id: "quiz-2" }, notice)).toBe(false);
+});
+
+test("a quiz that started earlier is never ahead, however far it got", () => {
+  const newer = { ...mine, id: "quiz-2", startedAt: LATER, answers: [] };
+  expect(isAhead(mine, newer)).toBe(false);
 });
 
 test("the quiz is finished after the last question", () => {

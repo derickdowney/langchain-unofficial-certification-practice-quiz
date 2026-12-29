@@ -1,8 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import {
+  SMALL_PHONE,
   acceptDisclaimer,
   answer,
   chooseWholeExam,
+  expectApart,
   questionOnScreen,
 } from "./helpers.ts";
 
@@ -72,6 +74,79 @@ test("a reload in the middle of a quiz goes on at the same question, even with t
     .getByRole("link", { name: "Continue practice quiz (3 of 10)" })
     .click();
   await expect(third).toBeVisible();
+});
+
+/** As when the visitor comes back to a tab. Playwright shows all tabs at once, so the browser never says so. */
+const comeBackTo = (tab: Page) =>
+  tab.evaluate(
+    'document.dispatchEvent(new Event("visibilitychange", { bubbles: true }))',
+  );
+
+test("with the same quiz in two tabs, the first answer counts, and no tab stays behind", async ({
+  browser,
+  baseURL,
+}) => {
+  // A small phone has the least room for the message.
+  const phone = { ...devices["Pixel 7"], viewport: SMALL_PHONE };
+  const context = await browser.newContext({ ...phone, baseURL });
+  const [first, second, start] = [
+    await context.newPage(),
+    await context.newPage(),
+    await context.newPage(),
+  ];
+  const heading = (tab: Page, number: number) =>
+    tab.getByRole("heading", { name: `Question ${number} of 10` });
+  await first.goto("/");
+  await acceptDisclaimer(first);
+  await first.getByRole("button", { name: "Start quiz" }).click();
+  await expect(heading(first, 1)).toBeVisible();
+  await expect(async () => {
+    await second.goto("/quiz");
+    await expect(heading(second, 1)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 10_000 });
+  await start.goto("/");
+
+  for (const number of [1, 2]) {
+    await expect(heading(first, number)).toBeVisible();
+    await answer(first, await questionOnScreen(first));
+    await first.getByRole("button", { name: "Next question" }).click();
+  }
+  await expect(heading(first, 3)).toBeVisible();
+  // The first tab saves in the background, so this may take more than one look.
+  await expect(async () => {
+    await comeBackTo(start);
+    await expect(
+      start.getByRole("link", { name: "Continue practice quiz (3 of 10)" }),
+    ).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+
+  // The second tab knows nothing yet, as in a window next to the first one.
+  await second.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+  await expect(heading(second, 1)).toBeAttached();
+  await answer(second, await questionOnScreen(second));
+  const notice = second.getByRole("alert");
+  await expect(notice).toHaveText(
+    "An answer was already submitted for question 1 in another tab.",
+  );
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(heading(second, 3)).toBeInViewport({ ratio: 1 });
+  await expectApart(
+    second.getByText("Not affiliated with LangChain"),
+    notice,
+    heading(second, 3),
+  );
+
+  // From there, it goes on as usual.
+  await answer(second, await questionOnScreen(second));
+  await second.getByRole("button", { name: "Next question" }).click();
+  await expect(heading(second, 4)).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(async () => {
+    await comeBackTo(first);
+    await expect(heading(first, 4)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await expect(first.getByRole("alert")).toHaveCount(0);
+  await context.close();
 });
 
 test("a visitor deletes both unfinished quizzes, and the page moves up", async ({

@@ -92,6 +92,58 @@ export function nextQuestion(quiz: Quiz): Quiz {
   return isAnswered(quiz) ? { ...quiz, position: quiz.position + 1 } : quiz;
 }
 
+/** The first question whose answer in `saved` isn't in `mine`, counted from 0, or -1 if there is none. */
+function firstNewAnswer(saved: Quiz, mine: Quiz): number {
+  return saved.answers.findIndex(
+    (selected, i) => selected.join() !== mine.answers[i]?.join(),
+  );
+}
+
+/**
+ * Whether the saved quiz has got further than this tab's copy. Then the visitor has gone on with it in another
+ * tab, or has started a new one there.
+ */
+export function isAhead(saved: Quiz, mine: Quiz): boolean {
+  return saved.id === mine.id
+    ? firstNewAnswer(saved, mine) !== -1 || saved.position > mine.position
+    : saved.startedAt > mine.startedAt;
+}
+
+/** Tells the visitor what they have already done in another tab. */
+export interface OtherTabNotice {
+  text: string;
+  quizId: string;
+  /** The first question that has no answer yet, counted from 0. The notice stays until the visitor leaves it. */
+  until: number;
+}
+
+/**
+ * For a step that doesn't count, because the saved quiz `isAhead`. There is nothing to tell if the visitor
+ * only went on to the next question in both tabs.
+ */
+export function otherTabNotice(saved: Quiz, mine: Quiz): OtherTabNotice | null {
+  const notice = { quizId: saved.id, until: saved.answers.length };
+  if (saved.id !== mine.id) {
+    const text =
+      "You started this quiz in another tab. It replaced the one that was open here.";
+    return { ...notice, text };
+  }
+  const answered = firstNewAnswer(saved, mine);
+  if (answered === -1) {
+    return null;
+  }
+  const text = `An answer was already submitted for question ${answered + 1} in another tab.`;
+  return { ...notice, text };
+}
+
+/**
+ * Whether the notice is still on the page. Not only for the question that was on screen: an Enter right after the
+ * answer would skip it.
+ */
+export function showsNotice(quiz: Quiz, notice: OtherTabNotice): boolean {
+  return notice.quizId === quiz.id && quiz.position <= notice.until;
+}
+
 /** Each answered question with the ids of its selected choices, in quiz order. */
 export function answeredQuestions(
   quiz: Quiz,
