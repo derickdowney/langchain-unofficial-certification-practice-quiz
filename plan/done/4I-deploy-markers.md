@@ -3,7 +3,6 @@
 **Needs:** 4D
 **Implements:** plan/spec/on-call.md ("Deploys are visible")
 **Who:** agent, with one step for the owner
-**Status:** ready
 
 ## Goal
 Every deploy and every rollback puts a marker, a vertical line, on Honeycomb's graphs. Whoever looks into a problem then sees at once whether it started with a deploy, which is the most common cause.
@@ -38,3 +37,12 @@ Every deploy and every rollback puts a marker, a vertical line, on Honeycomb's g
 - After a deploy and after a rollback, the owner sees both markers in Honeycomb's `production` environment, on a graph of either dataset, and a click on the deploy's marker opens the commit. Deploy again afterwards, so that the newest version is live.
 - With a wrong parameter name, tried on purpose once, the deploy still succeeds and shows a warning. Change it back.
 - The log doesn't show the key.
+
+## Outcome
+- **Done on December 29, 2026** (`0cda473`). After two releases and a rollback, the owner saw all the markers on the graph of each dataset, and on the one for all of `production`.
+- **Not as in step 2:** the commit's title comes from `git log`, and not from GitHub's event through `env:`. A release by hand has no commit in its event, so its marker would have had no title.
+- **Not in the steps:** a rollback's marker has a link too, to its run on GitHub.
+- **Instead of trying a wrong parameter name,** we released once before the key existed. The new version went live, and the deploy showed the warning.
+- **The key isn't in the public logs** of any of these runs.
+- **Honeycomb's documentation says** that the markers of an environment are hidden on the graph of a single dataset by default. The owner saw them there all the same.
+- **Found on the way:** every release makes a new version, even of the same commit. So the version before the live one isn't always a better one. The runbook now says when to type a number.

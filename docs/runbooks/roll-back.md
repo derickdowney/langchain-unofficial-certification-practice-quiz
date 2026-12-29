@@ -12,7 +12,12 @@ version went live, and links to GitHub.
 
 1. Open the repository's **Actions** tab, on github.com or in the GitHub app.
 2. Pick **Roll back production**, then **Run workflow**, and keep the branch `main`.
-3. Leave **version** empty to go back one version, or type a version number to go back further.
+3. Leave **version** empty to go back one version. Type a lower number instead if the version before
+   is no better than the live one:
+   - It runs the same code, because the last commit was released more than once by hand.
+   - It's the one that you rolled back from earlier, and the fix that's live now didn't help.
+
+   The commands below show which commit a version runs.
 4. Run it. It checks that the older version answers its health check, moves `live` to it, then
    checks https://langchain-quiz.com/api/health. If the older version doesn't answer, nothing
    changes, and the run fails with a message saying so.

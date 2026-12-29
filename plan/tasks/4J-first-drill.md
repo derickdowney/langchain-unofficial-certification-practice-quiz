@@ -35,7 +35,7 @@ A workflow, "Game day", publishes one extra Lambda version with `FAULT_INJECTION
    - Then wait for the version with `published-version-active`, invoke it with `infra/health-event.json` as the deploy does, and only then move the alias. A typo in the fault stops the app from starting (4G), and such a version must not go live.
    - It sends no marker to Honeycomb.
 3. Write `docs/postmortems/README.md`: what a postmortem is for, that it is blameless, and a template with **Summary**, **Impact**, **Timeline** (with times), **What caused it**, **What went well**, **What didn't**, and **What we'll change** (each item a task in `plan/tasks/`, or a commit).
-4. Check with actionlint (the command is in 4I), hand over, commit what the owner staged, and ask the owner whether to push. The drill needs the workflow to be on GitHub.
+4. Check with actionlint (`docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`), hand over, commit what the owner staged, and ask the owner whether to push. The drill needs the workflow to be on GitHub.
 
 **The drill (owner and agent together)**
 
