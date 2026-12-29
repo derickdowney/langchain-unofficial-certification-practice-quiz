@@ -3,7 +3,7 @@
 **Needs:** 7B
 **Implements:** plan/spec/on-call.md
 **Who:** agent
-**Status:** outline
+**Status:** on hold, like 4F
 
 ## Goal
 Every alert that can page has a runbook in `docs/runbooks/`, which the page links to.

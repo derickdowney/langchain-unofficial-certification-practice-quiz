@@ -3,7 +3,7 @@
 **Needs:** 7A, 7E, 4F
 **Implements:** plan/spec/observability.md, plan/spec/on-call.md
 **Who:** agent, with the owner in Honeycomb
-**Status:** outline
+**Status:** on hold, like 4F
 
 ## Goal
 Each SLO has a burn alert that reaches PagerDuty with high or low urgency.

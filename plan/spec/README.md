@@ -16,7 +16,7 @@ Someone who passes this quiz consistently can be confident of passing the offici
 
 The project is also a learning exercise for its owner. It gives hands-on experience with:
 - running a website for outside users and monitoring it with **OpenTelemetry tracing in Honeycomb**
-- being **on call** for that website with **PagerDuty**: getting paged when it breaks, responding to the incident and writing up what happened
+- being **on call** for that website with **PagerDuty**: getting paged when it breaks, responding to the incident and writing up what happened. This is on hold (see [on-call.md](on-call.md))
 - hosting a website on **AWS**, with its setup written as code in **Terraform**
 - adding sign-in with **WorkOS**
 - building a **LangChain deep agent** into a real product
@@ -27,7 +27,7 @@ The project is also a learning exercise for its owner. It gives hands-on experie
 - Questions can be added, changed or removed without touching application code.
 - The whole quiz works without signing in, in both modes. Signing in will add saved history, and quizzes that can be continued on another device (phase 6).
 - Any user action can be followed from start to finish in Honeycomb, from the click in the browser to the database query.
-- When the live site breaks, the person on call is paged. The page links to a runbook and to the Honeycomb data needed to find the cause.
+- When the live site breaks, the person on call is paged. The page links to a runbook and to the Honeycomb data needed to find the cause. (On hold.)
 
 ## Users
 
@@ -36,7 +36,7 @@ The project is also a learning exercise for its owner. It gives hands-on experie
 | Visitor | Takes quizzes in either mode without an account. Their history stays in their browser. |
 | Signed-in learner (phase 6) | Takes quizzes too. Their history and their unfinished quizzes are saved to their account, and are available on any device. |
 | Content author | Writes and edits questions in content files (see [question-bank.md](question-bank.md)). |
-| On-call responder | The project owner. Gets paged through PagerDuty when the live site has a problem, fixes it and writes up what happened (see [on-call.md](on-call.md)). |
+| On-call responder (on hold) | The project owner. Gets paged through PagerDuty when the live site has a problem, fixes it and writes up what happened (see [on-call.md](on-call.md)). |
 
 ## Map
 
@@ -49,7 +49,7 @@ The project is also a learning exercise for its owner. It gives hands-on experie
 | [history.md](history.md) | Attempt history when signed in or not, going on with a quiz on another device, and grading on the server |
 | [sign-in.md](sign-in.md) | Optional sign-in with WorkOS, and the session cookie. Not built yet |
 | [observability.md](observability.md) | Tracing to Honeycomb: every custom span and attribute, how to find a trace, and the plan's limits |
-| [on-call.md](on-call.md) | PagerDuty, incident response, runbooks and game days |
+| [on-call.md](on-call.md) | PagerDuty, incident response, runbooks and game days. On hold |
 | [study-coach.md](study-coach.md) | The future study coach agent. Not planned yet |
 | [bank-loading.md](bank-loading.md) | Loading the bank once, IndexedDB and background refresh |
 | [architecture.md](architecture.md) | Database, hosting and technology stack |

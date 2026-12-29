@@ -3,7 +3,7 @@
 **Needs:** 3A, 4E, 4F
 **Implements:** plan/spec/on-call.md, plan/spec/observability.md
 **Who:** agent, with the owner for the steps in Honeycomb and on the phone
-**Status:** ready
+**Status:** on hold, like 4F
 
 ## Goal
 When visitors can't load the questions, the owner is paged within a few minutes. The page leads to a runbook that says what to check first. Without its questions the site is useless, which makes this the right first alert. The drill in 4J tries it out.

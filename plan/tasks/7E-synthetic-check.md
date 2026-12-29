@@ -3,7 +3,7 @@
 **Needs:** 4D, 6J
 **Implements:** plan/spec/on-call.md, plan/spec/scope.md
 **Who:** agent
-**Status:** outline
+**Status:** on hold, like 4F
 
 ## Goal
 The main journeys run against production on a schedule, so that alerts have steady traffic to judge. The check also reports when the site doesn't answer at all, because then the app sends no traces.

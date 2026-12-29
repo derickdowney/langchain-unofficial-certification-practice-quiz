@@ -25,10 +25,10 @@ It's called `<KEY>-<slug>.md`. The key is the phase and a letter, never changes,
 ## The phases
 
 1. Foundations, 2. Question content, 3. Walking skeleton: finished
-4. Go live and on call: the site is live. Left are the alerts, and the first drill
+4. Go live and on call: the site is live. The alerts and the first drill are on hold
 5. Quiz features
 6. Accounts and history on the server
-7. Reliability. 7H comes first, because it decides what the alerts can be
+7. Reliability: on hold, like the alerts. 7H would come first, because it decides what they can be
 8. Real questions. Only the owner starts these, when there are new notes from the course
 
 ## Keeping it small

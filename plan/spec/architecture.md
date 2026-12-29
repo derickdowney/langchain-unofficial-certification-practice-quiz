@@ -66,7 +66,7 @@ The same image also runs outside Lambda, so the app isn't tied to it. [ecs-farga
 | Question content | Plain text files in a format of our own, which the import command checks |
 | Authentication | WorkOS AuthKit with the WorkOS Python SDK |
 | Observability | OpenTelemetry → Honeycomb (OTLP) |
-| On-call and incidents | PagerDuty, paged by Honeycomb triggers and SLO burn alerts |
+| On-call and incidents | Nothing yet. PagerDuty, with alerts from Honeycomb, is on hold (see [on-call.md](on-call.md)) |
 | Study coach (future) | LangChain deep agents (managed deep agents, `mda` CLI) on LangSmith |
 | Frontend tests | Vitest + React Testing Library; Playwright for end-to-end tests |
 | Local development | Docker Compose (Postgres) |

@@ -3,7 +3,7 @@
 **Needs:** 7D
 **Implements:** plan/spec/on-call.md
 **Who:** the owner responds; an agent prepares the drill
-**Status:** outline
+**Status:** on hold, like 4F
 
 ## Goal
 The app is cut off from Neon on purpose, and the owner handles the page as if it were real. It ends with a postmortem.

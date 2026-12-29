@@ -13,3 +13,4 @@ The live site has its normal disclaimer, and search engines may list it.
 - The label is `SITE_STATUS`, on the start page. Its margin is also the gap below the site's name, which then needs one of its own.
 - `noindex` is a tag in `frontend/index.html`.
 - Rename the key `disclaimer-accepted` (`Disclaimer.tsx`), so that everyone sees the new text once.
+- Afterwards, ask the owner once whether they want to look at alerts again (4F).

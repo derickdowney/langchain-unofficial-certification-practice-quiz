@@ -3,7 +3,7 @@
 **Needs:** 4D, 6G, 7H
 **Implements:** plan/spec/observability.md
 **Who:** agent, with the owner in Honeycomb
-**Status:** outline
+**Status:** on hold, like 4F
 
 ## Goal
 Honeycomb SLOs for loading the question bank, finishing a quiz, saving an attempt and signing in, as far as the plan chosen in 7H allows.

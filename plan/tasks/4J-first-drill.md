@@ -3,7 +3,7 @@
 **Needs:** 4G, 4H, 4I
 **Implements:** plan/spec/on-call.md ("Game days", and the five steps of handling an incident)
 **Who:** the owner responds; an agent prepares the drill, breaks the site and helps write it up
-**Status:** ready
+**Status:** on hold, like 4F
 
 ## Goal
 Break the question bank in production on purpose and handle the page as if it were real. This shows that the whole chain works, from a failing request to a ringing phone to a fixed site, before a real problem does. It ends with a short postmortem.

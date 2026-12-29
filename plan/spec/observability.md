@@ -9,12 +9,11 @@
   - whether the user is signed in (from phase 6 on)
   - the app version
 - Telemetry contains no personal data: no names, no emails, no IP addresses, and no text that someone typed. The tracing library records the caller's IP address, so `shared/telemetry.py` overwrites it. A signed-in user is only an internal ID, `app.user.id`.
-- From phase 7 on, Honeycomb boards, SLOs and alerts (triggers) cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
+- SLOs, alerts (triggers) and a board for each journey are on hold, with all of phase 7 (see [on-call.md](on-call.md)). They would cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
   - loading the question bank
   - finishing a quiz, in either mode
   - saving an attempt
   - signing in
-- Production alerts page the person on call through PagerDuty (see [on-call.md](on-call.md)).
 - Development and production use separate Honeycomb environments.
 
 ## Looking at traces
@@ -30,7 +29,7 @@ Checked in December 2026 on honeycomb.io/pricing:
 - **Free:** 2 triggers and no SLOs.
 - **Pro** (from $150 a month): 100 triggers and 2 SLOs. More need the Enterprise plan.
 
-The project uses the Free plan through phase 6. Phase 4's first paging alert uses one of its two triggers. The four SLOs listed above don't fit the Free plan, and only two fit Pro, so the owner chooses the plan at the start of phase 7 (task 7H) and the phase 7 tasks are fitted to it.
+The project uses the Free plan. The first alert (4H) would use one of its two triggers. The four SLOs listed above don't fit it, and only two fit Pro, so phase 7 would start with choosing the plan (7H).
 
 ## Telemetry setup
 - **Backend:** the OpenTelemetry Python SDK automatically instruments FastAPI, SQLAlchemy and outgoing HTTP calls. Custom spans and attributes come from a small helper in `shared/`. Data goes to Honeycomb over OTLP. In production the backend runs on Lambda, which pauses it between requests, so it sends its traces before each response ends (`FlushTelemetry`).
