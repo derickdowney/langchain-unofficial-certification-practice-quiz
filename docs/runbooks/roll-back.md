@@ -4,6 +4,10 @@ Use this when the site broke after a deploy: it puts the previous version of the
 under a minute. Each deploy is a numbered version of the Lambda function, and visitors get whichever
 version the alias `live` points at. A rollback only moves that alias.
 
+**To see whether it started with a deploy,** look at a graph in Honeycomb's `production` environment.
+Every deploy and every rollback is a vertical line there, a marker. Its text says which commit or
+version went live, and links to GitHub.
+
 ## On GitHub (from a phone too)
 
 1. Open the repository's **Actions** tab, on github.com or in the GitHub app.

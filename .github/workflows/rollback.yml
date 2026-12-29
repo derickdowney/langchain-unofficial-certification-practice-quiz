@@ -36,6 +36,7 @@ jobs:
           mask-aws-account-id: true
 
       - name: Put the earlier version live
+        id: rollback
         env:
           REQUESTED: ${{ inputs.version }}
         run: |
@@ -63,6 +64,7 @@ jobs:
                 response.json > /dev/null && jq -e '.statusCode == 200' response.json > /dev/null; then
               aws lambda update-alias --function-name "$FUNCTION" --name live --function-version "$target" > /dev/null
               echo "Version $target is live."
+              echo "message=Back to version $target (was $live)" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             # Only these two fields: an error's full text could show settings.
@@ -70,6 +72,23 @@ jobs:
           done
           echo "::error::Version $target didn't pass its health check, so the live version is unchanged."
           exit 1
+
+      # Like a deploy's marker in ci.yml, which has the reasons. Its link leads to this run.
+      - name: Mark the rollback in Honeycomb
+        env:
+          MESSAGE: ${{ steps.rollback.outputs.message }}
+        run: |
+          marker=$(jq -n --arg message "$MESSAGE" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{type: "rollback", message: $message, url: $url}')
+          if key=$(aws ssm get-parameter --name /langchain-quiz/deploy/HONEYCOMB_MARKER_KEY --with-decryption --query Parameter.Value --output text) &&
+              echo "::add-mask::$key" &&
+              curl --fail --silent --show-error --max-time 10 --output /dev/null \
+                --header "X-Honeycomb-Team: $key" --json "$marker" https://api.honeycomb.io/1/markers/__all__; then
+            echo "Marked in Honeycomb: $MESSAGE"
+          else
+            echo "::warning::Honeycomb has no marker for this rollback, because it couldn't be sent. The site isn't affected."
+          fi
 
       - name: Check the site
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health

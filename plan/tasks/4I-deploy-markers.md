@@ -13,7 +13,7 @@ Every deploy and every rollback puts a marker, a vertical line, on Honeycomb's g
 - The repository is public, and so are the logs. GitHub masks only secrets and what `::add-mask::` names.
 
 ## Steps
-1. **Owner:** in Honeycomb's `production` environment, create a **configuration key** named `deploy-markers`, with only the permission "Manage Markers". An ingest key can't create markers. Only a team owner can create this kind of key. Then store it, in your own terminal:
+1. **Owner:** in Honeycomb's `production` environment, create a **configuration key** named `deploy-markers`, with only the permission "Markers" (the API's documentation calls it "Manage Markers"). An ingest key can't create markers. Only a team owner can create this kind of key. Then store it, in your own terminal:
    ```bash
    aws ssm put-parameter --profile langchain-quiz --type SecureString --name /langchain-quiz/deploy/HONEYCOMB_MARKER_KEY --value "$(pbpaste)"
    ```

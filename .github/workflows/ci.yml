@@ -272,6 +272,27 @@ jobs:
           echo "::error::Version $version didn't pass its health check, so the live version is unchanged."
           exit 1
 
+      # A vertical line on Honeycomb's graphs, which shows whether a problem started with this
+      # deploy. Visitors already have the new version, so a marker that can't be sent is a warning,
+      # and never fails the deploy.
+      - name: Mark the deploy in Honeycomb
+        if: steps.app.outputs.changed == 'true'
+        run: |
+          # The commit's title comes from git, not from GitHub's event: pasted in from there, its text
+          # could run as a command. It would also be missing when the workflow is started by hand.
+          marker=$(jq -n --arg message "$(git log -1 --format='%h %s')" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
+            '{type: "deploy", message: $message, url: $url}')
+          # __all__ puts it on the graphs of the browser's data and of the API's.
+          if key=$(aws ssm get-parameter --name /langchain-quiz/deploy/HONEYCOMB_MARKER_KEY --with-decryption --query Parameter.Value --output text) &&
+              echo "::add-mask::$key" &&
+              curl --fail --silent --show-error --max-time 10 --output /dev/null \
+                --header "X-Honeycomb-Team: $key" --json "$marker" https://api.honeycomb.io/1/markers/__all__; then
+            echo "Marked in Honeycomb: $(jq -r .message <<< "$marker")"
+          else
+            echo "::warning::Honeycomb has no marker for this deploy, because it couldn't be sent. The site isn't affected."
+          fi
+
       - name: Check the site
         if: steps.commit.outputs.newest == 'true'
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health

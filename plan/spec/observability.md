@@ -21,6 +21,7 @@
 - **Each environment has two datasets:** `langchain-quiz-api` for the backend, and `langchain-quiz-web` for the browser. The `app.quiz.` attributes are only in the second one.
 - **The backend's attributes have their older names:** `http.route`, `http.status_code`, `db.system` and `db.statement`. Use these in queries and alerts.
 - **Only addresses with `/api/` are traced,** so a broken file of the frontend never shows up.
+- **Every deploy and every rollback is a marker** in `production`: a vertical line on the graphs of both datasets, with a link to the commit, or to the rollback's run on GitHub. Only a new version of the app gets one, and not a change of the questions.
 - **To find one request again,** send it with a `traceparent` header and a trace ID that you chose, then filter by `trace.trace_id`. A missing root span is normal then.
 - **A new span or attribute is done once someone has seen it there.** Agents have no access yet (4K), so ask the owner to look.
 

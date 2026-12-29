@@ -2,7 +2,7 @@
 
 **On hold, by the owner's decision in December 2026: there are no alerts.** PagerDuty had just dropped its Free plan, and the owner liked none of the other ways. They may look at it again at the very end, when the site is finished (8L). Until then, nobody is told when the live site breaks. The tasks that wait are 4F, 4H, 4J and all of phase 7.
 
-**What works today** is the [rollback](../../docs/runbooks/roll-back.md), and breaking a route on purpose (`backend/shared/fault_injection.py`). The deploy markers (4I) don't need alerts, and are still to come. Everything else below is the plan for later.
+**What works today** is the [rollback](../../docs/runbooks/roll-back.md), the markers that show each deploy in Honeycomb, and breaking a route on purpose (`backend/shared/fault_injection.py`). Everything else below is the plan for later.
 
 The owner is on call for the live site, the way a developer on a software team would be. PagerDuty handles the on-call side (see "On-call with PagerDuty" below).
 
@@ -28,5 +28,5 @@ The owner is on call for the live site, the way a developer on a software team w
 - **Set up as a team would be.** There is one PagerDuty service for the production app, with an escalation policy and an on-call schedule. The owner is the only person on the schedule at first, but others can join the rotation later without other changes.
 - **Only production pages.** Only the production Honeycomb environment is connected to PagerDuty. Development alerts never page anyone.
 - **Every page carries its context.** Each alert links to its runbook and to the Honeycomb board or query to start from.
-- **Deploys are visible.** Each deploy and each rollback puts a marker on Honeycomb's graphs (4I), so a responder can quickly see whether one lines up with the problem. PagerDuty shows them only with a paid add-on.
+- **Deploys are visible.** Each deploy and each rollback puts a marker on Honeycomb's graphs, so a responder can quickly see whether one lines up with the problem. PagerDuty shows them only with a paid add-on.
 - PagerDuty keys are secrets, like the Honeycomb keys, and are never committed.

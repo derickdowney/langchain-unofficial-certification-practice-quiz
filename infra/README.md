@@ -35,7 +35,7 @@ Everything is in `us-east-2`, the only region the AWS account allows for this ki
   credential_process = aws configure export-credentials --profile langchain-quiz-terraform-role --format process
   region = us-east-2
   ```
-- **The secrets**, in Parameter Store: `/langchain-quiz/production/` for the app, and `/langchain-quiz/deploy/` for deploys. They were put there with the AWS CLI in 4C. Terraform only grants access to them, by name.
+- **The secrets**, in Parameter Store: `/langchain-quiz/production/` for the app, and `/langchain-quiz/deploy/` for deploys: the database's address, and the Honeycomb key for the deploy markers (`HONEYCOMB_MARKER_KEY`). They were put there with the AWS CLI. Terraform only grants access to them, by name.
 - **The name servers at Network Solutions**, where the domain is registered. They point at the zone in `dns.tf` (the output `name_servers`).
 - **Images and releases.** Deploys push images and move the `live` alias (4D). Terraform ignores those two settings (`ignore_changes` in `lambda.tf`). Otherwise the next apply would put an old version of the site back. The first image was pushed by hand. `data.aws_ecr_image.first` picks the newest image when the function is created, so the repository must hold an image before then.
 
