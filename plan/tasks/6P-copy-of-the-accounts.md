@@ -1,0 +1,20 @@
+# 6P: Keep a copy of the accounts' quizzes
+
+**Needs:** 6E
+**Implements:** plan/spec/architecture.md
+**Who:** agent, once the owner has decided
+**Status:** outline
+
+## Goal
+What people have saved in their accounts survives a mistake of ours, such as a migration that deletes too much.
+
+## Good to know
+- **Nothing keeps a copy today.** Until phase 6, the database held only the questions, and an import brings those back from `content/`. An account's quizzes are only in the database: signing out deletes the browser's copy.
+- **Neon's Free plan can go back by 6 hours at most,** and keeps one snapshot, made by hand. The pay-as-you-go plan can go back by 7 days, for $0.20 a month for each GB. It also makes snapshots by itself and keeps them for up to 35 days, for $0.09 a month for each GB (Neon's documentation, December 2026).
+- **The repository is public, and so are the files that its workflows keep.** A copy has WorkOS's user IDs and what people answered. So it can't be there.
+- **Whoever deletes their account** (6K) must also disappear from the copies, at the latest after some weeks.
+
+## To decide
+- **How much may be lost?** A suggestion: one day.
+- **Where does the copy go?** A suggestion: once a day, a workflow writes one into a private S3 bucket, which deletes it after 30 days. That costs a few cents a month. If the site needs the pay-as-you-go plan anyway, its snapshots are simpler.
+- **Who tries to bring one back,** and how often? A copy that nobody has tried isn't one.

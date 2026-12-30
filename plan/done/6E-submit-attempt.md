@@ -52,3 +52,13 @@ The tables for quizzes, and the slices `save_attempt` (`POST /api/attempts`) and
 - `make check` passes, with the test that compares the models with the migrations.
 - With the emulator and the dev servers, a finished quiz of 239 questions is saved in one request. Print how long it takes: well below a second.
 - After the push, https://langchain-quiz.com/api/health says `ok`, and the site works as before.
+
+## Outcome
+- Built as planned. One statement adds a quiz or locks it (`lock_or_add`), so the same new quiz can also come twice at the same moment.
+- **Stricter than planned:** a revision must also belong to the question that was sent with it. Otherwise a quiz from another database would be saved with the wrong questions.
+- **Less strict:** the visitor's limit may be any number, because the page has no upper limit either.
+- The function for the times, planned for 6F, is here already: both answers have a time in them.
+- 239 questions take about 40 ms when they come finished, and one more answer takes 11 ms. An answer needs 132 bytes in the database.
+- Tried through PgBouncer too, because production has Neon's pooler, and with five devices at once on each of 170 quizzes.
+- What a real browser had saved in IndexedDB came back exactly the same.
+- **New outlines:** 6O, because one account could fill the database, and 6P, because nothing keeps a copy of the accounts. 6L now needs both.

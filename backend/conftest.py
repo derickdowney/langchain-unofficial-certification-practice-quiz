@@ -1,25 +1,33 @@
-"""Shared pytest fixtures: the test database, rebuilt from the migrations once per run, and WorkOS.
+"""Shared pytest fixtures: the test database, rebuilt from the migrations once per run, WorkOS, and
+what a test of a quiz in an account needs.
 
-The second one is a fake, so no test needs the network.
+WorkOS is a fake, so no test needs the network.
 """
 
 import json
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx2
 import jwt
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace import TracerProvider
-from sqlalchemy import Engine, text
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, select, text
+from sqlalchemy.orm import Session, sessionmaker
 
 from bootstrap.settings import Settings
 from bootstrap.sign_in import make_sign_in
+from hosts.web import create_app
 from shared.db import make_engine
-from shared.session import SignInDeps
+from shared.deps import AppDeps
+from shared.models import Attempt, AttemptAnswer, Base, Question, QuestionRevision, Topic
+from shared.session import SignInDeps, UserSession
+from shared.telemetry import instrument_app
 
 ALEMBIC_INI = Path(__file__).resolve().parent / "alembic.ini"
 
@@ -137,3 +145,149 @@ def workos(monkeypatch: pytest.MonkeyPatch) -> FakeWorkOS:
     # Below everything that the app sets up: its client, the limits and the tracing.
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", lambda self, request: fake(request))
     return fake
+
+
+# Three questions, each with the ids of its right choices and the number of all of them.
+QUESTIONS = {"sky-color": ([1], 4), "even-numbers": ([0, 2], 4), "one-plus-one": ([0], 2)}
+
+
+def add_bank(session: Session) -> dict[str, int]:
+    """Save `QUESTIONS`, and give the id of each one's revision."""
+    topic = Topic(path=["Course", "Sums"], position=0)
+    session.add_all([topic, *(Question(id=id) for id in QUESTIONS)])
+    session.flush()
+    revisions = [
+        QuestionRevision(
+            question_id=id,
+            number=1,
+            content_hash=id,
+            topic_id=topic.id,
+            type="multiple_select" if len(right) > 1 else "single_choice",
+            section="test",
+            prompt=f"{id}?",
+            choices=[{"id": n, "text": f"{n}", "correct": n in right} for n in range(count)],
+            sources=[],
+        )
+        for id, (right, count) in QUESTIONS.items()
+    ]
+    session.add_all(revisions)
+    session.flush()
+    return {revision.question_id: revision.id for revision in revisions}
+
+
+@pytest.fixture
+def bank(db_session: Session) -> dict[str, int]:
+    """The revisions' ids by question. The test's quizzes are about these three questions."""
+    return add_bank(db_session)
+
+
+@pytest.fixture
+def committed_bank(db_engine: Engine) -> Iterator[dict[str, int]]:
+    """The same, for a test with two connections: neither sees what the other hasn't committed.
+
+    Whatever the test commits is deleted afterwards.
+    """
+    with Session(db_engine) as session:
+        revisions = add_bank(session)
+        session.commit()
+    yield revisions
+    with db_engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(table.delete())
+
+
+QUIZ_ID = "5b0c1f2e-8d4a-4e7b-9a51-2f3c6d7e8a90"
+
+
+def make_quiz(
+    bank: dict[str, int], *selected: list[int], finished_at: str | None = None
+) -> dict[str, Any]:
+    """An exam of all questions as the browser sends it, with answers to the first of them.
+
+    The browser calls every answer right, whatever it is.
+    """
+    answers = [
+        {
+            "question_id": question_id,
+            "revision_id": revision_id,
+            "choice_order": list(reversed(range(QUESTIONS[question_id][1]))),
+            "selected": selected[place] if place < len(selected) else None,
+            "correct": True if place < len(selected) else None,
+        }
+        for place, (question_id, revision_id) in enumerate(bank.items())
+    ]
+    return {
+        "id": QUIZ_ID,
+        "mode": "exam",
+        "settings": {"topics": [], "tags": [], "only": None, "order": "shuffled", "length": None},
+        "bank_version": "3f9a1c",
+        "started_at": "2026-12-16T21:43:42.000Z",
+        "finished_at": finished_at,
+        "answers": answers,
+    }
+
+
+def open_api(
+    session_factory: sessionmaker[Session],
+    workos: FakeWorkOS,
+    user_id: str = "user_1",
+    provider: TracerProvider | None = None,
+    just_checked: bool = True,
+) -> TestClient:
+    """The API, with a client that is signed in as this user.
+
+    With `just_checked=False`, the first request asks WorkOS and brings a new cookie. Then the user
+    can only be `user_1`.
+    """
+    sign_in = workos.make_deps(provider)
+    session = UserSession(
+        user_id=user_id, session_id="session_1", email="you@example.com", refresh_token="refresh_1"
+    )
+    if just_checked:
+        sign_in.sessions.remember(session)
+    deps = AppDeps(
+        session_factory=session_factory,
+        app_env="test",
+        app_version="test",
+        content_dir=Path("unused"),
+        sign_in=sign_in,
+    )
+    app = create_app(deps)
+    if provider:
+        instrument_app(app, provider)
+    return TestClient(app, headers={"Cookie": f"session={session.seal(sign_in.cookie_key)}"})
+
+
+@pytest.fixture
+def session_factory(db_session: Session) -> sessionmaker[Session]:
+    """For the app under test. Its commits are rolled back with everything else."""
+    return sessionmaker(bind=db_session.connection(), join_transaction_mode="create_savepoint")
+
+
+@pytest.fixture
+def api(session_factory: sessionmaker[Session], workos: FakeWorkOS) -> TestClient:
+    """The API, signed in as `user_1`."""
+    return open_api(session_factory, workos)
+
+
+def saved_quizzes(session: Session) -> list[tuple[Any, ...]]:
+    """Every row of both tables, to compare before and after."""
+    attempts = select(Attempt.__table__).order_by(Attempt.id)
+    answers = select(AttemptAnswer.__table__).order_by(
+        AttemptAnswer.attempt_id, AttemptAnswer.position
+    )
+    return [tuple(row) for query in (attempts, answers) for row in session.execute(query)]
+
+
+def wait_for_a_blocked_query(engine: Engine) -> None:
+    """Return once a query has to wait for another connection's transaction."""
+    blocked = text(
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    deadline = time.monotonic() + 5
+    # Within one transaction, the answer would never change.
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        while not conn.scalar(blocked):
+            assert time.monotonic() < deadline, "No query had to wait"
+            time.sleep(0.01)

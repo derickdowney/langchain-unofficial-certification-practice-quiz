@@ -18,7 +18,7 @@
 
 ## Looking at traces
 - **The account is in the US region:** https://ui.honeycomb.io, and the API at https://api.honeycomb.io. Its environments are `development` and `production`.
-- **Each environment has two datasets:** `langchain-quiz-api` for the backend, and `langchain-quiz-web` for the browser. The `app.quiz.` attributes are only in the second one.
+- **Each environment has two datasets:** `langchain-quiz-api` for the backend, and `langchain-quiz-web` for the browser. What a visitor does in a quiz is in the second one. In the first, only the requests that save a quiz to an account have `app.quiz.` attributes.
 - **The backend's attributes have their older names:** `http.route`, `http.status_code`, `db.system` and `db.statement`. Use these in queries and alerts.
 - **Only addresses with `/api/` are traced,** so a broken file of the frontend never shows up.
 - **Every deploy and every rollback is a marker** in `production`: a vertical line on the graphs of both datasets, with a link to the commit, or to the rollback's run on GitHub. Only a new version of the app gets one, and not a change of the questions.
@@ -71,6 +71,14 @@ The main span of `GET /api/sign-in/callback` has `app.sign_in.outcome`:
 `http.url` and `http.target` say `redacted` for every address below `/api/sign-in`. Someone who closes WorkOS's page leaves no trace of it.
 
 **After that, `app.user.id` is on the main span of every request that needs to know the user,** and of `POST /api/sign-out`. About every five minutes, such a request asks WorkOS whether the session still counts, and that call has a span of its own. If its status is 400, the session is usually over, and the visitor is signed out. After any other failure the request answers 503, and they stay signed in.
+
+### Saving a quiz to an account
+The main span of `POST /api/attempts` and of `POST /api/attempts/{id}/answers` has:
+- `app.quiz.id`, the same ID as on the quiz's spans from the browser
+- `app.quiz.mode` and `app.quiz.question_count`, as in the browser
+- `app.quiz.answer_count`: how many questions have an answer in the account now, whatever was sent
+
+A request that is refused has at most the ID. No page sends these requests yet (6G).
 
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

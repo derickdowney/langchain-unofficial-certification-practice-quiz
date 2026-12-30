@@ -41,6 +41,8 @@ What this means for the app:
   - **Where to see the hours used:** the Neon console, the project's **Overview** page, in the **Usage** section on the right, as "Compute" in CU-hours.
   - The compute is fixed at 0.25 CU (both ends of the autoscaling range), and suspends after 5 minutes without queries.
   - **Signed-in quizzes will use up these hours** (phase 6), because every answer is saved at once ([history.md](history.md#on-another-device)). An estimate from December 2026: the Free plan is enough for about 17 quizzes a day of an hour each, or 45 of 20 minutes. If only finished quizzes were saved, it would be about 110. Above that, the pay-as-you-go plan costs $10 to $20 a month. At $20, the database is awake all the time, so it stays at that until the site needs a bigger one.
+- **Database storage:** the Free plan has 1 GB. An answer in an account takes about 130 bytes, so that's enough for 140,000 quizzes of 50 questions. **Once it's full, everything can still be read, but nothing can be saved any more** (Neon's documentation, December 2026).
+- **The app's connection goes through Neon's pooler** (PgBouncer), which can give each transaction another connection to the database. So nothing may last longer than its transaction, such as a `SET` or a lock.
 - **Waking the database:** the connection timeout must allow for Neon starting up. Neon may also be suspending just as something connects, which ends the connection. So the deploy tries migrations and imports three times.
 - **Migrations and imports** run from GitHub Actions, which can reach Neon directly.
 - **Rolling back** means pointing Lambda at the previous version of the app, which is kept.

@@ -38,13 +38,13 @@ Users never have to sign in. **The history on the server isn't built yet** (phas
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## In an account
-**Not built yet** (phase 6), except that each account has its own database in the browser. Who the user is comes from the session ([sign-in.md](sign-in.md)).
+**Partly built** (phase 6): the two tables, both `POST`s, and each account's own database in the browser. No page sends a quiz to the server yet. Who the user is comes from the session ([sign-in.md](sign-in.md)).
 
 **On the server** there are two tables. `attempts` has a row for each quiz, finished or not: WorkOS's ID of the user, the quiz's own ID (together they are unique), and the rest of the attempt format below. `attempt_answers` has a row for each question from the start of the quiz: its place, its revision and the order of its choices. What was selected, and whether it was right, are empty until there's an answer.
 
 | Address | What it does |
 |---|---|
-| `POST /api/attempts` | Saves a whole quiz: a new one, one that was started offline, or one from the browser's history |
+| `POST /api/attempts` | Saves a whole quiz: a new one, one that was started offline, or one from the browser's history. 409 if the account has it with other questions |
 | `POST /api/attempts/{id}/answers` | Takes all answers so far. 404 if the account doesn't have the quiz |
 | `GET /api/attempts` | Every quiz of the account with its answers, finished or not, the newest first |
 | `DELETE /api/attempts` | Deletes the finished ones ("Clear history") |
@@ -52,7 +52,8 @@ Users never have to sign in. **The history on the server isn't built yet** (phas
 | `GET /api/question-revisions?id=1&id=2` | Questions as they once were, for the results of older quizzes. It's public, like the question bank |
 
 - **Both `POST`s fill only the places that are still empty,** one request after the other for the same quiz, and give back every answer that the account has. So sending something twice changes nothing.
-- **A quiz is finished as soon as every question has an answer.**
+- **A quiz is finished as soon as every question has an answer.** The request with the last one also says when that was. If it doesn't, the quiz ends when the request arrives.
+- **Answers have no gaps,** because a quiz goes through its questions in order. The server refuses a quiz with a gap, and one with a question or a revision that doesn't exist.
 - **Nothing is deleted unless the visitor deletes it.**
 
 **In the browser** each account has a database of its own, with the same stores as the browser's own one. So two histories never mix, and the pages work offline with both. The question bank is only in the browser's own.

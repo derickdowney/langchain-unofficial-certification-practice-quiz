@@ -13,10 +13,10 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 | … `handler.py` | Pure logic and the slice's own types. A class named after the slice (`GetHealth`) gets its dependencies through `__init__` |
 | … other names | More pure logic, if the handler gets too long: `import_questions/content.py` |
 | … `db.py` | Its queries: plain functions that take a `Session` |
-| … `web.py` | `make_router(deps)`, and the Pydantic models of its requests and responses |
+| … `web.py` | `make_router(deps)`, and the Pydantic models of its requests and responses, unless the handler works with them |
 | … `cli.py` | `register(subparsers, deps)` |
 | … `test_<file>.py` | The tests of each of these files |
-| `shared/` | What every slice may use: `models.py` (all tables), `grading.py`, `telemetry.py`, `result.py`, … |
+| `shared/` | What every slice may use: `models.py` (all tables), `attempts.py` (the quizzes in an account), `grading.py`, `telemetry.py`, `result.py`, … |
 | `hosts/` | Registers the slices, one line each. `web.py` puts every route under `/api` |
 | `bootstrap/` | Connects everything. `settings.py` is the only file that reads the environment |
 
@@ -35,6 +35,8 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 - **To change the schema:** edit `shared/models.py`, run `make migration name="..."`, read and fix the new file, then `make migrate`. The command may print "Line too long", which is harmless. A test compares the models with the migrations.
 - **The old code still runs while a deploy migrates.** So only add. To rename or drop something, stop using it first, and change the schema in a later push.
 - **`question_revisions` is append-only,** because saved results point at its rows. The database doesn't enforce that.
+- **Nothing may outlast its transaction,** such as a `SET` or a session's lock: in production, a pooler can give each transaction another connection.
+- **Numbers, lists and texts in a request need a limit** in its model, as in `shared/attempts.py`. What doesn't fit into its column is a crash, not a refusal.
 
 ## Settings and secrets
 
@@ -50,6 +52,7 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 - `db_session` (`conftest.py`) rolls back after each test, commits too. `hosts/test_web.py` tests the whole app, and `import_questions/test_cli.py` a command that commits.
 - They never read `content/`, because it keeps changing.
 - **The fixture `workos`** (`conftest.py`) answers the real SDK instead of WorkOS. `workos.make_deps()` is for `AppDeps(sign_in=…)`, `workos.respond` changes the answer, and `workos.requests` has what was asked. To be signed in, a test sends the cookie `session` from `UserSession(…).seal(sign_in.cookie_key)`.
+- **For quizzes in an account,** `conftest.py` has `api` (signed in as `user_1`), `open_api` (as anybody), `bank` (three questions), `make_quiz` and `saved_quizzes`. With two connections at once, use `committed_bank`: `db_session` never commits.
 
 ## Telemetry
 

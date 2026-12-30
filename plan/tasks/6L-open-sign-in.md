@@ -1,6 +1,6 @@
 # 6L: Show "Sign in" to everyone
 
-**Needs:** 6I, 6K
+**Needs:** 6I, 6K, 6O, 6P
 **Implements:** plan/spec/sign-in.md, plan/spec/history.md, plan/spec/design.md
 **Who:** agent; the owner tries it on the live site first
 **Status:** ready
