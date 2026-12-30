@@ -6,6 +6,7 @@ import {
   answerQuestion,
   nextQuestion,
   startQuiz,
+  toAccountQuiz,
   type Quiz,
 } from "@/features/take_quiz/logic";
 import {
@@ -14,7 +15,8 @@ import {
   readQuiz,
   writeQuiz,
 } from "@/features/take_quiz/store";
-import { withDatabase } from "@/shared/database";
+import type { Note } from "@/shared/account/send";
+import { withDatabase, type Owner } from "@/shared/database";
 import { BANK_FORMAT } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
@@ -49,8 +51,10 @@ const start = (
     questions,
   });
 
+const NOW = "2026-12-16T21:44:00.000Z";
 const quiz = start("quiz-1", "2026-12-16T21:43:42.000Z");
-const [yes, no] = [answerQuestion(quiz, [0]), answerQuestion(quiz, [1])];
+const yes = answerQuestion(quiz, [0], NOW);
+const no = answerQuestion(quiz, [1], NOW);
 const newer = start("quiz-2", "2026-12-16T21:50:00.000Z");
 
 beforeEach(() => {
@@ -127,6 +131,112 @@ test("each account has quizzes of its own, and so does the browser", async () =>
   expect(await changeQuiz("user_ada", newer, null)).toBeNull();
   expect(await readQuiz(null, "practice")).toEqual(yes);
   expect(await readQuiz("user_ada", "practice")).toBeNull();
+});
+
+/** What is still to be sent, by quiz ID. */
+const unsent = (owner: Owner) =>
+  withDatabase(owner, async (db) => {
+    const notes = await db.getAll("unsent");
+    const ids = await db.getAllKeys("unsent");
+    return Object.fromEntries(ids.map((id, i) => [id, notes[i]]));
+  });
+/** As soon as the account has everything. */
+const forgetNotes = () => withDatabase("user_ada", (db) => db.clear("unsent"));
+const note = (current: Quiz, isNew: boolean): Note => ({
+  attempt: toAccountQuiz(current),
+  isNew,
+});
+
+test("in an account, each step leaves a note of what is new, until it's sent", async () => {
+  await writeQuiz("user_ada", quiz);
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(quiz, true) });
+  await changeQuiz("user_ada", quiz, yes);
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(yes, true) });
+
+  await forgetNotes();
+  const second = nextQuestion(yes);
+  await changeQuiz("user_ada", yes, second);
+  expect(await unsent("user_ada")).toEqual({}); // There is no new answer.
+  const answered = answerQuestion(second, [1], NOW);
+  await changeQuiz("user_ada", second, answered);
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(answered, false) });
+  expect(note(answered, false)).toMatchObject({
+    attempt: { finished_at: NOW }, // Although the visitor hasn't seen the results.
+  });
+
+  await forgetNotes();
+  await changeQuiz("user_ada", answered, nextQuestion(answered));
+  expect(await unsent("user_ada")).toEqual({});
+});
+
+test("once the account knows a quiz, it needs only the answers, however many are still to be sent", async () => {
+  await writeQuiz("user_ada", quiz);
+  await forgetNotes();
+  await changeQuiz("user_ada", quiz, yes);
+  await changeQuiz("user_ada", yes, nextQuestion(yes));
+  const answered = answerQuestion(nextQuestion(yes), [1], NOW);
+  await changeQuiz("user_ada", nextQuestion(yes), answered);
+
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(answered, false) });
+});
+
+test("an unfinished quiz goes from the account too, even if it may not have got there yet", async () => {
+  await writeQuiz("user_ada", quiz);
+  await writeQuiz("user_ada", newer);
+  expect(await unsent("user_ada")).toEqual({
+    "quiz-1": { deleted: true },
+    "quiz-2": note(newer, true),
+  });
+
+  await changeQuiz("user_ada", newer, null);
+  expect(await unsent("user_ada")).toEqual({
+    "quiz-1": { deleted: true },
+    "quiz-2": { deleted: true },
+  });
+});
+
+test("a finished quiz stays in the account, because it's in the history", async () => {
+  const last = answerQuestion(nextQuestion(yes), [1], NOW);
+  const finished = nextQuestion(last);
+  await writeQuiz("user_ada", finished);
+  await forgetNotes();
+  await changeQuiz("user_ada", finished, null);
+  expect(await unsent("user_ada")).toEqual({});
+
+  await writeQuiz("user_ada", finished);
+  await forgetNotes();
+  await writeQuiz("user_ada", newer);
+  expect(await unsent("user_ada")).toEqual({ "quiz-2": note(newer, true) });
+});
+
+test("a step that another tab was faster with leaves the other tab's note", async () => {
+  await writeQuiz("user_ada", quiz);
+  await changeQuiz("user_ada", quiz, yes);
+
+  await changeQuiz("user_ada", quiz, no);
+  await changeQuiz("user_ada", quiz, null);
+
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(yes, true) });
+});
+
+test("a quiz that goes on here after another tab has deleted it goes to the account again, as a whole", async () => {
+  await writeQuiz("user_ada", yes);
+  await changeQuiz("user_ada", yes, null);
+
+  await changeQuiz("user_ada", yes, nextQuestion(yes));
+
+  expect(await unsent("user_ada")).toEqual({
+    "quiz-1": note(nextQuestion(yes), true),
+  });
+});
+
+test("without an account, there are no notes", async () => {
+  await writeQuiz(null, quiz);
+  await changeQuiz(null, quiz, yes);
+  await writeQuiz(null, newer);
+  await changeQuiz(null, newer, null);
+
+  expect(await unsent(null)).toEqual({});
 });
 
 test("without IndexedDB, every step counts", async () => {

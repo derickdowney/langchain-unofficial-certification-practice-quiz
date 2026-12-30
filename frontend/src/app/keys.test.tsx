@@ -11,6 +11,8 @@ import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { AccountContext } from "@/shared/account/useAccount";
 import { saveAttempt } from "@/shared/attempts/store";
+import { historyQuery } from "@/shared/attempts/useAttempts";
+import { withDatabase } from "@/shared/database";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
@@ -68,11 +70,13 @@ beforeEach(async () => {
   ] as const) {
     await saveAttempt(ADA.id, toAttempt(finished, time), bank.questions);
   }
+  await withDatabase(ADA.id, (db) => db.put("loaded", true, "attempts"));
 });
 
-/** Somebody is signed in, so that each page has all it can. */
+/** Somebody is signed in, so that each page has all it can. Their history has been loaded. */
 function open(path: string, client = new QueryClient()) {
   renderHook(useShortcuts); // As App does.
+  client.setQueryData(historyQuery(ADA.id).queryKey, true);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>

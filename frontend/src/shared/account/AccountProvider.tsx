@@ -1,23 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { readAccount, saveAccount, type Account } from "@/shared/account/store";
+import { accountQuery } from "@/shared/account/accountQuery";
+import { readAccount } from "@/shared/account/store";
 import { AccountContext } from "@/shared/account/useAccount";
-import { apiGet } from "@/shared/api";
 import { closeAccountDatabase } from "@/shared/database";
-
-const QUERY_KEY = ["account"];
-
-/** Asks the server who is signed in, and remembers the answer for the next visit. */
-async function loadAccount(): Promise<Account | null> {
-  const before = readAccount();
-  const { user } = await apiGet<{ user: Account | null }>("/me");
-  const now = readAccount();
-  if (now?.id !== before?.id) {
-    return now; // Somebody has signed in or out in the meantime, so the answer can be out of date.
-  }
-  saveAccount(user);
-  return user;
-}
 
 interface AccountProviderProps {
   /** The pages of the site. */
@@ -41,11 +27,7 @@ export function AccountProvider({ children, fallback }: AccountProviderProps) {
   const [signingIn] = useState(
     () => new URLSearchParams(window.location.search).get("sign-in") === "done",
   );
-  const { data, isError } = useQuery({
-    queryKey: QUERY_KEY,
-    queryFn: loadAccount,
-    staleTime: Infinity,
-  });
+  const { data, isError } = useQuery(accountQuery);
   const unconfirmed = signingIn ? (isError ? null : undefined) : remembered;
   const account = data === undefined ? unconfirmed : data;
 
@@ -56,7 +38,7 @@ export function AccountProvider({ children, fallback }: AccountProviderProps) {
       closeAccountDatabase(account.id);
       window.location.reload(); // Nothing of the old account stays on the screen.
     } else if (now) {
-      client.setQueryData(QUERY_KEY, now);
+      client.setQueryData(accountQuery.queryKey, now);
     }
   });
   useEffect(() => {

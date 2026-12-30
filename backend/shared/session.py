@@ -242,16 +242,21 @@ def make_optional_user(
 
 
 def make_require_user(sign_in: SignInDeps | None) -> Callable[[Request, Response], UserSession]:
-    """Make a FastAPI dependency for a route that needs an account. It answers 401 without one."""
+    """Make a FastAPI dependency for a route that needs an account. It answers 401 without one.
+
+    A page can say in the header `X-User-Id` whose account it means. If somebody else has signed in
+    since, in another tab, that's a 401 too. Otherwise a quiz could end up in the wrong account.
+    """
     optional_user = make_optional_user(sign_in)
 
     def require_user(request: Request, response: Response) -> UserSession:
         user = optional_user(request, response)
-        if user is None:
+        meant = request.headers.get("X-User-Id")
+        if user is None or meant not in (None, user.user_id):
             # An exception doesn't take the response's headers along by itself.
             raise HTTPException(
                 status.HTTP_401_UNAUTHORIZED,
-                "Nobody is signed in",
+                "Somebody else is signed in" if user else "Nobody is signed in",
                 headers=dict(response.headers),
             )
         return user

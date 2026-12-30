@@ -1,15 +1,22 @@
 import { useMutation } from "@tanstack/react-query";
+import { send } from "@/shared/account/send";
 import { saveAccount, type Account } from "@/shared/account/store";
 import { apiSend } from "@/shared/api";
 import { deleteAccountDatabase } from "@/shared/database";
 
 /**
  * Ends the session here, and then on WorkOS's page, which leads back to the start page. Nothing of the
- * account stays in this browser.
+ * account stays in this browser. So if there is something that the account doesn't have yet, and can't get now,
+ * the visitor stays signed in.
  */
 export function SignOut({ account }: { account: Account }) {
   const { mutate, isPending, isSuccess, isError } = useMutation({
-    mutationFn: () => apiSend<{ url: string }>("POST", "/sign-out"),
+    mutationFn: async () => {
+      if (!(await send(account.id))) {
+        throw new Error("The account doesn't have everything yet");
+      }
+      return apiSend<{ url: string }>("POST", "/sign-out");
+    },
     networkMode: "always", // Or it would wait for the network, instead of saying that it didn't work.
     onSuccess: async ({ url }) => {
       saveAccount(null); // The other tabs load themselves again. This page stays as it is until it's gone.

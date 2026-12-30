@@ -6,7 +6,7 @@ test("fetches the path under /api and returns the parsed JSON", async () => {
   vi.stubGlobal("fetch", fetchMock);
 
   await expect(apiGet("/health")).resolves.toEqual({ status: "ok" });
-  expect(fetchMock).toHaveBeenCalledWith("/api/health");
+  expect(fetchMock).toHaveBeenCalledWith("/api/health", { headers: {} });
 });
 
 test.each([
@@ -69,13 +69,15 @@ test("sends a body as JSON, and gives the answer", async () => {
   const fetchMock = vi.fn(async () => Response.json({ answers: [[1]] }));
   vi.stubGlobal("fetch", fetchMock);
 
-  await expect(apiSend("POST", "/quiz", { answer: [1] })).resolves.toEqual({
+  const body = { answer: [1] };
+  await expect(apiSend("POST", "/quiz", { body })).resolves.toEqual({
     answers: [[1]],
   });
   expect(fetchMock).toHaveBeenCalledWith("/api/quiz", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: '{"answer":[1]}',
+    keepalive: true,
   });
 });
 
@@ -84,5 +86,40 @@ test("sends nothing without a body, and gives nothing for an empty answer", asyn
   vi.stubGlobal("fetch", fetchMock);
 
   await expect(apiSend("DELETE", "/quiz")).resolves.toBeUndefined();
-  expect(fetchMock).toHaveBeenCalledWith("/api/quiz", { method: "DELETE" });
+  expect(fetchMock).toHaveBeenCalledWith("/api/quiz", {
+    method: "DELETE",
+    headers: {},
+    keepalive: true,
+  });
+});
+
+test("a request about an account says which one, and doesn't last forever", async () => {
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json({}));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await apiGet("/attempts", { account: "user_ada" });
+  await apiSend("DELETE", "/attempts", { account: "user_ada" });
+  await apiSend("POST", "/attempts", { account: "user_ada", body: {} });
+
+  const requests = fetchMock.mock.calls.map(([, init]) => init!);
+  expect(requests.map(({ headers }) => headers)).toEqual([
+    { "X-User-Id": "user_ada" },
+    { "X-User-Id": "user_ada" },
+    { "X-User-Id": "user_ada", "Content-Type": "application/json" },
+  ]);
+  for (const { signal } of requests) {
+    expect(signal).toBeInstanceOf(AbortSignal);
+  }
+});
+
+test("a body that is too big for a closing tab is still sent", async () => {
+  const fetchMock = vi.fn(async () => Response.json({}));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await apiSend("POST", "/attempts", { body: "x".repeat(60_000) });
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/attempts",
+    expect.objectContaining({ keepalive: false }),
+  );
 });

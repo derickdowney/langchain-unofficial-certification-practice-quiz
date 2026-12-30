@@ -11,7 +11,8 @@ Somebody who has taken quizzes without an account doesn't lose them by signing i
 ## Good to know
 - **The browser's own quizzes** are in the database `langchain-quiz` (owner `null`, 6N): finished ones in `attempts`, and at most one unfinished for each mode in `quizzes`.
 - **An open tab can bring a moved quiz back.** Its page keeps the owner that it was opened with (6N), and each step writes the whole quiz again, even if it's gone from the database. Nothing is lost: moving it a second time fills only what is still empty in the account.
-- **`POST /api/attempts` takes a whole quiz,** finished or not, grades it again, and changes nothing if it comes twice (6E).
+- **`POST /api/attempts` takes a whole quiz,** finished or not, grades it again, and changes nothing if it comes twice (6E). An `Attempt` can go there as it is. For an unfinished one, `toAccountQuiz` in `take_quiz/logic.ts` makes the JSON.
+- **Send them with `inTurn`** (`shared/account/send.ts`) and `apiSend` with the account's ID (6G). Loading the account again is a `refetch` of `historyQuery` (`shared/attempts/useAttempts.ts`).
 - **Attempts from every earlier version of the app must work:** see history.md, "The attempt format". 6E accepts them all.
 - **The gold stars, the progress, the missed questions and the minigame** follow from the finished quizzes, and nothing of them is stored (`shared/ranks.ts`, history.md). So they come along. Tried on 2026-12-30: with the stores `attempts` and `revisions` copied into the account's database, the account had the same three stars.
 - **Other people may have used this browser.** So the app asks, and never moves anything by itself.

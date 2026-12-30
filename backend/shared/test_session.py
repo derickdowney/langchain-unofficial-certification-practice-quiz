@@ -232,7 +232,9 @@ def test_the_oldest_answer_is_forgotten_first(
     assert [t for t in "abc" if sessions.check(with_token(t)) == Err("no_answer")] == ["b"]
 
 
-def ask(sign_in: SignInDeps | None, path: str, cookie: str | None) -> tuple[int, Any, str | None]:
+def ask(
+    sign_in: SignInDeps | None, path: str, cookie: str | None, **headers: str
+) -> tuple[int, Any, str | None]:
     """The status, the answer, and the cookie that the browser gets, if it gets one."""
     app = FastAPI()
 
@@ -246,7 +248,8 @@ def ask(sign_in: SignInDeps | None, path: str, cookie: str | None) -> tuple[int,
     def for_users(user: Annotated[UserSession, Depends(make_require_user(sign_in))]) -> str:
         return user.user_id
 
-    headers = {"Cookie": f"session={cookie}"} if cookie else {}
+    if cookie:
+        headers["Cookie"] = f"session={cookie}"
     response = TestClient(app).get(path, headers=headers)
     assert response.headers["cache-control"] == "no-store"
     new_cookie = SimpleCookie(response.headers.get("set-cookie", "")).get("session")
@@ -283,6 +286,18 @@ def test_a_cookie_that_does_not_count_is_deleted(workos: FakeWorkOS, path: str) 
 def test_a_visitor_without_a_cookie_is_nobody(workos: FakeWorkOS, path: str) -> None:
     assert ask(workos.make_deps(), path, None) == (*NOBODY[path], None)
     assert len(workos.requests) == 0
+
+
+def test_a_page_can_say_whose_account_it_means(workos: FakeWorkOS) -> None:
+    sign_in = workos.make_deps()
+    sign_in.sessions.remember(SESSION)
+    cookie = SESSION.seal(sign_in.cookie_key)
+    assert ask(sign_in, "/for-users", cookie, **{"X-User-Id": "user_1"}) == (200, "user_1", None)
+
+    # The one who is signed in now stays signed in.
+    status, _, new_cookie = ask(sign_in, "/for-users", cookie, **{"X-User-Id": "user_2"})
+    assert (status, new_cookie) == (401, None)
+    assert ask(sign_in, "/for-users", None, **{"X-User-Id": "user_1"})[0] == 401
 
 
 @pytest.mark.parametrize("path", NOBODY)

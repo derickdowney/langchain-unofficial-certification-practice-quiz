@@ -10,8 +10,10 @@ import { SigningIn } from "@/features/sign_in/SigningIn";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz } from "@/features/take_quiz/store";
 import { AccountProvider } from "@/shared/account/AccountProvider";
+import { FakeServer } from "@/shared/account/test-helpers";
+import { LoadHistory } from "@/shared/attempts/LoadHistory";
 import { saveAttempt } from "@/shared/attempts/store";
-import type { Owner } from "@/shared/database";
+import { withDatabase, type Owner } from "@/shared/database";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 
@@ -53,13 +55,21 @@ export function quiz(mode: QuizMode, answered: number, id: string): Quiz {
   };
 }
 
-/** A finished quiz is in this history. */
-export const saveFinishedQuiz = (owner: Owner, mode: QuizMode = "practice") =>
-  saveAttempt(
-    owner,
-    toAttempt(quiz(mode, 2, `${mode} of ${owner}`), TIME),
-    bank.questions,
-  );
+/** The server of the test. It has the bank from above. Nobody is signed in, and no account has a quiz. */
+export let server: FakeServer;
+
+/** A finished quiz is in this history. That of an account is on the server too, and has been loaded before. */
+export async function saveFinishedQuiz(
+  owner: Owner,
+  mode: QuizMode = "practice",
+) {
+  const attempt = toAttempt(quiz(mode, 2, `${mode} of ${owner}`), TIME);
+  await saveAttempt(owner, attempt, bank.questions);
+  if (owner !== null) {
+    server.quizzes.set(attempt.id, attempt);
+    await withDatabase(owner, (db) => db.put("loaded", true, "attempts"));
+  }
+}
 
 let router: ReturnType<typeof createBrowserRouter> | undefined;
 
@@ -68,6 +78,8 @@ export function startEachTestAfresh() {
   beforeEach(() => {
     vi.stubGlobal("indexedDB", new IDBFactory());
     localStorage.clear();
+    server = new FakeServer(null);
+    server.bank = bank;
   });
 
   afterEach(async () => {
@@ -78,12 +90,15 @@ export function startEachTestAfresh() {
 }
 
 /**
- * Opens the site at this address, with the server's answer to each request. A second call is a new page load.
- * It gives the app's queries.
+ * Opens the site at this address. A second call is a new page load. `answer` can answer a request in place of
+ * `server`. It gives the app's queries.
  */
 export function openSite(
   address: string,
-  answer: (path: string, init?: RequestInit) => Response | Promise<Response>,
+  answer: (
+    path: string,
+    init?: RequestInit,
+  ) => Response | Promise<Response> = server.fetch,
 ): QueryClient {
   cleanup();
   router?.dispose();
@@ -99,6 +114,7 @@ export function openSite(
   render(
     <QueryClientProvider client={client}>
       <AccountProvider fallback={<SigningIn />}>
+        <LoadHistory />
         <RouterProvider router={router} />
       </AccountProvider>
     </QueryClientProvider>,

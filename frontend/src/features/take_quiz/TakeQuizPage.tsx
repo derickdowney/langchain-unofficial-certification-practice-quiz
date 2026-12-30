@@ -85,7 +85,10 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
   // Both record only a step that counts, so no answer is recorded twice, and no quiz is saved twice.
 
   async function answer(selected: number[]) {
-    const answered = await go((current) => answerQuestion(current, selected));
+    const now = new Date().toISOString();
+    const answered = await go((current) =>
+      answerQuestion(current, selected, now),
+    );
     if (!answered) {
       return;
     }
@@ -108,7 +111,7 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     // Here, on "See results", and not in an effect, which would run again after a refresh.
     void saveAttempt(
       owner,
-      toAttempt(moved, new Date().toISOString()),
+      toAttempt(moved, moved.finishedAt ?? new Date().toISOString()),
       moved.questions,
     );
     const correct = answeredQuestions(moved).filter(({ question, selected }) =>

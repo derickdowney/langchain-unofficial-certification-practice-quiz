@@ -8,6 +8,7 @@ import {
   BOB,
   openSite,
   saveFinishedQuiz,
+  server,
   startEachTestAfresh,
 } from "@/app/test-helpers";
 import { saveAccount } from "@/shared/account/store";
@@ -38,9 +39,8 @@ test.each([
 ])("below Start quiz is %s", async (_, history, account, expected) => {
   if (history) await saveFinishedQuiz(account?.id ?? null);
   saveAccount(account);
-  const client = openSite("/", (path) =>
-    Response.json(path === "/api/me" ? { user: account } : bank),
-  );
+  server.signedIn = account;
+  const client = openSite("/");
   await screen.findByRole("button", { name: "Start quiz" });
   await waitFor(() => expect(client.isFetching()).toBe(0)); // Everything has been read.
 
@@ -49,10 +49,11 @@ test.each([
 
 test("right after signing in, it only says so until the server has answered", async () => {
   let respond: (response: Response) => void = () => {};
-  openSite("/?sign-in=done", (path) =>
+  server.signedIn = ADA;
+  openSite("/?sign-in=done", (path, init) =>
     path === "/api/me"
       ? new Promise<Response>((resolve) => (respond = resolve))
-      : Response.json(bank),
+      : server.fetch(path, init),
   );
   expect(await screen.findByText("Signing you in…")).toBeVisible();
   expect(screen.getByRole("heading", { name: SITE_NAME })).toBeVisible();
@@ -68,9 +69,7 @@ test("right after signing in, it only says so until the server has answered", as
 });
 
 test("if the server then doesn't know the visitor, it says that signing in didn't work", async () => {
-  openSite("/?sign-in=done", (path) =>
-    Response.json(path === "/api/me" ? { user: null } : bank),
-  );
+  openSite("/?sign-in=done");
   await screen.findByRole("button", { name: "Start quiz" });
 
   expect(await screen.findByText(FAILED)).toBeVisible();
@@ -79,10 +78,11 @@ test("if the server then doesn't know the visitor, it says that signing in didn'
 
 test("signing out on the same page doesn't say that signing in didn't work", async () => {
   const user = userEvent.setup();
-  openSite("/?sign-in=done", (path) =>
+  server.signedIn = BOB;
+  openSite("/?sign-in=done", (path, init) =>
     path === "/api/sign-out"
       ? Response.json({ url: "https://workos.example/logout" })
-      : Response.json(path === "/api/me" ? { user: BOB } : bank),
+      : server.fetch(path, init),
   );
   const button = await screen.findByRole("button", { name: "Sign out" });
   const assign = vi.fn();

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAhead, isFinished, type Quiz } from "@/features/take_quiz/logic";
 import { changeQuiz, readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { send } from "@/shared/account/send";
 import { useOwner } from "@/shared/account/useAccount";
 import type { QuizMode } from "@/shared/quiz_settings";
 
@@ -65,6 +66,7 @@ export function useSavedQuiz(
   async function change<T extends Quiz | null>(before: Quiz, after: T) {
     client.setQueryData(queryKey, after);
     const saved = await changeQuiz(owner, before, after);
+    void send(owner);
     if (saved !== after) {
       // Not always the saved one, because the visitor may have taken another step here in the meantime.
       client.setQueryData(queryKey, latest(saved, inMemory()));
@@ -77,7 +79,7 @@ export function useSavedQuiz(
     reread: async () => (await refetch()).data,
     start: (quiz) => {
       client.setQueryData(queryKey, quiz);
-      void writeQuiz(owner, quiz);
+      void writeQuiz(owner, quiz).then(() => send(owner));
     },
     take: async (step) => {
       const before = inMemory();

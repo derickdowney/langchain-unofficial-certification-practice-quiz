@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -140,6 +144,19 @@ test("clearing the history asks first, and then says that it's empty", async () 
   await vi.waitFor(() =>
     expect(screen.getByRole("heading", { name: "Your history" })).toHaveFocus(),
   );
+});
+
+test("the browser's own history can be cleared offline too", async () => {
+  const user = userEvent.setup();
+  vi.mocked(readAttempts).mockResolvedValue([attempt("a")]);
+  renderPage();
+  await screen.findByRole("list");
+  onlineManager.setOnline(false);
+  await user.click(clearButton()!);
+  await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
+
+  await vi.waitFor(() => expect(clearAttempts).toHaveBeenCalledOnce());
+  onlineManager.setOnline(true);
 });
 
 test("a quiz that the browser didn't delete is still there", async () => {

@@ -19,7 +19,7 @@ import type { QuizMode } from "@/shared/quiz_settings";
 startEachTestAfresh();
 
 const quiz = startQuiz("quiz-1", STARTED_AT, request);
-const pickBlue = (current: Quiz) => answerQuestion(current, [1]);
+const pickBlue = (current: Quiz) => answerQuestion(current, [1], STARTED_AT);
 
 /** The hook, once it has read the practice quiz. */
 async function renderSavedQuiz() {

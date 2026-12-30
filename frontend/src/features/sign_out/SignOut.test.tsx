@@ -35,8 +35,8 @@ beforeEach(async () => {
 const databases = async () =>
   (await indexedDB.databases()).map(({ name }) => name).toSorted();
 
-function renderButton(answer: () => Response | Promise<Response>) {
-  const fetchMock = vi.fn(async () => answer());
+function renderButton(answer: (url: string) => Response | Promise<Response>) {
+  const fetchMock = vi.fn(async (url: string) => answer(url));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -59,6 +59,8 @@ test("signs out on the server, deletes everything of the account here, and goes 
   );
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/sign-out", {
     method: "POST",
+    headers: {},
+    keepalive: true,
   });
   expect(readAccount()).toBeNull();
   // The others stay. And it's gone before the page is, or Safari wouldn't delete it.
@@ -102,6 +104,31 @@ test.each<[string, () => Response | Promise<Response>]>([
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   },
 );
+
+test("first sends what the account doesn't have yet, and signs out only if that worked", async () => {
+  const user = userEvent.setup();
+  const { id } = account;
+  await withDatabase(id, (db) => db.put("unsent", { deleted: true }, "quiz"));
+  let isDown = true;
+  const fetchMock = renderButton((url) =>
+    url === "/api/sign-out"
+      ? Response.json({ url: WORKOS_PAGE })
+      : new Response(null, { status: isDown ? 503 : 204 }),
+  );
+  const urls = () => fetchMock.mock.calls.map(([url]) => url);
+
+  await user.click(button());
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(urls()).toEqual(["/api/attempts/quiz"]);
+  expect(readAccount()).toEqual(account);
+  expect(await withDatabase(id, (db) => db.count("unsent"))).toBe(1);
+
+  isDown = false;
+  fetchMock.mockClear();
+  await user.click(button());
+  await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+  expect(urls()).toEqual(["/api/attempts/quiz", "/api/sign-out"]);
+});
 
 test("a second click changes nothing, because its answer would lead past WorkOS's page", async () => {
   const user = userEvent.setup();

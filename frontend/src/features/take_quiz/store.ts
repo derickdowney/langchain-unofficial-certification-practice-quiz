@@ -1,6 +1,13 @@
 /** The quizzes in progress, one for each mode, saved in the database of their owner so that they survive a refresh. */
-import { isAhead, type Quiz } from "@/features/take_quiz/logic";
-import { withDatabase, type Owner } from "@/shared/database";
+import type { IDBPDatabase, IDBPObjectStore } from "idb";
+import {
+  isAhead,
+  isFinished,
+  toAccountQuiz,
+  type Quiz,
+} from "@/features/take_quiz/logic";
+import type { Note } from "@/shared/account/send";
+import { withDatabase, type Owner, type QuizDatabase } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 /**
@@ -54,10 +61,64 @@ export async function readQuiz(
   }
 }
 
+/**
+ * Replaces the saved quiz of a mode with what `decide` makes of it: a quiz, or `null` for none. That's a single
+ * transaction, so no other tab can write in between. In an account, it also notes what has to be sent.
+ */
+async function replace(
+  owner: Owner,
+  db: IDBPDatabase<QuizDatabase>,
+  mode: QuizMode,
+  decide: (saved: Quiz | null) => Quiz | null,
+): Promise<void> {
+  const tx = db.transaction(["quizzes", "unsent"], "readwrite");
+  async function change() {
+    const quizzes = tx.objectStore("quizzes");
+    const stored = await quizzes.get(mode);
+    const saved = isReadable(stored) ? stored.quiz : null;
+    const quiz = decide(saved);
+    if (quiz === saved) {
+      return;
+    }
+    if (quiz) {
+      await quizzes.put({ format: QUIZ_FORMAT, quiz }, mode);
+    } else {
+      await quizzes.delete(mode);
+    }
+    if (owner !== null) {
+      await noteChange(tx.objectStore("unsent"), saved, quiz);
+    }
+  }
+  await Promise.all([change(), tx.done]);
+}
+
+/** Notes what is new for the account (`shared/account/send.ts`). Going on to the next question is not. */
+async function noteChange(
+  unsent: IDBPObjectStore<
+    QuizDatabase,
+    ("quizzes" | "unsent")[],
+    "unsent",
+    "readwrite"
+  >,
+  saved: Quiz | null,
+  quiz: Quiz | null,
+): Promise<void> {
+  const isOther = saved?.id !== quiz?.id;
+  // Also if the account doesn't have it yet, because it may be on its way right now.
+  if (saved && isOther && !isFinished(saved)) {
+    await unsent.put({ deleted: true } satisfies Note, saved.id);
+  }
+  if (quiz && (isOther || quiz.answers.length > saved!.answers.length)) {
+    const note = (await unsent.get(quiz.id)) as Note | undefined;
+    const isNew = isOther || (!!note && "attempt" in note && note.isNew);
+    const attempt = toAccountQuiz(quiz);
+    await unsent.put({ attempt, isNew } satisfies Note, quiz.id);
+  }
+}
+
 /** Saves a new quiz, in place of the one before. */
 export function writeQuiz(owner: Owner, quiz: Quiz): Promise<void> {
-  const stored: StoredQuiz = { format: QUIZ_FORMAT, quiz };
-  return write(owner, (db) => db.put("quizzes", stored, quiz.mode));
+  return write(owner, (db) => replace(owner, db, quiz.mode, () => quiz));
 }
 
 /**
@@ -69,21 +130,14 @@ export async function changeQuiz<T extends Quiz | null>(
   before: Quiz,
   after: T,
 ): Promise<T | Quiz> {
-  let saved: T | Quiz = after;
-  await write(owner, async (db) => {
-    // One transaction to look and to write, so that no other tab can write in between.
-    const { store, done } = db.transaction("quizzes", "readwrite");
-    async function change() {
-      const stored = await store.get(before.mode);
-      if (isReadable(stored) && isAhead(stored.quiz, before)) {
-        saved = stored.quiz;
-      } else if (after) {
-        await store.put({ format: QUIZ_FORMAT, quiz: after }, before.mode);
-      } else {
-        await store.delete(before.mode);
+  let result: T | Quiz = after;
+  await write(owner, (db) =>
+    replace(owner, db, before.mode, (saved) => {
+      if (saved && isAhead(saved, before)) {
+        result = saved;
       }
-    }
-    await Promise.all([change(), done]);
-  });
-  return saved;
+      return result;
+    }),
+  );
+  return result;
 }

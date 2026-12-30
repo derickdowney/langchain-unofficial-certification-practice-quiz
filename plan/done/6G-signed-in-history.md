@@ -56,3 +56,14 @@ Each answer of a signed-in user goes to their account, and the history, the prog
 - Without an account, the page sends no request that it didn't send before: compare the network panel of a whole quiz.
 - With every request to `/api/attempts` held back for 5 seconds (`page.route` in Playwright), a signed-in user's quiz goes from question to question as fast as without an account.
 - The owner has seen the history page in both states.
+
+## Outcome
+Done in December 2026. What differs from the plan:
+- **Each request says whose quizzes it's about** (the header `X-User-Id`), and the server refuses it if somebody else is signed in by then. A page learns of a sign-in in another tab only a moment later, so a quiz could have gone to the wrong account.
+- **What was taken in an account since 6N was only in the browser,** and the first load would have deleted it. So the upgrade to version 5 of the database writes a note for each of these quizzes. Tried in all three browsers with the app from before.
+- **A deleted quiz always gets a note,** even if it seems that it was never sent: its first request may be on its way.
+- **`useAttempts` gives a state:** `loading`, `error` or `ready`. If the load failed, the start page leads to the history all the same, because "Try again" is there.
+- **A quiz ends with its last answer** for everybody now, and no longer with "See results".
+- **Accepted:** a quiz with an answer to every question counts as finished in the account. If the visitor deletes it with ✕ instead of clicking "See results", it's in the history after the next load.
+- **Measured:** ten questions take 0.7 seconds with the keys, with an account and without one, also if every request about the account takes 5 seconds. Without an account, the page sends the same 24 requests as before.
+- **Planted mistakes:** the tests missed 15 of 74 at first. They notice all of them now, and three pieces of code that weren't needed are gone.

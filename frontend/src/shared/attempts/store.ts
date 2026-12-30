@@ -12,15 +12,25 @@ export interface AttemptDetails {
   questions: BankQuestion[];
 }
 
-/** Every attempt, the newest first. Never throws: if IndexedDB doesn't work, there are none. */
-export async function readAttempts(owner: Owner): Promise<Attempt[]> {
+/**
+ * Every attempt, the newest first. It gives `null` as long as this browser doesn't have those of an account
+ * (`accountHistory.ts`). It never throws: if IndexedDB doesn't work, there are none.
+ */
+export async function readAttempts(owner: Owner): Promise<Attempt[] | null> {
   try {
-    const attempts = await withDatabase(owner, (db) => db.getAll("attempts"));
-    return (attempts as Attempt[]).toSorted((a, b) =>
-      b.finished_at.localeCompare(a.finished_at),
-    );
+    const [attempts, loaded] = await withDatabase(owner, (db) => {
+      const tx = db.transaction(["attempts", "loaded"]);
+      return Promise.all([
+        tx.objectStore("attempts").getAll() as Promise<Attempt[]>,
+        tx.objectStore("loaded").get("attempts"),
+        tx.done,
+      ]);
+    });
+    return owner === null || loaded
+      ? attempts.toSorted((a, b) => b.finished_at.localeCompare(a.finished_at))
+      : null;
   } catch {
-    return [];
+    return owner === null ? [] : null;
   }
 }
 

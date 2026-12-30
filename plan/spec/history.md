@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in. **The history on the server isn't in use yet** (phase 6). Until then, the history of a signed-in user is in the browser too, apart from everybody else's.
+Users never have to sign in. If they do, their history is in their account. **Two parts of that aren't built yet:** going on with a quiz on another device (6M), and moving the browser's own quizzes into an account (6I).
 
 | | Not signed in | Signed in |
 |---|---|---|
@@ -12,9 +12,9 @@ Users never have to sign in. **The history on the server isn't in use yet** (pha
 - **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
 - **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in a module would have a name like "Exam: Running the Agent". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
-- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account.
+- **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account, so on every device, and the question says that, too. If the server can't do it, nothing is deleted, and the page says so.
 - **The best score of the minigame isn't part of it.** The browser keeps it in `localStorage`, like the theme. "Clear history" leaves it alone, and it doesn't move into an account.
-- Not signed in, the page says that the history is kept in this browser only, and that Safari deletes it after about a week without a visit. Safari does that to every site's data.
+- **The page says where the history is kept:** in the account, with its email address, or in this browser only. Then it adds that Safari deletes it after about a week without a visit. Safari does that to every site's data.
 - Each attempt records:
   - when it started and finished
   - the mode, and for Practice Mode the quiz settings (topics, tags, whether only missed questions, order and length)
@@ -22,12 +22,12 @@ Users never have to sign in. **The history on the server isn't in use yet** (pha
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
 - The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)). Neither are the gold stars and passes of Exam Mode ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)), so exams from before there were any count too.
-- **Nobody loses their progress by making an account.** When a visitor signs in, the app offers once to move the quizzes in their browser into it. The gold stars, the progress and the missed questions come along, because they follow from the quizzes. Each quiz leaves the browser as soon as the account has it, and an unfinished one moves too.
+- **Nobody loses their progress by making an account** (6I, not built yet). When a visitor signs in, the app offers once to move the quizzes in their browser into it. The gold stars, the progress and the missed questions come along, because they follow from the quizzes. Each quiz leaves the browser as soon as the account has it, and an unfinished one moves too.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
 
 ## On another device
-**Not built yet** (phase 6). A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
+**Only the first point and the last three are built** (6G). The others come with 6M. A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
 
 - **Each answer is saved to the account as soon as it's given,** in the background. The quiz still runs in the browser, so nobody waits for the server.
 - **Opening the site on another device brings the unfinished quiz there,** e.g. as "Continue practice quiz (101 of 194)". It goes on at the first question without an answer. The start page offers one for each mode, as in a browser: the one that was started last.
@@ -38,7 +38,7 @@ Users never have to sign in. **The history on the server isn't in use yet** (pha
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## In an account
-**Partly built** (phase 6): everything on the server, and each account's own database in the browser. No page uses the server's part yet. Who the user is comes from the session ([sign-in.md](sign-in.md)).
+Who the user is comes from the session ([sign-in.md](sign-in.md)).
 
 **On the server** there are two tables. `attempts` has a row for each quiz, finished or not: WorkOS's ID of the user, the quiz's own ID (together they are unique), and the rest of the attempt format below. `attempt_answers` has a row for each question from the start of the quiz: its place, its revision and the order of its choices. What was selected, and whether it was right, are empty until there's an answer.
 
@@ -58,9 +58,11 @@ Users never have to sign in. **The history on the server isn't in use yet** (pha
 - **Nothing is deleted unless the visitor deletes it.**
 
 **In the browser** each account has a database of its own, with the same stores as the browser's own one. So two histories never mix, and the pages work offline with both. The question bank is only in the browser's own.
-- **A step is saved there first,** together with a note of what the account doesn't have yet. Then it's sent. What can't be sent is sent again with the next step, or when the site is opened. Only something that the server refuses as wrong is given up.
+- **A step is saved there first,** together with a note of what the account doesn't have yet. Then it's sent. What can't be sent is sent again with the next step, or when the site is opened. Only something that the server refuses as wrong is given up (`quiz.refused` in [observability.md](observability.md)).
 - **When the site is opened,** the page sends what is left. Then it loads the account's quizzes, and they replace the browser's copy, except for what has changed in the meantime.
-- **On a new device, the pages wait for the first load,** instead of saying that there's no history. If it fails, they say so.
+- **Each request says whose quizzes it's about,** in the header `X-User-Id`. If somebody else has signed in since, in another tab, the server answers 401, and what was to be sent waits for the next sign-in. So the quizzes of two people never mix.
+- **On a new device, the history and the progress wait for the first load,** instead of saying that there's nothing. If it fails, they say so, with a button to try again. The start page doesn't wait.
+- **Questions that the bank no longer has in the same wording** come from `GET /api/question-revisions`, and then stay in the browser.
 
 ## The progress
 "Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI).
@@ -72,7 +74,7 @@ Users never have to sign in. **The history on the server isn't in use yet** (pha
 
 ## The attempt format
 
-A finished quiz is kept in the browser in this format (task 5F), and phase 6 sends the same JSON to the server and back (6E, 6F). The types are `Attempt` and `AttemptAnswer` in `frontend/src/shared/attempts/attempt.ts`. The names are in snake_case, because this is the API's JSON.
+A finished quiz is kept in the browser in this format (task 5F), and the same JSON goes to an account and back. The types are in `frontend/src/shared/attempts/attempt.ts`. The names are in snake_case, because this is the API's JSON.
 
 ```json
 {
@@ -92,7 +94,7 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 - `id` is the quiz's random ID, so saving the same attempt twice changes nothing.
 - `settings` is what the visitor chose. No `topics` means every topic. They are always topics without subtopics, but in practice quizzes from before task 5AK, one can stand for everything below it. An exam has only a choice of topics, and the rest is always as in this example without `tags` and `only`: shuffled, and without a `length`. After an exam of every topic, it has no `topics` either.
 - `settings` is `null` in an exam from before visitors could choose its topics (task 5AK), which asked every question. Attempts from before the tag filter (task 5K) have no `tags`, and ones from before the retry (task 5I) have no `only`.
-- Both times are in UTC.
+- Both times are in UTC. A quiz is finished when its last question gets an answer. Until task 6G, it was when the results were opened.
 - `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.
 - `choice_order` holds the ids of all the choices, in the order the quiz showed them. Attempts from before the history page (task 5G) don't have it. Their choices are in the bank's order, which mostly starts with the correct ones.
 - **An unfinished quiz** has the same format on its way to the server and back: `finished_at` is `null`, and so are `selected` and `correct` of each open question.

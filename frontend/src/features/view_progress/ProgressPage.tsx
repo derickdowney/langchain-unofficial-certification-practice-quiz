@@ -5,6 +5,7 @@ import { ProgressCharts } from "@/features/view_progress/ProgressCharts";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
+import { HistoryNotLoaded } from "@/shared/attempts/HistoryNotLoaded";
 import { useAttempts } from "@/shared/attempts/useAttempts";
 import type { BankQuestion } from "@/shared/question_bank/bank";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
@@ -29,11 +30,15 @@ export function ProgressPage() {
 }
 
 function ProgressStatus() {
-  const attempts = useAttempts();
+  const history = useAttempts();
   const state = useQuestionBank();
-  if (attempts === undefined) {
-    return null; // Reading them takes a few milliseconds.
+  if (history === undefined) {
+    return null; // Reading it takes a few milliseconds.
   }
+  if (history.status !== "ready") {
+    return <HistoryNotLoaded state={history} />;
+  }
+  const attempts = history.data;
   if (attempts.length === 0) {
     return <p>Your history is empty.</p>;
   }

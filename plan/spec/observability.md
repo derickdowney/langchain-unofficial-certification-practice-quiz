@@ -80,7 +80,9 @@ The main span of `POST /api/attempts` and of `POST /api/attempts/{id}/answers` h
 
 A request that is refused has at most the ID.
 
-The main span of `GET /api/attempts` has `app.attempts.count`: how many quizzes the account has, finished or not. No page sends any of these requests yet (6G).
+The main span of `GET /api/attempts` has `app.attempts.count`: how many quizzes the account has, finished or not. A page sends it once for each page load.
+
+**`quiz.refused`** comes from the browser, when the server won't take a quiz, whatever happens: a 4xx other than 401, 408 and 429. Then the page gives that quiz up, so each of these spans is a bug. It has `app.quiz.id`, `app.response.status` and `app.user.signed_in`.
 
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

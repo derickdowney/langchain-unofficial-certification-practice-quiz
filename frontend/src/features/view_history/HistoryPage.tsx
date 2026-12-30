@@ -1,9 +1,11 @@
 import { type FocusEvent, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ClearHistory } from "@/features/view_history/ClearHistory";
+import { useAccount } from "@/shared/account/useAccount";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
+import { HistoryNotLoaded } from "@/shared/attempts/HistoryNotLoaded";
 import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
 
 interface HistoryPageProps {
@@ -11,21 +13,17 @@ interface HistoryPageProps {
   onClear: () => void;
 }
 
-/** Every quiz that was finished in this browser, the newest first. */
+/** Every quiz that was finished in this browser, or in the visitor's account. The newest comes first. */
 export function HistoryPage({ onClear }: HistoryPageProps) {
-  const attempts = useAttempts();
-  const clearAttempts = useClearAttempts();
+  const account = useAccount();
+  const history = useAttempts();
+  const attempts = history?.status === "ready" ? history.data : undefined;
+  const { mutate: clear, isPending, isError } = useClearAttempts(onClear);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // So that screen readers notice the new page. It doesn't scroll, or the browser's Back button would
   // lose the place in a long list.
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
-
-  async function clear() {
-    onClear();
-    await clearAttempts();
-    headingRef.current?.focus(); // The button that had it is gone.
-  }
 
   return (
     <main>
@@ -35,9 +33,23 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
       <div className="history-top">
         <Link to="/">Back to the start</Link>
         {attempts !== undefined && attempts.length > 0 && (
-          <ClearHistory attempts={attempts} onClear={() => void clear()} />
+          <ClearHistory
+            attempts={attempts}
+            onClear={() =>
+              clear(undefined, {
+                onSuccess: () => headingRef.current?.focus(), // The button that had it is gone.
+              })
+            }
+            clearing={isPending}
+          />
         )}
       </div>
+      {isError && (
+        <p role="alert">Clearing your history didn't work. Please try again.</p>
+      )}
+      {history && history.status !== "ready" && (
+        <HistoryNotLoaded state={history} />
+      )}
       {attempts?.length === 0 && <p>Your history is empty.</p>}
       {attempts !== undefined && attempts.length > 0 && (
         <>
@@ -49,8 +61,9 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
             ))}
           </ul>
           <p className="history-note">
-            Kept in this browser only. Safari deletes it after about a week
-            without a visit.
+            {account
+              ? `Kept in your account, ${account.email}.`
+              : "Kept in this browser only. Safari deletes it after about a week without a visit."}
           </p>
         </>
       )}

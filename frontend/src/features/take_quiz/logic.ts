@@ -1,4 +1,4 @@
-import type { Attempt } from "@/shared/attempts/attempt";
+import type { AccountQuiz, Attempt } from "@/shared/attempts/attempt";
 import { isCorrect } from "@/shared/grading";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
@@ -34,6 +34,8 @@ export interface Quiz {
   id: string;
   /** When it started, in UTC, e.g. `2026-12-16T21:43:42.000Z`. */
   startedAt: string;
+  /** When the last question got its answer. A quiz that an older version of the app has finished lacks it. */
+  finishedAt?: string;
   mode: QuizMode;
   bankVersion: string;
   /** `null` in an exam from before visitors could choose its topics. */
@@ -79,12 +81,18 @@ export function isAnswered(quiz: Quiz): boolean {
   return quiz.answers.length > quiz.position;
 }
 
-/** Record the answer to the current question. Its first answer counts. */
-export function answerQuestion(quiz: Quiz, selected: readonly number[]): Quiz {
+/** Record the answer that the current question gets now. Its first answer counts. */
+export function answerQuestion(
+  quiz: Quiz,
+  selected: readonly number[],
+  now: string,
+): Quiz {
   if (isFinished(quiz) || isAnswered(quiz)) {
     return quiz;
   }
-  return { ...quiz, answers: [...quiz.answers, [...selected]] };
+  const answers = [...quiz.answers, [...selected]];
+  const isLast = answers.length === quiz.questions.length;
+  return { ...quiz, answers, ...(isLast && { finishedAt: now }) };
 }
 
 /** Move on, but only once the current question is answered. */
@@ -154,6 +162,13 @@ export function answeredQuestions(
   }));
 }
 
+/** What an attempt has of each question, besides the answer. */
+const asked = ({ id, revision_id, choices }: BankQuestion) => ({
+  question_id: id,
+  revision_id,
+  choice_order: choices.map((choice) => choice.id),
+});
+
 /** The finished quiz as an attempt, to save. */
 export function toAttempt(quiz: Quiz, finishedAt: string): Attempt {
   return {
@@ -164,12 +179,23 @@ export function toAttempt(quiz: Quiz, finishedAt: string): Attempt {
     started_at: quiz.startedAt,
     finished_at: finishedAt,
     answers: answeredQuestions(quiz).map(({ question, selected }) => ({
-      question_id: question.id,
-      revision_id: question.revision_id,
-      choice_order: question.choices.map(({ id }) => id),
+      ...asked(question),
       selected,
       correct: isCorrect(question.choices, selected),
     })),
+  };
+}
+
+/** The quiz as it is now, finished or not, for the account that it's in. */
+export function toAccountQuiz(quiz: Quiz): AccountQuiz {
+  const { answers, ...attempt } = toAttempt(quiz, quiz.startedAt);
+  const open = quiz.questions
+    .slice(quiz.answers.length)
+    .map((question) => ({ ...asked(question), selected: null, correct: null }));
+  return {
+    ...attempt,
+    finished_at: quiz.finishedAt ?? null,
+    answers: [...answers, ...open],
   };
 }
 

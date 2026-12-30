@@ -47,7 +47,7 @@ The project is also a learning exercise for its owner. It gives hands-on experie
 | [quiz-modes.md](quiz-modes.md) | Exam Mode, Practice Mode, and what both modes share |
 | [design.md](design.md) | How the site looks, the owner's priorities for it, and the browser tab's icon |
 | [history.md](history.md) | Attempt history when signed in or not, going on with a quiz on another device, and grading on the server |
-| [sign-in.md](sign-in.md) | Optional sign-in with WorkOS, the session cookie, and what is kept about a user. Not built yet |
+| [sign-in.md](sign-in.md) | Optional sign-in with WorkOS, the session cookie, and what is kept about a user. Partly built |
 | [observability.md](observability.md) | Tracing to Honeycomb: every custom span and attribute, how to find a trace, and the plan's limits |
 | [on-call.md](on-call.md) | PagerDuty, incident response, runbooks and game days. On hold |
 | [study-coach.md](study-coach.md) | The future study coach agent. Not planned yet |

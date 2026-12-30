@@ -9,6 +9,7 @@ import {
   quizAttributes,
   showsNotice,
   startQuiz,
+  toAccountQuiz,
   toAttempt,
   type Quiz,
 } from "@/features/take_quiz/logic";
@@ -20,8 +21,9 @@ import {
 } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
-/** When the test quizzes start. */
+/** When the test quizzes start, and when their questions get an answer. */
 const STARTED_AT = "2026-12-16T21:43:42.000Z";
+const NOW = "2026-12-16T21:45:00.000Z";
 
 function question(
   id: string,
@@ -123,15 +125,16 @@ test("the first answer to a question counts", () => {
   const answered = answerQuestion(
     startQuiz("quiz-1", STARTED_AT, request),
     [1],
+    NOW,
   );
   expect(answered.answers).toEqual([[1]]);
-  expect(answerQuestion(answered, [0])).toBe(answered);
+  expect(answerQuestion(answered, [0], NOW)).toBe(answered);
 });
 
 test("nextQuestion waits for an answer", () => {
   const quiz = startQuiz("quiz-1", STARTED_AT, request);
   expect(nextQuestion(quiz)).toBe(quiz);
-  expect(nextQuestion(answerQuestion(quiz, [0])).position).toBe(1);
+  expect(nextQuestion(answerQuestion(quiz, [0], NOW)).position).toBe(1);
 });
 
 /** The first question answered with choice 0, and the second one on screen. */
@@ -212,13 +215,27 @@ test("the quiz is finished after the last question", () => {
   let quiz = startQuiz("quiz-1", STARTED_AT, request);
   for (const choice of [0, 1, 2]) {
     expect(isFinished(quiz)).toBe(false);
-    quiz = nextQuestion(answerQuestion(quiz, [choice]));
+    quiz = nextQuestion(answerQuestion(quiz, [choice], NOW));
   }
 
   expect(isFinished(quiz)).toBe(true);
   expect(quiz.answers).toEqual([[0], [1], [2]]);
-  expect(answerQuestion(quiz, [0])).toBe(quiz);
+  expect(answerQuestion(quiz, [0], NOW)).toBe(quiz);
   expect(nextQuestion(quiz)).toBe(quiz);
+});
+
+test("the quiz ends when the last question gets its answer", () => {
+  const at = (minute: number) => `2026-12-16T21:5${minute}:00.000Z`;
+  let quiz = startQuiz("quiz-1", STARTED_AT, request);
+  quiz = nextQuestion(answerQuestion(quiz, [0], at(1)));
+  quiz = nextQuestion(answerQuestion(quiz, [1], at(2)));
+  expect(quiz.finishedAt).toBeUndefined();
+
+  quiz = answerQuestion(quiz, [2], at(3));
+
+  expect(quiz.finishedAt).toBe(at(3));
+  expect(answerQuestion(quiz, [2], at(4))).toBe(quiz);
+  expect(nextQuestion(quiz).finishedAt).toBe(at(3)); // "See results"
 });
 
 test("an attempt has every answer in quiz order, graded, with its revision", () => {
@@ -232,7 +249,7 @@ test("an attempt has every answer in quiz order, graded, with its revision", () 
     })),
   });
   for (const selected of [[0], [0], [0, 1]]) {
-    quiz = nextQuestion(answerQuestion(quiz, selected));
+    quiz = nextQuestion(answerQuestion(quiz, selected, NOW));
   }
 
   expect(toAttempt(quiz, "2026-12-16T21:50:00.000Z")).toEqual({
@@ -283,7 +300,7 @@ test("an unfinished exam from before the choice of topics goes on", () => {
     "quiz.tags": "all",
     "quiz.only": "all",
   });
-  quiz = nextQuestion(answerQuestion(quiz, [1]));
+  quiz = nextQuestion(answerQuestion(quiz, [1], NOW));
 
   expect(toAttempt(quiz, STARTED_AT)).toMatchObject({
     mode: "exam",
@@ -292,15 +309,53 @@ test("an unfinished exam from before the choice of topics goes on", () => {
   });
 });
 
+test("an account gets a quiz before it's finished, with its open questions at the end", () => {
+  let quiz = startQuiz("quiz-1", STARTED_AT, request);
+  const open = (question_id: string, choice_order: number[]) => ({
+    question_id,
+    revision_id: 1,
+    choice_order,
+    selected: null,
+    correct: null,
+  });
+  const [three, two, one] = [
+    open("three", [0, 1, 2, 3]),
+    open("two", [0, 1]),
+    open("one", [0, 1, 2, 3]),
+  ];
+  const attempt = {
+    id: "quiz-1",
+    mode: "practice",
+    settings: DEFAULT_SETTINGS,
+    bank_version: "a",
+    started_at: STARTED_AT,
+    finished_at: null,
+  };
+  expect(toAccountQuiz(quiz)).toEqual({
+    ...attempt,
+    answers: [three, two, one],
+  });
+
+  quiz = nextQuestion(answerQuestion(quiz, [0], NOW));
+  expect(toAccountQuiz(quiz)).toEqual({
+    ...attempt,
+    answers: [{ ...three, selected: [0], correct: true }, two, one],
+  });
+
+  quiz = nextQuestion(answerQuestion(quiz, [1], NOW));
+  quiz = answerQuestion(quiz, [0], NOW);
+  expect(toAccountQuiz(quiz)).toEqual(toAttempt(quiz, NOW));
+});
+
 test("answeredQuestions pairs each question with its answer", () => {
   let quiz = nextQuestion(
-    answerQuestion(startQuiz("quiz-1", STARTED_AT, request), [1]),
+    answerQuestion(startQuiz("quiz-1", STARTED_AT, request), [1], NOW),
   );
   expect(answeredQuestions(quiz)).toEqual([
     { question: quiz.questions[0], selected: [1] },
   ]);
 
-  quiz = answerQuestion(quiz, [0, 2]);
+  quiz = answerQuestion(quiz, [0, 2], NOW);
   expect(answeredQuestions(quiz)[1]).toEqual({
     question: quiz.questions[1],
     selected: [0, 2],

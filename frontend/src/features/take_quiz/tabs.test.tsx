@@ -49,7 +49,7 @@ async function inAnotherTab(...steps: ((quiz: Quiz) => Quiz)[]) {
 const pick =
   (...selected: number[]) =>
   (quiz: Quiz) =>
-    answerQuestion(quiz, selected);
+    answerQuestion(quiz, selected, STARTED_AT);
 
 /** Shows this tab again, after a look at another one. Then it waits until the page would show a change. */
 async function comeBack() {

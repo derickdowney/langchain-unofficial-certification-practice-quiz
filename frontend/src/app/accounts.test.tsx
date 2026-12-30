@@ -10,26 +10,28 @@ import {
   openSite,
   quiz,
   saveFinishedQuiz,
+  server,
   startEachTestAfresh,
   TIME,
 } from "@/app/test-helpers";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
 import { saveAccount, type Account } from "@/shared/account/store";
-import { readAttempts } from "@/shared/attempts/store";
-import type { Owner } from "@/shared/database";
+import { withDatabase, type Owner } from "@/shared/database";
 
 startEachTestAfresh();
 
 /** Opens a page. The server says who is signed in only when the test calls what this gives back. */
 function open(address: string) {
   let respond: (response: Response) => void = () => {};
-  openSite(address, (path) =>
+  openSite(address, (path, init) =>
     path === "/api/me"
       ? new Promise<Response>((resolve) => (respond = resolve))
-      : Response.json(bank),
+      : server.fetch(path, init),
   );
-  return (user: Account | null) =>
-    act(async () => respond(Response.json({ user })));
+  return (user: Account | null) => {
+    server.signedIn = user;
+    return act(async () => respond(Response.json({ user })));
+  };
 }
 
 /** What the start page offers above its settings. */
@@ -42,8 +44,9 @@ const titles = () =>
   [...document.querySelectorAll(".attempt-title")].map(
     ({ textContent }) => textContent,
   );
-const ids = async (owner: Owner) =>
-  (await readAttempts(owner)).map(({ id }) => id);
+/** The finished quizzes that this browser has. */
+const ids = (owner: Owner) =>
+  withDatabase(owner, (db) => db.getAllKeys("attempts"));
 
 test("what a signed-in visitor starts, finishes and clears is their own", async () => {
   const user = userEvent.setup();
@@ -183,15 +186,16 @@ test("the questions are downloaded once for this browser, and not for each accou
   const downloads: string[] = [];
   const visit = async (account: Account | null) => {
     saveAccount(account);
-    openSite("/", (path, init) => {
-      if (path === "/api/me") return Response.json({ user: account });
+    server.signedIn = account;
+    const client = openSite("/", (path, init) => {
+      if (path !== "/api/question-bank") return server.fetch(path, init);
       if (new Headers(init?.headers).get("If-None-Match") === '"a"')
         return new Response(null, { status: 304 });
       downloads.push(account?.id ?? "nobody");
       return Response.json(bank, { headers: { ETag: '"a"' } });
     });
     await screen.findByRole("button", { name: "Start quiz" });
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
   };
 
   await visit(ADA);

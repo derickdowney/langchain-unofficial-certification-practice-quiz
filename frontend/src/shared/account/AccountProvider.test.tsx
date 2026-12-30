@@ -84,7 +84,9 @@ test.each([
     saveAccount(remembered);
     const { answerUser, fetchMock } = openSite();
     expect(account()).toEqual(remembered);
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/me");
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/me", {
+      headers: {},
+    });
 
     await answerUser(user);
 

@@ -91,7 +91,7 @@ test("the attempts come back with the newest first", async () => {
   await ended("b", "2027-01-02T08:00:00.000Z");
   await ended("c", "2026-12-16T21:49:59.999Z");
 
-  expect((await readAttempts(null)).map(({ id }) => id)).toEqual([
+  expect((await readAttempts(null))?.map(({ id }) => id)).toEqual([
     "b",
     "a",
     "c",
@@ -139,8 +139,8 @@ test("each account has a history of its own, and so does the browser", async () 
   await saveAttempt(null, attempt("nobody's"), QUESTIONS);
   await saveAttempt("user_ada", attempt("ada's"), QUESTIONS);
   await saveAttempt("user_bob", attempt("bob's"), QUESTIONS);
-  const ids = async (owner: Owner) =>
-    (await readAttempts(owner)).map(({ id }) => id);
+  const ids = (owner: Owner) =>
+    withDatabase(owner, (db) => db.getAllKeys("attempts"));
   expect(await ids(null)).toEqual(["nobody's"]);
   expect(await ids("user_ada")).toEqual(["ada's"]);
   expect((await readAttempt("user_ada", "ada's"))?.questions).toHaveLength(2);
@@ -151,6 +151,14 @@ test("each account has a history of its own, and so does the browser", async () 
   expect(await ids("user_ada")).toEqual([]);
   expect(await ids("user_bob")).toEqual(["bob's"]);
   expect((await readAttempt(null, "nobody's"))?.questions).toHaveLength(2);
+});
+
+test("an account's history is unknown until it has been here once", async () => {
+  await saveAttempt("user_ada", attempt("a"), QUESTIONS);
+  expect(await readAttempts("user_ada")).toBeNull();
+
+  await withDatabase("user_ada", (db) => db.put("loaded", true, "attempts"));
+  expect(await readAttempts("user_ada")).toHaveLength(1);
 });
 
 test("a blocked IndexedDB throws nothing", async () => {
@@ -165,5 +173,6 @@ test("a blocked IndexedDB throws nothing", async () => {
   ).resolves.toBeUndefined();
   await expect(clearAttempts(null)).resolves.toBeUndefined();
   expect(await readAttempts(null)).toEqual([]);
+  expect(await readAttempts("user_ada")).toBeNull();
   expect(await readAttempt(null, "a")).toBeNull();
 });

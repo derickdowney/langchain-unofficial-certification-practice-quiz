@@ -51,6 +51,8 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself. Only an exam says what it was, as in "Exam: MCP".
 - **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
+- **A small gray line below the list says where it's kept:** in the browser, or in the account, with its email address.
+- **While an account's quizzes are loading for the first time on a device,** plain words say so. If that fails, there's a sentence and a button "Try again", as with the questions.
 
 ## The progress
 Its link is next to the one to the history. The page has two charts, one above the other, and a slider below them. What they show is in [history.md](history.md#the-progress).

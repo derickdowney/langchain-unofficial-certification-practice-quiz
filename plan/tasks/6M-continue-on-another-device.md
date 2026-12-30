@@ -10,8 +10,11 @@ A signed-in user starts a quiz on their phone and goes on with it on their lapto
 
 ## Good to know
 - **The rules** are in history.md, "On another device". Two tabs already follow the same ones, in `frontend/src/features/take_quiz/logic.ts`: `isAhead(saved, mine)`, `otherTabNotice` and `showsNotice`. `useSavedQuiz` applies them.
-- **`GET /api/attempts` has the unfinished quizzes already,** and every answer sent gives back all answers that the account has (6E, 6F). So this needs no new request.
-- **A `Quiz` holds whole questions,** with the choices in the order shown. An attempt holds only `revision_id` and `choice_order`. 6G's way to find a revision gives the rest, and `topics` comes from the bank.
+- **`GET /api/attempts` has the unfinished quizzes already,** and every answer sent gives back all answers that the account has (6E, 6F). So this needs no new request. Until now, the page throws both away: `loadHistory` in `shared/attempts/accountHistory.ts` keeps only the finished quizzes, and `sendQuiz` in `shared/account/send.ts` doesn't look at the answer.
+- **A `Quiz` holds whole questions,** with the choices in the order shown. An attempt holds only `revision_id` and `choice_order`. `loadNewQuestions` in `accountHistory.ts` finds the questions that the store `revisions` doesn't have yet, and `topics` comes from the bank.
+- **The notes in the store `unsent`** come from `noteChange` in `take_quiz/store.ts`: one for each quiz with a new answer, and one for each unfinished quiz that was deleted or replaced. `sendQuiz` sends a quiz as a whole after a 404. Here that has to change.
+- **Everything of an account runs in turn** (`inTurn` in `send.ts`), also the load. So nothing changes the account from this page while the list is on its way, but the visitor can take a step, and another tab can send one.
+- **An unfinished quiz from before 6G has no note,** and gets to the account only with its next answer. By the rules below, the load would delete it. Only the owner has an account so far: ask them whether there is one.
 - **`position` is the current question,** and may already have an answer, as long as the visitor hasn't clicked "Next question".
 - **`keepResults`** keeps the results of a finished quiz on the screen, whatever happens elsewhere.
 - **`QUIZ_FORMAT` stays 4.** A higher one would throw away every visitor's unfinished quiz.

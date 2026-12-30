@@ -72,6 +72,32 @@ test("a version 2 database keeps its quiz, and gains the attempts and their ques
   });
 });
 
+test("an account's quizzes from before version 5 are still to be sent, and the browser's own never are", async () => {
+  for (const name of ["langchain-quiz", "langchain-quiz user_0"]) {
+    const before = await openDB(name, 3, {
+      upgrade: (db) => {
+        for (const store of ["bank", "quizzes", "attempts", "revisions"]) {
+          db.createObjectStore(store);
+        }
+      },
+    });
+    await before.put("attempts", { id: "a" }, "a");
+    await before.put("attempts", { id: "b" }, "b");
+    before.close();
+  }
+  const unsent = (owner: Owner) =>
+    withDatabase(owner, (db) => db.getAll("unsent"));
+
+  expect(await unsent("user_0")).toEqual([
+    { attempt: { id: "a" }, isNew: true },
+    { attempt: { id: "b" }, isNew: true },
+  ]);
+  expect(await unsent(null)).toEqual([]);
+  expect(
+    await withDatabase("user_0", (db) => db.getAllKeys("attempts")),
+  ).toEqual(["a", "b"]);
+});
+
 // Another account in each test, because a page can't open an account's database again after it was closed.
 
 const names = async () =>

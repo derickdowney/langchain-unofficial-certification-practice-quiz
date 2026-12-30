@@ -12,6 +12,7 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 - **What is kept:** each quiz with its answers and WorkOS's ID of the user, in our database. The email is at WorkOS, and for someone who signs in with GitHub also their name, picture and GitHub account. Traces have the ID, but no email.
 - **The About page is in the owner's own words** (`frontend/src/features/read_about/AboutPage.tsx`).
 - **`client.user_management.delete_user(id)`** ends the user's sessions too. A second time, it raises `NotFoundError`. The emulator can do it.
+- **An answer may still be on its way.** `inTurn` in `frontend/src/shared/account/send.ts` lets the deletion wait for it (6G). Otherwise its quiz could come back in the account.
 - **For up to five minutes,** a server that has just confirmed the session still accepts it (6C). Another device of the same person could save one more quiz in that time. That's accepted: its row has only an ID that no longer leads to anybody.
 - **How the start page says something once,** and how signing out leaves nothing of the account on the screen, is in the slices `sign_in` and `sign_out` (6D).
 - **`deleteAccountDatabase(id)`** in `frontend/src/shared/database.ts` deletes the account's quizzes from this browser, as in `SignOut.tsx` (6N). On the user's other devices they stay, although no page shows them any more: for `/api/me`, a deleted user is like a session that has ended, and that deletes nothing. The dialog promises more, so decide here how these devices learn of it.

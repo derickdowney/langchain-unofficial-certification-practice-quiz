@@ -109,7 +109,8 @@ function QuizSetup({
   const [closed, setClosed] = useState<readonly string[]>(SECTIONS);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
-  const attempts = useAttempts();
+  const history = useAttempts();
+  const attempts = history?.status === "ready" ? history.data : undefined;
   const missed = useMemo(
     () => missedQuestions(bank.questions, attempts ?? []),
     [bank, attempts],
@@ -118,6 +119,9 @@ function QuizSetup({
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
+  // Before the first finished quiz, there would be nothing to see. But if the account's quizzes couldn't be
+  // loaded, it's there that the visitor learns of it, and can try again.
+  const hasHistory = history?.status === "error" || !!attempts?.length;
   const exam = mode === "exam";
   const startsGame = exam && playing && hasEveryStar(best);
   // An exam has only a choice of topics. All of them are saved as none, which is how the history knows an
@@ -237,10 +241,9 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
-      {attempts !== undefined && (attempts.length > 0 || accountControl) && (
+      {history && (hasHistory || accountControl) && (
         <p className="history-links">
-          {/* Before the first finished quiz, there would be nothing to see. */}
-          {attempts.length > 0 && (
+          {hasHistory && (
             <>
               <Link to="/history">Your history</Link>
               <Link to="/progress">Your progress</Link>
