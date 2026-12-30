@@ -34,7 +34,7 @@ GitHub Actions ─► ECR ─► Lambda
 
 What this means for the app:
 - **Slow first visit:** after a quiet spell, Lambda and Neon both have to start up, which takes about 4.5 seconds. Returning visitors notice it less, because the question bank is stored in their browser. A new image's very first start can take 29 seconds, and API Gateway gives up at 30. So each deploy calls its new version once before visitors get it.
-- **About ten requests at once:** Lambda starts one copy of the app for each, and AWS seems to allow this new account only ten. The next request gets a `503` from API Gateway. It never reaches the app, so no trace shows it (4N).
+- **About ten requests at once:** Lambda starts one copy of the app for each, and AWS allows this new account only ten. The next request gets a `503` from API Gateway. It never reaches the app, so no trace shows it (4N).
 - **Traces:** Lambda pauses the app between requests, so traces must be sent before each response ends. Otherwise some are lost.
 - **Database hours:** the Free plan allows 100 compute-hours a month, which is about 400 hours awake at the smallest size (a month has about 730). The database sleeps after 5 minutes without queries. Anything that queries it on a schedule, such as an uptime check, must run sparingly: if the hours run out, the site could lose its database until the next month. Neon's pay-as-you-go plan has no monthly minimum, so it is the way out.
   - **When the hours run out** (Neon's documentation, December 2026): the database is suspended until the next month or until the plan is upgraded, and connections fail with SQLSTATE `53000`. No data is lost. **The Free plan sends no warning.** The same happens after 5 GB of data transfer in a month.
