@@ -14,6 +14,8 @@ Each answer of a signed-in user goes to their account, and the history, the prog
 - **`fetch` with `keepalive: true` also arrives when the tab closes,** but it fails at once above 64 KB. A finished exam of 239 questions has 27 KB.
 - **TanStack Query asks again** when the visitor comes back to the tab or goes online, unless `refetchOnWindowFocus` and `refetchOnReconnect` are off. The owner wants no such requests.
 - **React's StrictMode runs effects twice** in development. So load with a query that runs once for each page load, as `useQuestionBank` does, not with an effect.
+- **`/api/me` has confirmed the user** once the query in `AccountProvider` (`frontend/src/shared/account/`) has data. Until then, `useAccount()` gives the remembered one.
+- **The row below "Start quiz" waits for `useAttempts`** (`ConfigureQuizPage.tsx`), so that "Sign out" doesn't jump when the links appear. With a history that loads for seconds, or not at all, "Sign out" must be there all the same.
 - **`readAttempt` gives `null`** if one of the quiz's questions isn't in the store `revisions`.
 - **`describeAttempt`, the progress, the missed questions and the stars** need no revisions, only the attempts and the bank.
 

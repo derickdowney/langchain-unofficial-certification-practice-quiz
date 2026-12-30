@@ -76,12 +76,16 @@ export async function createUser(page: Page): Promise<string> {
   return email;
 }
 
-/** Signs in on WorkOS's page. How that went is in the address of the start page afterwards. */
+/** Signs in on WorkOS's page. How that went is on the start page afterwards. */
 export async function passWorkOS(page: Page, email: string) {
   await page.goto("/api/sign-in");
   await page.locator('input[name="email"]').fill(email);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
+
+/** It's on the start page, if somebody is signed in. */
+export const signOutButton = (page: Page) =>
+  page.getByRole("button", { name: "Sign out" });
 
 /**
  * Signs in a new user, and gives back their email. With `email`, it's the user of an earlier
@@ -91,7 +95,7 @@ export async function passWorkOS(page: Page, email: string) {
 export async function signIn(page: Page, email?: string): Promise<string> {
   const user = email ?? (await createUser(page));
   await passWorkOS(page, user);
-  await expect(page).toHaveURL("/?sign-in=done");
+  await expect(signOutButton(page)).toBeVisible();
   return user;
 }
 

@@ -6,7 +6,7 @@
   - the quiz mode, the quiz settings and the number of questions
   - the score
   - the question bank version
-  - whether the user is signed in (from phase 6 on)
+  - whether the visitor is signed in
   - the app version
 - Telemetry contains no personal data: no names, no emails, no IP addresses, and no text that someone typed. The tracing library records the caller's IP address, and the whole address of a request. So `shared/telemetry.py` overwrites the first, and also the second for a sign-in, because WorkOS adds a one-time code to it. A signed-in user is only an internal ID, `app.user.id`.
 - SLOs, alerts (triggers) and a board for each journey are on hold, with all of phase 7 (see [on-call.md](on-call.md)). They would cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
@@ -42,7 +42,7 @@ The quiz runs in the browser without calling the API, so the frontend records th
 
 | Span | When | Attributes |
 |---|---|---|
-| all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.only`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version` |
+| all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.only`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version`, `app.user.signed_in` |
 | `quiz.start` | "Start quiz" is clicked, or Enter starts it | |
 | `quiz.answer` | an answer is submitted, unless it doesn't count because another tab already had one | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
 | `quiz.finish` | "See results", once for each quiz | `app.quiz.correct_count`, `app.quiz.score_percent` |
@@ -53,9 +53,10 @@ The quiz runs in the browser without calling the API, so the frontend records th
 - `app.quiz.tags` is `all`, or the chosen tags from A to Z, e.g. `cli; mcp`. An exam has no choice of tags.
 - `app.quiz.only` is `missed` if the quiz asks only questions that the visitor got wrong before, and `all` otherwise.
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
+- `app.user.signed_in` is `true` or `false`. The browser never sends who it is.
 
 ### The minigame
-`game.finish` is recorded at the end of each game, with `app.game.score`. It has no quiz attributes, because the game isn't a quiz. Each jump also sends the `click` spans that the SDK records for every click, and for every key that presses a control.
+`game.finish` is recorded at the end of each game, with `app.game.score` and `app.user.signed_in`. It has no quiz attributes, because the game isn't a quiz. Each jump also sends the `click` spans that the SDK records for every click, and for every key that presses a control.
 
 ### Signing in
 The main span of `GET /api/sign-in/callback` has `app.sign_in.outcome`:

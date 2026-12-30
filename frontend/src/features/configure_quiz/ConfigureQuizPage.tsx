@@ -39,6 +39,10 @@ interface ConfigureQuizPageProps {
   minigame: { bestScore: number | null; onStart: () => void };
   /** The mode that is chosen at first. */
   firstMode?: QuizMode;
+  /** The way to sign out, below "Start quiz" with the links to the history. Empty if nobody is signed in. */
+  accountControl?: ReactNode;
+  /** Shown at the top: that signing in didn't work. */
+  signInNotice?: ReactNode;
   /**
    * Shown above the settings: each unfinished quiz, to continue or delete. The settings wait while it's
    * undefined, or "Start quiz" could replace one of them without asking.
@@ -48,6 +52,7 @@ interface ConfigureQuizPageProps {
 
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
+  signInNotice,
   continueQuiz,
   ...setup
 }: ConfigureQuizPageProps) {
@@ -55,13 +60,14 @@ export function ConfigureQuizPage({
     <main>
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
+      {signInNotice}
       {continueQuiz}
       <BankStatus {...setup} waiting={continueQuiz === undefined} />
     </main>
   );
 }
 
-type SetupProps = Omit<ConfigureQuizPageProps, "continueQuiz">;
+type SetupProps = Omit<ConfigureQuizPageProps, "signInNotice" | "continueQuiz">;
 
 function BankStatus({ waiting, ...setup }: SetupProps & { waiting: boolean }) {
   const state = useQuestionBank();
@@ -90,6 +96,7 @@ function QuizSetup({
   onStart,
   minigame,
   firstMode = "practice",
+  accountControl,
 }: SetupProps & { bank: QuestionBank }) {
   const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
@@ -230,11 +237,16 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
-      {/* Before the first finished quiz, there would be nothing to see. */}
-      {attempts !== undefined && attempts.length > 0 && (
+      {attempts !== undefined && (attempts.length > 0 || accountControl) && (
         <p className="history-links">
-          <Link to="/history">Your history</Link>
-          <Link to="/progress">Your progress</Link>
+          {/* Before the first finished quiz, there would be nothing to see. */}
+          {attempts.length > 0 && (
+            <>
+              <Link to="/history">Your history</Link>
+              <Link to="/progress">Your progress</Link>
+            </>
+          )}
+          {accountControl}
         </p>
       )}
     </form>

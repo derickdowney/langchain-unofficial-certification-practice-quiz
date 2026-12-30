@@ -13,6 +13,7 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 - **The About page is in the owner's own words** (`frontend/src/features/read_about/AboutPage.tsx`).
 - **`client.user_management.delete_user(id)`** ends the user's sessions too. A second time, it raises `NotFoundError`. The emulator can do it.
 - **For up to five minutes,** a server that has just confirmed the session still accepts it (6C). Another device of the same person could save one more quiz in that time. That's accepted: its row has only an ID that no longer leads to anybody.
+- **How the start page says something once,** and how signing out leaves nothing of the account on the screen, is in the slices `sign_in` and `sign_out` (6D).
 - **WorkOS's sign-in page can show a link to a privacy policy:** in the dashboard, *Branding*, *Page Settings*.
 
 ## Decisions

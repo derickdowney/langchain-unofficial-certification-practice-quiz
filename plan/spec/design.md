@@ -47,12 +47,10 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation. "About" opens in the same tab, and the browser's Back button leads to the same question again.
 
 ## The history
-- **A small link below "Start quiz" leads there.** The owner chose it over a line at the top of every page. It only shows once there is a finished quiz.
+- **A small link below "Start quiz" leads there.** The owner chose this row over a line at the top of every page. It only shows once there is a finished quiz.
 - **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself. Only an exam says what it was, as in "Exam: MCP".
 - **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
-
-**Proposed, not built:** sign-in (6D) and later the study coach get a line at the top of the page, in plain words. It's hidden while a question is on screen. A hamburger menu would hide that these exist. Show the owner a picture before building it.
 
 ## The progress
 Its link is next to the one to the history. The page has two charts, one above the other, and a slider below them. What they show is in [history.md](history.md#the-progress).
@@ -63,6 +61,11 @@ Its link is next to the one to the history. The page has two charts, one above t
 - **Pointing at a chart only shows a step.** A click or a drag chooses it. Otherwise the mouse would choose other quizzes on its way to the link below.
 - **Nothing jumps while the slider moves.** Each number has a place of its own.
 - **The page's words say everything that the charts show,** so screen readers skip the charts, and get it all from the slider.
+
+## Signing in and out
+- **"Sign out" is in the row below "Start quiz",** after the links to the history and the progress, and looks like them. The owner chose this place too over a line at the top of every page, from pictures. "Sign in" will be in the same place, for everybody else (6L). The study coach has no place yet.
+- **While it takes a moment, plain words stand there:** "Signing you in…" or "Signing out…".
+- **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page.
 
 ## The browser tab's icon
 The Enter key, ↵, as it looks on "Start quiz": a quiz is taken with the keyboard, and this key goes on. It's `frontend/src/app/icon.png`. The same key is the logo where visitors sign in: on WorkOS's page and on GitHub's. It's white there in both themes. That file is only there: the tab icon, drawn larger.

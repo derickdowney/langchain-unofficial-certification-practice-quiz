@@ -10,7 +10,7 @@ Visitors find the way to sign in. Everything behind it has been live for a while
 
 ## Good to know
 - **`/api/sign-in` needs a plain `<a>`,** not React Router's `<Link>`.
-- **The row below "Start quiz"** is only there with a finished quiz or an account (6D). With this task, everybody has it.
+- **The row below "Start quiz"** is only there with a finished quiz or an account (6D). With this task, everybody has it. `SetupRoute.tsx` decides what it has for the account (`accountControl`).
 - **`frontend/src/app/keys.test.tsx`** checks that the start page has no new keys.
 - **A first visit should stay as simple as it is.** So the link is small, and nothing explains it there.
 

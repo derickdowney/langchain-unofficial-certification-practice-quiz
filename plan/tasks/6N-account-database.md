@@ -12,6 +12,9 @@ A signed-in user's quizzes are in a database of their own in this browser, which
 - **`withDatabase(action)` in `frontend/src/shared/database.ts`** is the only place that opens IndexedDB. Three files call it: `shared/question_bank/store.ts`, `shared/attempts/store.ts` and `features/take_quiz/store.ts`.
 - **The hooks around them** are in `shared/attempts/useAttempts.ts` and `features/take_quiz/useSavedQuiz.ts`, with the query keys `["attempts"]`, `["attempts", id]` and `["quiz", mode]`. `TakeQuizPage` also calls `saveAttempt` directly.
 - **`deleteDB` of `idb` waits** while another tab has the database open. `withDatabase` closes it after each action, so that's a moment at most.
+- **`useAccount()` reads a React context,** `AccountContext`, which `AccountProvider` fills. So a test gives a hook its account with `<AccountContext value={…}>`, and without that, nobody is signed in.
+- **Right after signing in, it's `undefined`.** The hooks have to wait then, or the start page would show the browser's own quizzes for a moment.
+- **After signing out, the page keeps its account on purpose** until the browser has left it (`SignOut.tsx`). Only the other tabs learn of it, from `localStorage`. The place to delete the database is there, before `location.assign`.
 - **After a rollback,** older code only knows the database `langchain-quiz`. So that one must stay as it is.
 
 ## Decisions

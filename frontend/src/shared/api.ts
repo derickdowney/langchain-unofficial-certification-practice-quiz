@@ -2,8 +2,8 @@
 export class ApiError extends Error {
   readonly status: number;
 
-  constructor(status: number, path: string) {
-    super(`GET /api${path} failed with status ${status}`);
+  constructor(method: string, path: string, status: number) {
+    super(`${method} /api${path} failed with status ${status}`);
     this.name = "ApiError";
     this.status = status;
   }
@@ -12,7 +12,7 @@ export class ApiError extends Error {
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`/api${path}`);
   if (!response.ok) {
-    throw new ApiError(response.status, path);
+    throw new ApiError("GET", path, response.status);
   }
   return (await response.json()) as T;
 }
@@ -33,10 +33,29 @@ export async function apiGetIfChanged<T>(
     return null;
   }
   if (!response.ok) {
-    throw new ApiError(response.status, path);
+    throw new ApiError("GET", path, response.status);
   }
   return {
     data: (await response.json()) as T,
     etag: response.headers.get("ETag"),
   };
+}
+
+/** For everything that changes something. `body` is sent as JSON. An empty answer (204) gives `undefined`. */
+export async function apiSend<T>(
+  method: "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method,
+    ...(body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
+  if (!response.ok) {
+    throw new ApiError(method, path, response.status);
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }

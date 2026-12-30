@@ -51,3 +51,13 @@ Every page knows who is signed in, and a signed-in visitor can sign out. The lin
 - Without an account, no page looks different: compare the start page with the live one at 390 px.
 - Signed in with the emulator, "Sign out" is in the row, in both themes and at 320 px. Tab reaches it, and Enter still starts a quiz.
 - The owner has seen it.
+
+## Outcome
+- **Done on December 30, 2026.** Tried with the emulator in Chromium, Firefox and WebKit. Without an account, the start page and the About page look the same as on the live site, in pictures compared by a script.
+- **One provider around the app knows who is signed in** (`AccountProvider`), and `useAccount()` reads it from there. With a query in the hook, as planned, every later test of a page would ask `/api/me` too. TanStack Query would also read the address again after `sign-in` has left it.
+- **The notice only shows if nobody is signed in,** also after `failed`. The Back button can lead through WorkOS's page once more, and then the visitor is signed in all the same.
+- **`sign-in` leaves the address without React Router.** To the app that would be a new page, and the disclaimer would open again.
+- **Signing out only changes `localStorage`.** The page keeps the account until the browser has left it, so nothing jumps. The button says "Signing out…" for so long, and a second click does nothing: its answer would lead past WorkOS's page.
+- **An answer of `/api/me` from before signing out doesn't count.** Otherwise it would sign the visitor in again.
+- **Playwright's browsers keep no page in memory.** So this was tried in real Chrome: after signing out in another tab, the Back button brings the page back, and it loads itself again.
+- **Nothing that goes to Honeycomb has the email or the ID.** Tried with a made-up key, and every request caught.

@@ -15,7 +15,7 @@ The quiz itself: React 19 and TypeScript, built with Vite, with plain CSS. Node 
 | … `styles.css` | Its styles. `src/app/global.css` lists all stylesheets |
 | … `*.test.ts(x)` | Tests, next to the file they test. `test-helpers.tsx` has what several of them share |
 | `src/app/` | Joins the slices. `routes.tsx` has one line per page. A page that needs several slices has a `<Name>Route.tsx`, which passes one slice to the other as a prop |
-| `src/shared/` | `question_bank/`, `attempts/` (finished quizzes), `quiz_settings.ts`, `grading.ts`, `ranks.ts`, `database.ts`, `telemetry.ts`, `api.ts`, and building blocks in `ui/` |
+| `src/shared/` | `question_bank/`, `attempts/` (finished quizzes), `account/` (who is signed in), `quiz_settings.ts`, `grading.ts`, `ranks.ts`, `database.ts`, `telemetry.ts`, `api.ts`, and building blocks in `ui/` |
 
 Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports another one or `src/app/`, or if `shared/` imports a slice.
 
@@ -28,6 +28,7 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - **Check what comes out of a store,** and ignore a format you don't know. Attempts only ever gain optional fields. A higher `QUIZ_FORMAT` throws away every visitor's unfinished quiz, so add an optional field instead.
 - **The same quiz can be open in two tabs.** So a step in it goes through `take` in `useSavedQuiz`, which compares it with the saved quiz first. Writing it without that would delete the answers from the other tab.
 - **Calls to our API** go through `shared/api.ts` and TanStack Query.
+- **Who is signed in** comes from `useAccount()`: an account, or `null`. Right after signing in it's `undefined`, until the server has said who it is.
 
 ## Keys, focus and scrolling
 
@@ -47,6 +48,7 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - Vitest's globals are off: import `test`, `expect` and `vi`.
 - `src/test-setup.ts` fakes what jsdom lacks, such as `showModal` and `scrollIntoView`. So only a real browser shows layout, scrolling, and whether a dialog holds the focus.
 - **A test that presses keys** first calls `renderHook(useShortcuts)`, as `App` does.
+- **Nobody is signed in,** unless the test puts `<AccountContext value={…}>` around what it renders.
 - **IndexedDB** exists only with `import "fake-indexeddb/auto"`. Without it, the app works from memory.
 - **Shuffles:** with `Math.random` faked as 0, the first item moves to the end.
 - A bank in a test has `format: BANK_FORMAT`. With another number the page waits for a new one, and the test runs into its timeout.

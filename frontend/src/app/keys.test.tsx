@@ -9,6 +9,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { AccountContext } from "@/shared/account/useAccount";
 import { saveAttempt } from "@/shared/attempts/store";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
@@ -68,12 +69,16 @@ beforeEach(async () => {
   }
 });
 
+/** Somebody is signed in, so that each page has all it can. */
 function open(path: string, client = new QueryClient()) {
   renderHook(useShortcuts); // As App does.
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const account = { id: "user_ada", email: "ada@example.com" };
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <AccountContext value={account}>
+        <RouterProvider router={router} />
+      </AccountContext>
     </QueryClientProvider>,
   );
   return router;
@@ -100,6 +105,7 @@ test("the start page has only one key, Enter for Start quiz", async () => {
   await writeQuiz(quiz("practice", 1));
   const router = open("/");
   await screen.findByRole("link", { name: "Your progress" });
+  await screen.findByRole("button", { name: "Sign out" });
   await screen.findByRole("group", { name: "Mode" });
   expect(screen.getAllByRole("link", { name: /^Continue/ })).toHaveLength(2);
   const start = screen.getByRole("button", { name: "Start quiz" });
