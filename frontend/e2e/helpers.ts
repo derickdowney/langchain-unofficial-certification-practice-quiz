@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export interface Question {
@@ -56,6 +57,55 @@ const isSafari = (page: Page) =>
 export async function acceptDisclaimer(page: Page) {
   await page.getByRole("button", { name: "I understand" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+/** WorkOS's emulator, which playwright.config.ts starts. */
+const WORKOS_URL = "http://localhost:8002";
+
+/** Makes a new user, because WorkOS's page only lets in someone it knows. It gives back their email. */
+export async function createUser(page: Page): Promise<string> {
+  const email = `${randomUUID()}@example.com`;
+  const response = await page.request.post(
+    `${WORKOS_URL}/user_management/users`,
+    {
+      headers: { Authorization: "Bearer sk_test_default" },
+      data: { email, email_verified: true },
+    },
+  );
+  expect(response.status()).toBe(201);
+  return email;
+}
+
+/** Signs in on WorkOS's page. How that went is in the address of the start page afterwards. */
+export async function passWorkOS(page: Page, email: string) {
+  await page.goto("/api/sign-in");
+  await page.locator('input[name="email"]').fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+/**
+ * Signs in a new user, and gives back their email. With `email`, it's the user of an earlier
+ * `signIn`: in another context, that's the same person on another device. It ends on the start
+ * page, where the disclaimer is still open on a first visit.
+ */
+export async function signIn(page: Page, email?: string): Promise<string> {
+  const user = email ?? (await createUser(page));
+  await passWorkOS(page, user);
+  await expect(page).toHaveURL("/?sign-in=done");
+  return user;
+}
+
+/** WorkOS answers the next request for a session with 503, no matter which test it comes from. */
+export async function breakWorkOSOnce(page: Page) {
+  const response = await page.request.post(`${WORKOS_URL}/_emulate/hooks`, {
+    data: {
+      method: "POST",
+      path: "/user_management/authenticate",
+      status: 503,
+      count: 1,
+    },
+  });
+  expect(response.ok()).toBe(true);
 }
 
 /** On the start page, chooses Exam Mode and opens its topics, which are closed at first. */

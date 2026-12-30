@@ -44,3 +44,10 @@ Tried in December 2026 with `@workos/emulate` 0.25.0, in Chromium, Firefox and W
 - `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
 - `make e2e` also passes without a connection to the internet, apart from the download of the browser. `lsof -nP -iTCP:8002` shows nothing afterwards.
 - `backend/.env` with Staging's values changes nothing: the emulator's log has the sign-ins of the run.
+
+## Outcome
+- **Done on December 30, 2026.** Four new tests, which pass in Chromium, Firefox and WebKit. Chromium also passes them with the internet cut off (`sandbox-exec`). The emulator adds about a second to each run.
+- **They notice real mistakes.** Tried in a copy: `SameSite=Strict`, a cookie with the wrong path, a wrong address after signing out, and a crash while WorkOS is down.
+- **`signIn` has two parts,** `createUser` and `passWorkOS`, because a sign-in that fails needs them one by one.
+- **Left to 6D:** a sign-out that fails. Before there's a button, nothing of ours would react to it.
+- **The emulator keeps no log of its requests.** That no test reaches the real WorkOS shows in another way: only the emulator knows the users that the tests make up.

@@ -40,7 +40,7 @@
 - **The cookie password is a Fernet key:** 32 random bytes in URL-safe base64. Changing it signs everybody out.
 
 ## Without WorkOS
-Development and the end-to-end tests (from 6J on) use WorkOS's own emulator, the package `@workos/emulate`. `make dev-workos` starts it, with the user `you@example.com` (`frontend/workos-emulate.config.yaml`). It has a page to sign in on, and the backend talks to it through the real SDK (`WORKOS_BASE_URL`). So neither needs an account, a key or the network. A check of the live site can't use it (7E).
+Development and the end-to-end tests use WorkOS's own emulator, the package `@workos/emulate`. `make dev-workos` starts it, with the user `you@example.com` (`frontend/workos-emulate.config.yaml`). `make e2e` starts another one, and each test makes up its own user. It has a page to sign in on, and the backend talks to it through the real SDK (`WORKOS_BASE_URL`). So neither needs an account, a key or the network. A check of the live site can't use it (7E).
 
 ## Personal data
 - **Our database has no table of users.** Each saved quiz has WorkOS's ID of its user. The email is only at WorkOS, in the cookie and in the user's own browser. For someone who signs in with GitHub, WorkOS also has their name and picture, and we don't use them.

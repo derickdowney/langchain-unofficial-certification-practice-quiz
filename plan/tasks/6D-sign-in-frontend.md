@@ -39,7 +39,7 @@ Every page knows who is signed in, and a signed-in visitor can sign out. The lin
    - right after signing in: "Signing you in…", then the account, or the notice
    - the notice, once
    - no email in the attributes of any span
-6. End-to-end tests in `frontend/e2e/account.spec.ts`: signing out from the start page in one of two tabs, and a quiz from start to end with an account while the API is down.
+6. End-to-end tests in `frontend/e2e/account.spec.ts`: signing out from the start page in one of two tabs, and a quiz from start to end with an account while the API is down. `signOut` in that file asks the API itself so far: let it click the button. If that request fails, the visitor is still signed in after a reload.
 7. Update design.md, "The history": the row, and the chosen place instead of the proposed line at the top. The study coach has no place yet.
 
 ## Out of scope
