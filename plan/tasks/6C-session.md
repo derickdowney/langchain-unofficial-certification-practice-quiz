@@ -12,7 +12,7 @@ The slices `get_current_user` (`GET /api/me`) and `sign_out` (`POST /api/sign-ou
 Tried in December 2026 against the emulator, with the SDK 11.1.1:
 - **`authenticate_with_refresh_token(refresh_token=…)`** gives the same answer as signing in. WorkOS keeps the refresh token by default, but its documentation says to always store the one that comes back. The emulator gives out a new one each time.
 - **Only `BadRequestError` with `.error == "invalid_grant"`** means that the session is over: signed out elsewhere, too old, or the user was deleted. Every other failure is a `WorkOSError` too, also a wrong API key, too many requests, a timeout or no connection. Catch that name: the SDK doesn't export the last two.
-- **`get_logout_url(session_id=…, return_to=…)`** makes no request, and works long after the access token has expired. `return_to` must be the sign-out address registered in 6A: the start page.
+- **`get_logout_url(session_id=…, return_to=…)`** makes no request, and works long after the access token has expired. `return_to` must be the sign-out address registered in 6A: the start page, with the slash at the end. That works with the real WorkOS too, and ends the session there.
 - **`Session.refresh()` and `Session.get_logout_url()` of the SDK don't fit.** The first gives a plain text for an outage and for a session that is over. The second fails once the access token has expired.
 - **Headers on the injected `response` are lost** when a route raises or returns a `Response` itself. `HTTPException` takes `headers=`.
 

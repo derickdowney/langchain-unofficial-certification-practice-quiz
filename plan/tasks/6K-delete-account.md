@@ -9,7 +9,7 @@
 Before strangers can sign in, the site tells them what it keeps about them, and they can delete all of it by themselves.
 
 ## Good to know
-- **What is kept:** each quiz with its answers and WorkOS's ID of the user, in our database. The email, and the GitHub account if they use one, are at WorkOS. Traces have the ID, but no email.
+- **What is kept:** each quiz with its answers and WorkOS's ID of the user, in our database. The email is at WorkOS, and for someone who signs in with GitHub also their name, picture and GitHub account. Traces have the ID, but no email.
 - **The About page is in the owner's own words** (`frontend/src/features/read_about/AboutPage.tsx`).
 - **`client.user_management.delete_user(id)`** ends the user's sessions too. A second time, it raises `NotFoundError`. The emulator can do it.
 - **For up to five minutes,** a server that has just confirmed the session still accepts it (6C). Another device of the same person could save one more quiz in that time. That's accepted: its row has only an ID that no longer leads to anybody.
@@ -17,7 +17,7 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 
 ## Decisions
 - **The text is a section of the About page,** "If you sign in", also for visitors without an account. A suggestion for the owner to change:
-  > Signing in is optional. It keeps your quizzes and your answers on this site's server, so that you have them on all of your devices. I only use them to show them to you, and to see whether the site works. Your email address stays with WorkOS, the company that runs the sign-in for me. You can delete all of it here at any time.
+  > Signing in is optional. It keeps your quizzes and your answers on this site's server, so that you have them on all of your devices. I only use them to show them to you, and to see whether the site works. WorkOS, the company that runs the sign-in for me, keeps your email address, and also your name and picture if you sign in with GitHub. You can delete all of it here at any time.
 - **Below it, a signed-in visitor has the button "Delete account".** A dialog asks first: "Are you sure you want to delete your account?", "Your 12 quizzes, your stars and your progress will be gone on all of your devices.", with "No, keep it" and "Yes, delete it".
 - **`DELETE /api/me` deletes the quizzes first, then the user at WorkOS.** The other way round, a failure in between would leave quizzes that nobody can delete any more. If the second step fails, the answer is 503, and trying again works: both steps can run twice.
 - **The server forgets every session of this user,** not only this one, so `Sessions` remembers whose each one is. Other servers follow within five minutes.

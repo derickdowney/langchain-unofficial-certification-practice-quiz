@@ -3,7 +3,7 @@
 **Not built yet** (phase 6). It was planned as a whole in December 2026, so that the tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
-- **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
+- **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
 - **Until task 6L, no page has a "Sign in" link.** So each part can go live as soon as it's done. Only someone who opens `/api/sign-in` by hand can sign in before that.
 
 ## The addresses
@@ -18,6 +18,7 @@
 
 - **Signing in always ends on the start page.** Its address says how it went, until the page has read it: `/?sign-in=done`, or `/?sign-in=failed` for any reason. Then the page says "Signing in didn't work. Please try again." It never starts again by itself: with cookies blocked, that would go round and round.
 - **After `done`, the page says "Signing you in…"** until `/api/me` has answered. That can take seconds if another server has to start for it, and a link "Sign in" would look as if nothing had happened.
+- **It opens WorkOS's page for signing in, not the one for signing up.** WorkOS keeps the two apart. The first doesn't know a new visitor's email address, so they have to click "Sign up" once. The second would turn away everybody who has an account, on each new device.
 - **The callback counts only for a sign-in that the same browser has started.** Otherwise someone could sign a visitor in to an account that isn't theirs.
 - **The question bank stays public.** The addresses for quizzes need a session, and answer 401 without one.
 
@@ -41,5 +42,5 @@
 Development and the end-to-end tests use WorkOS's own emulator, the package `@workos/emulate`. It has a page to sign in on, and the backend talks to it through the real SDK (`WORKOS_BASE_URL`). So neither needs an account, a key or the network. A check of the live site can't use it (7E).
 
 ## Personal data
-- **Our database has no table of users.** Each saved quiz has WorkOS's ID of its user. The email is only at WorkOS, in the cookie and in the user's own browser.
+- **Our database has no table of users.** Each saved quiz has WorkOS's ID of its user. The email is only at WorkOS, in the cookie and in the user's own browser. For someone who signs in with GitHub, WorkOS also has their name and picture, and we don't use them.
 - **Traces have only that ID,** as `app.user.id`, and whether a visitor is signed in ([observability.md](observability.md)).

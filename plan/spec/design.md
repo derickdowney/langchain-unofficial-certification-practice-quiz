@@ -65,7 +65,7 @@ Its link is next to the one to the history. The page has two charts, one above t
 - **The page's words say everything that the charts show,** so screen readers skip the charts, and get it all from the slider.
 
 ## The browser tab's icon
-The Enter key, ↵, as it looks on "Start quiz": a quiz is taken with the keyboard, and this key goes on. It's `frontend/src/app/icon.png`.
+The Enter key, ↵, as it looks on "Start quiz": a quiz is taken with the keyboard, and this key goes on. It's `frontend/src/app/icon.png`. The same key is the logo where visitors sign in: on WorkOS's page and on GitHub's. It's white there in both themes. That file is only there: the tab icon, drawn larger.
 
 It's the page's own key (`KeyCap.tsx`, and `.key` in `styles.css` next to it) in the light theme, at 8 times its size: 192 × 192 px. If that key changes, draw the icon again. The key is always light, with a gray border, so it stands out on light and dark tabs. An earlier icon had a thicker arrow, but the owner prefers the one on the page. It's a PNG because Safari shows no SVG icons before version 26.
 

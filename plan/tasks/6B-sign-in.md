@@ -16,6 +16,7 @@ Tried in December 2026 with the SDK (`workos` 11.1.1), against the emulator, in 
 - **The SDK's defaults are too patient:** 60 seconds and 3 tries, but API Gateway gives up after 30 seconds. So `request_timeout=5` and `max_retries=1`.
 - **It sends with `httpx2`,** which `instrument_httpx` doesn't trace. `HTTPX2ClientInstrumentor` in `opentelemetry.instrumentation.httpx` has `instrument_client(client)`, and the SDK takes that `httpx2.Client` as `http_client=`.
 - **The callback's address holds the one-time code, and the tracing records whole addresses** (`http.url`, `http.target`).
+- **Tried with the real WorkOS (6A):** a code by email and GitHub in both environments, with one user for both ways, and the exchange of the code in Staging. Of production's four values, only the key has been tried. With GitHub, WorkOS also asks for a code by email the first time. While somebody is still signed in at WorkOS, `/api/sign-in` comes back at once, without a page. So use a private window for each trial. An automated browser gets no further than "Continue with email".
 - **If the visitor gives up,** WorkOS comes back with `error` instead of `code`, or not at all.
 - **FastAPI drops the cookies of the injected `response`** if the route returns a `Response` of its own. So set them on the one that it returns.
 - **All three engines keep a `Secure` cookie on `http://localhost` and `http://127.0.0.1`,** also WebKit 27.2. Older Safaris didn't.
