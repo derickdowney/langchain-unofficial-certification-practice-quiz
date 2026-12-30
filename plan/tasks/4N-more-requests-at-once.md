@@ -16,4 +16,5 @@ The live site answers many visitors at the same moment. Today it refuses request
 - **AWS raises the limit on request,** for free: in the Service Quotas console, *AWS Lambda*, *Concurrent executions*. It wants to know what for, and asks for two weeks' notice. Whether the account of this project may ask is open (see "Region" in architecture.md).
 - **The costs stay bounded without this limit,** because `infra/api.tf` lets through 20 requests a second, in bursts of 40.
 - **Each copy opens its own connection to the database** (`backend/shared/db.py`). So compare Neon's limit with those 40 first.
-- **If AWS says no:** the built files could come from somewhere else than Lambda, or the page could ask again for one that was refused.
+- **The same can happen in the second of a deploy:** the page is still from the old version, but the new one is already asked for its JavaScript and answers 404. That's the likely reason why a page didn't load on 2026-12-30, right after a switch.
+- **What we could do ourselves:** the page loads itself again, once, if its JavaScript doesn't arrive. That would help against both. If AWS says no, the built files could also come from somewhere else than Lambda.

@@ -22,7 +22,7 @@ Users never have to sign in. **The history on the server isn't built yet** (phas
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
 - The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)). Neither are the gold stars and passes of Exam Mode ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)), so exams from before there were any count too.
-- When a visitor signs in, the app offers once to move the quizzes in their browser into their account. Each one leaves the browser as soon as the account has it, and an unfinished one moves too.
+- **Nobody loses their progress by making an account.** When a visitor signs in, the app offers once to move the quizzes in their browser into it. The gold stars, the progress and the missed questions come along, because they follow from the quizzes. Each quiz leaves the browser as soon as the account has it, and an unfinished one moves too.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
 
