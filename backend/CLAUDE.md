@@ -39,6 +39,8 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 
 - A new setting goes in `bootstrap/settings.py` and, without a real value, in `.env.example`.
 - In production, secrets come from Parameter Store, `/langchain-quiz/production/<NAME>`. The other settings are in `infra/lambda.tf`.
+- **Signing in is on with all four `WORKOS_` values,** and off with none. The owner's `.env` has those of WorkOS's Staging. To sign in without an account, start `make dev-workos`, `make dev-backend workos=emulator` and `make dev-frontend`, and open http://localhost:5173/api/sign-in as `you@example.com`.
+- **Import `workos` and `jwt` inside a function.** They take 0.3 seconds to load, and at the top of a file every start of the app would wait for them.
 - **Every push deploys.** If the backend can't start without a new setting, its production value must exist before the push: say so in your report. A default that is safe in production is better.
 
 ## Tests
@@ -46,11 +48,12 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 - They run in random order. To repeat a failure: `uv run --directory backend pytest -p randomly --randomly-seed=<seed>`.
 - `db_session` (`conftest.py`) rolls back after each test, commits too. `hosts/test_web.py` tests the whole app, and `import_questions/test_cli.py` a command that commits.
 - They never read `content/`, because it keeps changing.
+- **The fixture `workos`** (`conftest.py`) answers the real SDK instead of WorkOS. `workos.make_deps()` is for `AppDeps(sign_in=…)`, `workos.respond` changes the answer, and `workos.requests` has what was asked.
 
 ## Telemetry
 
 - Requests, queries and outgoing calls are traced already. Add what matters with `set_attributes` (`shared/telemetry.py`), and list it in [observability.md](../plan/spec/observability.md).
-- A URL's query string ends up in the traces, so nothing personal or secret may be in one.
+- A URL's query string ends up in the traces, so nothing personal or secret may be in one. Only addresses below `/api/sign-in` are left out.
 
 ## Shared with the frontend
 

@@ -7,6 +7,7 @@ its traces before each response ends.
 from opentelemetry import trace
 
 from bootstrap.settings import Settings
+from bootstrap.sign_in import make_sign_in
 from hosts.web import create_app
 from shared.db import make_engine, make_session_factory
 from shared.deps import AppDeps
@@ -39,6 +40,7 @@ deps = AppDeps(
     app_env=settings.app_env,
     app_version=settings.app_version,
     content_dir=settings.content_dir,
+    sign_in=make_sign_in(settings, tracer_provider),
 )
 app = create_app(
     deps,

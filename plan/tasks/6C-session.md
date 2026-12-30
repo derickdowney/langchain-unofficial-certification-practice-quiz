@@ -10,6 +10,8 @@ The slices `get_current_user` (`GET /api/me`) and `sign_out` (`POST /api/sign-ou
 
 ## Good to know
 Tried in December 2026 against the emulator, with the SDK 11.1.1:
+- **What 6B left in `backend/shared/session.py`:** `UserSession` with `seal` and `unseal`, `UserSession.from_workos(answer)`, which also fits the answer to a refresh token, and `SESSION_COOKIE` with `set` and `delete`. A changed cookie must stay readable for the older code, in case of a rollback.
+- **The client never tries twice** (`backend/bootstrap/sign_in.py`): the SDK would sleep for as long as WorkOS asks, up to a minute.
 - **`authenticate_with_refresh_token(refresh_token=…)`** gives the same answer as signing in. WorkOS keeps the refresh token by default, but its documentation says to always store the one that comes back. The emulator gives out a new one each time.
 - **Only `BadRequestError` with `.error == "invalid_grant"`** means that the session is over: signed out elsewhere, too old, or the user was deleted. Every other failure is a `WorkOSError` too, also a wrong API key, too many requests, a timeout or no connection. Catch that name: the SDK doesn't export the last two.
 - **`get_logout_url(session_id=…, return_to=…)`** makes no request, and works long after the access token has expired. `return_to` must be the sign-out address registered in 6A: the start page, with the slash at the end. That works with the real WorkOS too, and ends the session there.
@@ -29,7 +31,7 @@ Tried in December 2026 against the emulator, with the SDK 11.1.1:
 ## Steps
 1. `Sessions` and the two dependencies in `backend/shared/session.py`, with one `Sessions` for each app, in `SignInDeps`.
 2. The slices `get_current_user` and `sign_out`, registered in `backend/hosts/web.py`.
-3. Unit tests with a fake clock and an `httpx2.MockTransport`:
+3. Unit tests with a fake clock and the fixture `workos` (`backend/conftest.py`):
    - right after signing in, and 299 seconds later: WorkOS isn't asked. After 301 seconds, and on a new server: once
    - a new refresh token is written into the cookie, and the old one isn't used again
    - 500, 503, 429, 401 and no answer: 503, and the cookie stays. The next request asks again

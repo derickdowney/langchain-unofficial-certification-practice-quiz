@@ -1,16 +1,24 @@
-"""Shared pytest fixtures: the test database, rebuilt from the migrations once per run."""
+"""Shared pytest fixtures: the test database, rebuilt from the migrations once per run, and WorkOS.
 
-from collections.abc import Iterator
+The second one is a fake, so no test needs the network.
+"""
+
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import httpx2
+import jwt
 import pytest
 from alembic import command
 from alembic.config import Config
+from opentelemetry.sdk.trace import TracerProvider
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from bootstrap.settings import Settings
+from bootstrap.sign_in import make_sign_in
 from shared.db import make_engine
+from shared.session import SignInDeps
 
 ALEMBIC_INI = Path(__file__).resolve().parent / "alembic.ini"
 
@@ -57,3 +65,62 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
         finally:
             session.close()
             transaction.rollback()
+
+
+class FakeWorkOS:
+    """Answers the real SDK instead of WorkOS. The network is all that a test leaves out."""
+
+    settings = Settings(
+        _env_file=None,
+        database_url="unused",
+        workos_api_key="sk_test_default",
+        workos_client_id="client_test",
+        # 32 zeros, which is a key that nobody would use.
+        workos_cookie_password="A" * 43 + "=",
+        workos_redirect_uri="https://testserver/api/sign-in/callback",
+    )
+
+    def __init__(self) -> None:
+        self.requests: list[httpx2.Request] = []
+        self.respond: Callable[[httpx2.Request], httpx2.Response] = self.sign_in_user
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        return self.respond(request)
+
+    def sign_in_user(self, request: httpx2.Request) -> httpx2.Response:
+        claims = {"sub": "user_1", "sid": "session_1"}
+        user = {
+            "object": "user",
+            "id": "user_1",
+            "email": "you@example.com",
+            "email_verified": True,
+            "first_name": None,
+            "last_name": None,
+            "profile_picture_url": None,
+            "external_id": None,
+            "last_sign_in_at": None,
+            "created_at": "2026-12-30T00:00:00.000Z",
+            "updated_at": "2026-12-30T00:00:00.000Z",
+        }
+        return httpx2.Response(
+            200,
+            json={
+                "user": user,
+                "access_token": jwt.encode(claims, "a key that nobody checks, 32 bytes"),
+                "refresh_token": "refresh_1",
+            },
+        )
+
+    def make_deps(self, provider: TracerProvider | None = None) -> SignInDeps:
+        deps = make_sign_in(self.settings, provider or TracerProvider())
+        assert deps is not None
+        return deps
+
+
+@pytest.fixture
+def workos(monkeypatch: pytest.MonkeyPatch) -> FakeWorkOS:
+    fake = FakeWorkOS()
+    # Below everything that the app sets up: its client, the limits and the tracing.
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", lambda self, request: fake(request))
+    return fake

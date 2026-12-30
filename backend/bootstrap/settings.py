@@ -8,8 +8,10 @@ from AWS Systems Manager Parameter Store instead.
 
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
+from cryptography.fernet import Fernet
+from pydantic import model_validator
 from pydantic_settings import (
     BaseSettings,
     InitSettingsSource,
@@ -40,7 +42,8 @@ def read_parameters(path: str) -> dict[str, str]:
 
 class Settings(BaseSettings):
     # extra="ignore": later tasks add lines to .env before code reads them.
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    # hide_input_in_errors: a failed check would otherwise print every value, keys included.
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "development"
     app_version: str = "dev"
@@ -57,6 +60,35 @@ class Settings(BaseSettings):
     # Breaks API routes on purpose, to practice handling an incident. It's a list such as
     # "/api/question-bank=slow:5,/api/health=error" (see shared/fault_injection.py).
     fault_injection: str = ""
+    # Signing in with WorkOS: all four, or none, and then it's off. An empty one counts as none.
+    workos_api_key: str | None = None
+    workos_client_id: str | None = None
+    # A Fernet key, which seals the session's cookie. A new one signs everybody out.
+    workos_cookie_password: str | None = None
+    workos_redirect_uri: str | None = None
+    # Only for the emulator (`make dev-workos`). Without it, the SDK talks to the real WorkOS.
+    workos_base_url: str | None = None
+
+    @model_validator(mode="after")
+    def check_sign_in(self) -> Self:
+        """With only some of these, the app doesn't start, so a deploy leaves the old one live."""
+        values = {
+            "WORKOS_API_KEY": self.workos_api_key,
+            "WORKOS_CLIENT_ID": self.workos_client_id,
+            "WORKOS_COOKIE_PASSWORD": self.workos_cookie_password,
+            "WORKOS_REDIRECT_URI": self.workos_redirect_uri,
+        }
+        missing = [name for name, value in values.items() if not value]
+        if 0 < len(missing) < len(values):
+            raise ValueError(f"sign-in needs all four or none. Missing: {', '.join(missing)}")
+        if self.workos_cookie_password:
+            try:
+                Fernet(self.workos_cookie_password)
+            except ValueError:
+                raise ValueError(
+                    "WORKOS_COOKIE_PASSWORD must be 32 random bytes in URL-safe base64"
+                ) from None
+        return self
 
     @classmethod
     def settings_customise_sources(

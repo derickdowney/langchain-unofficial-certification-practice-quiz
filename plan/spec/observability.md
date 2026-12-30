@@ -8,7 +8,7 @@
   - the question bank version
   - whether the user is signed in (from phase 6 on)
   - the app version
-- Telemetry contains no personal data: no names, no emails, no IP addresses, and no text that someone typed. The tracing library records the caller's IP address, so `shared/telemetry.py` overwrites it. A signed-in user is only an internal ID, `app.user.id`.
+- Telemetry contains no personal data: no names, no emails, no IP addresses, and no text that someone typed. The tracing library records the caller's IP address, and the whole address of a request. So `shared/telemetry.py` overwrites the first, and also the second for a sign-in, because WorkOS adds a one-time code to it. A signed-in user is only an internal ID, `app.user.id`.
 - SLOs, alerts (triggers) and a board for each journey are on hold, with all of phase 7 (see [on-call.md](on-call.md)). They would cover the main user journeys, within the limits of the Honeycomb plan (see "Honeycomb plan limits" below):
   - loading the question bank
   - finishing a quiz, in either mode
@@ -56,6 +56,18 @@ The quiz runs in the browser without calling the API, so the frontend records th
 
 ### The minigame
 `game.finish` is recorded at the end of each game, with `app.game.score`. It has no quiz attributes, because the game isn't a quiz. Each jump also sends the `click` spans that the SDK records for every click, and for every key that presses a control.
+
+### Signing in
+The main span of `GET /api/sign-in/callback` has `app.sign_in.outcome`:
+
+| Value | What happened |
+|---|---|
+| `signed_in` | A session has started. Only then the span has `app.user.id`, WorkOS's ID of the user |
+| `cancelled` | The visitor gave up, for example on GitHub's page |
+| `not_started_here` | Another browser started this sign-in, or it's more than an hour old, or its address was opened twice |
+| `failed` | Something is broken: WorkOS refused the code, didn't answer within five seconds, or sent another error. If the backend asked WorkOS, that call has a span of its own, with the status |
+
+`http.url` and `http.target` say `redacted` for every address below `/api/sign-in`. Someone who closes WorkOS's page leaves no trace of it.
 
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

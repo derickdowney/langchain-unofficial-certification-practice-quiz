@@ -5,6 +5,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from shared.session import SignInDeps
+
 
 @dataclass(frozen=True)
 class AppDeps:
@@ -12,3 +14,5 @@ class AppDeps:
     app_env: str
     app_version: str
     content_dir: Path
+    # None means that sign-in is off. Everything else works without it.
+    sign_in: SignInDeps | None = None

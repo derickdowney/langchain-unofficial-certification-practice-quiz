@@ -32,7 +32,7 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 - `make setup` prepares a new checkout.
 - `make check` runs everything but the browser tests, in about 20 seconds. `make e2e` runs those: do it after a change to a page or to the API that it uses. Both need Postgres (`make db-up`).
 - `make fmt` fixes the formatting.
-- Start `make dev-backend` and `make dev-frontend` in the background, and stop them when you're done: ports 8000 and 5173 must be free again.
+- Start `make dev-backend` and `make dev-frontend` in the background, and stop them when you're done: ports 8000 and 5173 must be free again. The same goes for `make dev-workos` and port 4100.
 - If Docker isn't running, ask the owner to start it.
 
 ## How the code is organized
