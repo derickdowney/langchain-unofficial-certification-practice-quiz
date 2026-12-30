@@ -3,7 +3,7 @@
 This site is a personal project. LangChain is a registered trademark of LangChain, Inc., and the site's name and address both contain it, so a visitor could easily take the site for an official one. The site therefore says clearly, and often, that it isn't.
 
 ## The wording
-- **The site's name:** **Unofficial LangChain certification practice quiz**
+- **The site's name:** **Unofficial LangChain Certification Practice Quiz**
 - **Short form,** for the banner: **Not affiliated with LangChain**
 - **Full form:**
   > This website is free to use. Its questions are based on LangChain Academy's content, not on the actual exam. The website has no affiliation with LangChain or the certification exam.
@@ -25,7 +25,7 @@ Keep all of them in one place in the frontend, so that every page shows the same
 - **The About page** starts with it, in the owner's own words (`AboutPage.tsx`).
 - **Search results and link previews:** the page's description and its Open Graph tags include the site's name and the full form.
 - **The repository:** a `README.md` at the root starts with the site's name and the full form. The API's title says "unofficial" too.
-- **The WorkOS sign-in page** (from task 6A): its title is "Sign in to the Unofficial LangChain certification practice quiz". The emails with the code have the site's name too.
+- **Where visitors sign in** (from task 6A): the title of WorkOS's page is "Sign in to Unofficial LangChain Certification Practice Quiz". The emails with the code, and GitHub's page, have the site's name too.
 
 ## Rules that keep it true
 - No question comes from the real exam, and none is written from anyone's memory of it.

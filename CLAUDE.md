@@ -1,4 +1,4 @@
-# Unofficial LangChain certification practice quiz
+# Unofficial LangChain Certification Practice Quiz
 
 A free practice quiz for the LangChain Academy exam, live at https://langchain-quiz.com. The browser loads the whole question bank once, and then runs every quiz by itself. The server only delivers the bank. Accounts and history on the server are planned (phase 6).
 
