@@ -16,6 +16,7 @@ from sqlalchemy.orm import sessionmaker
 from conftest import FakeWorkOS
 from hosts.web import create_app
 from shared.deps import AppDeps
+from shared.result import Ok
 from shared.session import UserSession
 from shared.telemetry import instrument_app
 
@@ -30,12 +31,13 @@ class Site:
         self.exporter = InMemorySpanExporter()
         provider = TracerProvider()
         provider.add_span_processor(SimpleSpanProcessor(self.exporter))
+        self.sign_in = workos.make_deps(provider) if workos else None
         deps = AppDeps(
             session_factory=sessionmaker(),
             app_env="test",
             app_version="test",
             content_dir=Path("unused"),
-            sign_in=workos.make_deps(provider) if workos else None,
+            sign_in=self.sign_in,
         )
         app = create_app(deps)
         instrument_app(app, provider)
@@ -61,7 +63,8 @@ def test_a_code_from_workos_becomes_a_session(workos: FakeWorkOS) -> None:
     location, cookies = site.get(CALLBACK, STARTED)
 
     assert location == "/?sign-in=done"
-    session = UserSession.unseal(cookies["session"].value, workos.make_deps().cookie_key)
+    assert site.sign_in is not None
+    session = UserSession.unseal(cookies["session"].value, site.sign_in.cookie_key)
     assert session == UserSession(
         user_id="user_1",
         session_id="session_1",
@@ -70,6 +73,8 @@ def test_a_code_from_workos_becomes_a_session(workos: FakeWorkOS) -> None:
     )
     assert site.recorded() == {"app.sign_in.outcome": "signed_in", "app.user.id": "user_1"}
 
+    # WorkOS has just confirmed it, so there's only the one request.
+    assert site.sign_in.sessions.check(session) == Ok(session)
     [request] = workos.requests
     asked = json.loads(request.content)
     assert (asked["code"], asked["code_verifier"]) == ("the-code", "the-verifier")

@@ -25,6 +25,7 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 ## Code
 
 - **A handler returns `Ok` or `Err`** (`shared/result.py`) for what it expects, such as "not found". The adapter turns an `Err` into a status or an exit code. Exceptions are for bugs and outages.
+- **A route that needs the user** takes `Depends(make_require_user(deps.sign_in))`, or `make_optional_user` if it also answers visitors without an account (`shared/session.py`). It must return a model: with a `Response` of its own, FastAPI would drop the cookie and `no-store`.
 - **Annotate every function outside the tests:** Pyrefly checks them. If a package has no types, add its `types-<package>`. Silence an import only if there is none, and say why.
 - **Every folder needs an `__init__.py`.** Without it, pytest can't tell the `test_handler.py` files apart.
 
@@ -48,7 +49,7 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 - They run in random order. To repeat a failure: `uv run --directory backend pytest -p randomly --randomly-seed=<seed>`.
 - `db_session` (`conftest.py`) rolls back after each test, commits too. `hosts/test_web.py` tests the whole app, and `import_questions/test_cli.py` a command that commits.
 - They never read `content/`, because it keeps changing.
-- **The fixture `workos`** (`conftest.py`) answers the real SDK instead of WorkOS. `workos.make_deps()` is for `AppDeps(sign_in=…)`, `workos.respond` changes the answer, and `workos.requests` has what was asked.
+- **The fixture `workos`** (`conftest.py`) answers the real SDK instead of WorkOS. `workos.make_deps()` is for `AppDeps(sign_in=…)`, `workos.respond` changes the answer, and `workos.requests` has what was asked. To be signed in, a test sends the cookie `session` from `UserSession(…).seal(sign_in.cookie_key)`.
 
 ## Telemetry
 

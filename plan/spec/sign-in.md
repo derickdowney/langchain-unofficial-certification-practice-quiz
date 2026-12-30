@@ -1,6 +1,6 @@
 # Sign-in
 
-**Only signing in is built** (6B): the first two addresses below, and the cookie. Nothing reads the cookie yet (6C). Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
+**Only the server's side is built** (6B and 6C): the first four addresses below, and the session. No page uses them yet (6D). Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
 - **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
@@ -12,7 +12,7 @@
 |---|---|
 | `GET /api/sign-in` | Leads to WorkOS's page. A cookie remembers for an hour what this sign-in has to come back with (`state`, and the verifier of PKCE) |
 | `GET /api/sign-in/callback` | WorkOS leads back here with a one-time code. The backend exchanges it, and writes the session's cookie |
-| `POST /api/sign-out` | Deletes the cookie, and gives the address at WorkOS that ends the session there. The page goes to it, and from there back to the start page |
+| `POST /api/sign-out` | Deletes the cookie, and gives the address at WorkOS that ends the session there. The page goes to it, and from there back to the start page. It works while WorkOS is down, too |
 | `GET /api/me` | `{"user": {"id": …, "email": …}}`, or `{"user": null}` |
 | `DELETE /api/me` | Deletes the account, with everything in it (6K) |
 
@@ -28,7 +28,7 @@
 - **It lasts a year at most, and 60 days without a visit** (set at WorkOS).
 - **Only a page load writes it,** and never a request in the background. Safari would delete it after 7 days otherwise, because the site has two servers with very different IP addresses. So the callback writes it, and nothing else does, as long as WorkOS keeps the same refresh token, which is its default.
 - **Each server asks WorkOS at most every five minutes** whether a session still counts, and remembers the answer in memory. So a session that has ended elsewhere, or a deleted user, can go on for five minutes.
-- **Only WorkOS's `invalid_grant` ends a session:** the answer is 401, and the cookie goes. If WorkOS fails in any other way, the answer is 503, and the visitor stays signed in. The SDK's own `Session.refresh()` can't tell these two apart, so the backend uses `authenticate_with_refresh_token` instead.
+- **Only WorkOS's `invalid_grant` ends a session:** the answer is 401, or `{"user": null}` from `/api/me`, and the cookie goes. If WorkOS fails in any other way, the answer is 503, and the visitor stays signed in. The SDK's own `Session.refresh()` can't tell these two apart, so the backend uses `authenticate_with_refresh_token` instead.
 
 ## On the pages
 - **The browser remembers who is signed in** (the ID and the email, in `localStorage`). So the right history is there at once, and also offline. `GET /api/me` confirms it once for each page load. If that fails, the remembered user stays.

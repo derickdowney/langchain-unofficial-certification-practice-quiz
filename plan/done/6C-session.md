@@ -50,3 +50,11 @@ Tried in December 2026 against the emulator, with the SDK 11.1.1:
 - `make check` and `make e2e` pass.
 - With the emulator and the dev servers: signed in, http://localhost:5173/api/me shows the user. It says `null` after this, typed into the browser's console on the start page: `fetch("/api/sign-out", {method: "POST"}).then((r) => r.json()).then(({url}) => location.assign(url))`. The emulator then leads back to the start page.
 - `/api/me` without a cookie makes no request to WorkOS and none to the database: its trace has a single span.
+
+## Outcome
+- **Done on December 30, 2026.** With the emulator, it was tried in Chromium, Firefox and WebKit, and with a second server on port 8001: signed in, signed out, ended elsewhere, a copy of an old cookie, and an outage. With the real WorkOS (Staging), the owner's session went on after five minutes, and signing out led back to the start page.
+- **One lock for all sessions,** and not one for each. Lambda gives a server only one request at a time.
+- **A server also knows a session by its old refresh token.** So a browser that never got the new cookie stays signed in. The emulator replaces the token each time. The real WorkOS gives the same one back to a server with a secret key, so two servers can't get in each other's way.
+- **Signing out without the cookie changes nothing.** Such a request may come from another website, which could sign visitors out otherwise.
+- **`make_require_user` and `make_optional_user`** make the two dependencies from `deps.sign_in`.
+- **`/api/me` without a cookie has three spans,** and not one: the tracing library adds two `http send` to every request. None is for WorkOS or the database.

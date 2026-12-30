@@ -8,7 +8,7 @@ from cryptography.fernet import Fernet
 from opentelemetry.sdk.trace import TracerProvider
 
 from bootstrap.settings import Settings
-from shared.session import SignInDeps
+from shared.session import Sessions, SignInDeps
 from shared.telemetry import instrument_httpx2_client
 
 if TYPE_CHECKING:
@@ -43,4 +43,9 @@ def make_sign_in(settings: Settings, provider: TracerProvider) -> SignInDeps | N
             max_retries=0,
         )
 
-    return SignInDeps(workos=workos, cookie_key=Fernet(password), redirect_uri=redirect_uri)
+    return SignInDeps(
+        workos=workos,
+        sessions=Sessions(workos),
+        cookie_key=Fernet(password),
+        redirect_uri=redirect_uri,
+    )

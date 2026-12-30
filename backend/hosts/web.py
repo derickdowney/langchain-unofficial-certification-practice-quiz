@@ -8,9 +8,11 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from features.complete_sign_in import web as complete_sign_in_web
+from features.get_current_user import web as get_current_user_web
 from features.get_health import web as get_health_web
 from features.get_question_bank import web as get_question_bank_web
 from features.sign_in import web as sign_in_web
+from features.sign_out import web as sign_out_web
 from shared.deps import AppDeps
 from shared.fault_injection import Fault, inject_faults
 
@@ -62,6 +64,8 @@ def create_app(
     app.include_router(get_question_bank_web.make_router(deps), prefix="/api")
     app.include_router(sign_in_web.make_router(deps), prefix="/api")
     app.include_router(complete_sign_in_web.make_router(deps), prefix="/api")
+    app.include_router(get_current_user_web.make_router(deps), prefix="/api")
+    app.include_router(sign_out_web.make_router(deps), prefix="/api")
     if frontend_dir is not None:
         app.frontend("/", directory=frontend_dir, fallback="index.html")
         app.add_middleware(FrontendCacheControl)

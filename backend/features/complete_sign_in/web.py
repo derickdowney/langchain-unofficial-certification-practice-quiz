@@ -59,6 +59,7 @@ def make_router(deps: AppDeps) -> APIRouter:
             response = RedirectResponse("/?sign-in=failed", status.HTTP_302_FOUND)
         else:
             session = result.value
+            sign_in.sessions.remember(session)
             set_attributes({"sign_in.outcome": "signed_in", "user.id": session.user_id})
             response = RedirectResponse("/?sign-in=done", status.HTTP_302_FOUND)
             SESSION_COOKIE.set(response, session.seal(sign_in.cookie_key))

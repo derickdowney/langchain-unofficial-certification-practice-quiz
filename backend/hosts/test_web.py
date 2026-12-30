@@ -83,7 +83,7 @@ def test_an_unknown_api_path_is_a_404(site: TestClient) -> None:
     assert "cache-control" not in response.headers
 
 
-def test_signing_in_from_start_to_end(db_engine: Engine, workos: FakeWorkOS) -> None:
+def test_an_account_from_signing_in_to_signing_out(db_engine: Engine, workos: FakeWorkOS) -> None:
     deps = replace(make_deps(db_engine), sign_in=workos.make_deps())
     # https, because the client keeps a Secure cookie back otherwise, as a browser does.
     with TestClient(create_app(deps), "https://testserver", follow_redirects=False) as client:
@@ -99,3 +99,10 @@ def test_signing_in_from_start_to_end(db_engine: Engine, workos: FakeWorkOS) -> 
         again = client.get(back.request.url)
         assert again.headers["location"] == "/?sign-in=failed"
         assert list(client.cookies) == ["session"]
+
+        user = {"id": "user_1", "email": "you@example.com"}
+        assert client.get("/api/me").json() == {"user": user}
+
+        assert "session_id=session_1" in client.post("/api/sign-out").json()["url"]
+        assert list(client.cookies) == []
+        assert client.get("/api/me").json() == {"user": None}

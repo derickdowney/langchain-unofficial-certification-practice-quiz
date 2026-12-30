@@ -32,7 +32,7 @@ The tables for quizzes, and the slices `save_attempt` (`POST /api/attempts`) and
 ## Steps
 1. The two models in `backend/shared/models.py`, and `make migration name="attempts and their answers"`. It only adds, so the old code keeps working during the deploy.
 2. `backend/shared/attempts.py`: which places to fill is a pure function. The queries are next to it.
-3. The slices, with `require_user` (6C), registered in `backend/hosts/web.py`.
+3. The slices, with `make_require_user` (6C), registered in `backend/hosts/web.py`.
 4. Tests:
    - a new quiz, one with some answers, and a finished one
    - every step twice: the second time changes nothing, and gives the same answer

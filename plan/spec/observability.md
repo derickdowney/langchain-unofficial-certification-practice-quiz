@@ -69,5 +69,7 @@ The main span of `GET /api/sign-in/callback` has `app.sign_in.outcome`:
 
 `http.url` and `http.target` say `redacted` for every address below `/api/sign-in`. Someone who closes WorkOS's page leaves no trace of it.
 
+**After that, `app.user.id` is on the main span of every request that needs to know the user,** and of `POST /api/sign-out`. About every five minutes, such a request asks WorkOS whether the session still counts, and that call has a span of its own. If its status is 400, the session is usually over, and the visitor is signed out. After any other failure the request answers 503, and they stay signed in.
+
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

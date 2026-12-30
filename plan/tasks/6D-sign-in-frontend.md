@@ -10,6 +10,7 @@ Every page knows who is signed in, and a signed-in visitor can sign out. The lin
 
 ## Good to know
 - **`/api/sign-in` is a page of the server,** so a link to it is a plain `<a>`. React Router's `<Link>` would look for it among the app's own pages.
+- **What 6C's addresses answer:** `/api/me` gives 503 if WorkOS fails, and the visitor is still signed in then. `/api/sign-out` gives 200 and a `url` even if nobody is signed in: `/`.
 - **`useQuestionBank` in `frontend/src/shared/question_bank/useQuestionBank.ts` has the pattern:** one query for the browser's copy, one for the server's, each once for a page load (`ONCE`).
 - **`apiGet` in `frontend/src/shared/api.ts` has waited for its first caller.** It throws an `ApiError` with the status, or `fetch`'s own `TypeError` if there's no answer. The error's text always says "GET".
 - **The row below "Start quiz"** is `<p className="history-links">` in `ConfigureQuizPage.tsx`. It's only there with a finished quiz. `SetupRoute.tsx` passes other slices to that page as props.

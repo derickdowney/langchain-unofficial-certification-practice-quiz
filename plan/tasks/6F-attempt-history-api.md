@@ -25,7 +25,7 @@ The rest of the API for quizzes in an account: `list_attempts`, `clear_attempts`
 
 ## Steps
 1. A function for the time format, in `backend/shared/attempts.py`: with three decimals and a `Z`.
-2. The four slices, registered in `backend/hosts/web.py`. The first three use `require_user`.
+2. The four slices, registered in `backend/hosts/web.py`. The first three use `make_require_user`.
 3. Tests:
    - what 6E's `save_attempt` has taken comes back just as it was sent, apart from `correct`. Compare the JSON as text, for a new, an old and an unfinished quiz
    - the order

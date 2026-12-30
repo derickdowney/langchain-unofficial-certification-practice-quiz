@@ -58,3 +58,12 @@ Tried in December 2026 with the SDK (`workos` 11.1.1), against the emulator, in 
 - With `make dev-workos`, `make dev-backend workos=emulator` and `make dev-frontend`, a sign-in as `you@example.com` ends on the start page, and the browser has the cookie `session`.
 - `uv run --directory backend python -c "import sys, bootstrap.web; print('workos' in sys.modules)"` prints `False`.
 - The owner has signed in with a real code, locally and on the live site, and both ended on the start page with the cookie. In Honeycomb, the callback's trace shows no code.
+
+## Outcome
+- **Live since December 30, 2026** (commit `58ae979`). The owner has signed in with a real code, on their own computer and on the live site. In Honeycomb, the callback's trace has `redacted` in place of its address.
+- **No second try, and a new connection for each call.** The plan had one retry. Before it, the SDK sleeps for as long as WorkOS asks, up to a minute, but API Gateway gives up after 30 seconds.
+- **In the traces, the whole address is `redacted`,** and not only its query. `http.route` still says which one it was.
+- **Only `access_denied` counts as `cancelled`.** Any other error from WorkOS is `failed`.
+- **`make_sign_in` has its own file,** `backend/bootstrap/sign_in.py`. The slice `sign_in` has no `handler.py`, because it decides nothing.
+- **A wrong setting no longer prints any values** (`hide_input_in_errors`). Pydantic would have shown parts of the keys.
+- **The two commands for the emulator aren't in `.claude/settings.json`.** The owner can add them, so that agents needn't ask each time.

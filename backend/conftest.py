@@ -3,6 +3,7 @@
 The second one is a fake, so no test needs the network.
 """
 
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -82,13 +83,25 @@ class FakeWorkOS:
 
     def __init__(self) -> None:
         self.requests: list[httpx2.Request] = []
-        self.respond: Callable[[httpx2.Request], httpx2.Response] = self.sign_in_user
+        self.respond: Callable[[httpx2.Request], httpx2.Response] = self.give_session
+        self._answers = 1
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         return self.respond(request)
 
-    def sign_in_user(self, request: httpx2.Request) -> httpx2.Response:
+    def give_session(self, request: httpx2.Request) -> httpx2.Response:
+        """Sign someone in, or renew their session.
+
+        As strict as the emulator: a renewed session has a new refresh token (`refresh_2`, then
+        `refresh_3`), and the old one doesn't count any more.
+        """
+        asked = json.loads(request.content)
+        if asked["grant_type"] == "refresh_token":
+            if asked["refresh_token"] != f"refresh_{self._answers}":
+                return httpx2.Response(400, json={"error": "invalid_grant"})
+            self._answers += 1
+
         claims = {"sub": "user_1", "sid": "session_1"}
         user = {
             "object": "user",
@@ -108,7 +121,7 @@ class FakeWorkOS:
             json={
                 "user": user,
                 "access_token": jwt.encode(claims, "a key that nobody checks, 32 bytes"),
-                "refresh_token": "refresh_1",
+                "refresh_token": f"refresh_{self._answers}",
             },
         )
 
