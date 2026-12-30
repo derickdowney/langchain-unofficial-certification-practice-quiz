@@ -1,6 +1,6 @@
 # Sign-in
 
-**Only this much is built:** the first four addresses below, the session, who is signed in on the pages, and signing out (6B to 6D). No quiz is in an account yet. Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
+**Only this much is built:** the first four addresses below, the session, who is signed in on the pages, signing out (6B to 6D), and a database for each account in the browser (6N). No quiz is on the server yet. Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
 - **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
@@ -18,7 +18,7 @@
 
 - **Signing in always ends on the start page.** Its address says how it went, until the page has read it: `/?sign-in=done`, or `/?sign-in=failed` for any reason. If nobody is signed in then, the page says "Signing in didn't work. Please try again." It never starts again by itself: with cookies blocked, that would go round and round.
 - **WorkOS gets five seconds to answer, and no second try.** If the visitor tries again, WorkOS still knows them, and they're through in a moment.
-- **After `done`, the page says "Signing you in…"** until `/api/me` has answered. That can take seconds if another server has to start for it, and a link "Sign in" would look as if nothing had happened. If it doesn't answer, or knows nobody, signing in didn't work.
+- **After `done`, the start page says only "Signing you in…"** until `/api/me` has answered. That can take seconds if another server has to start for it. Before that, the page can't know whose quizzes to show, or where to save a new one. If it doesn't answer, or knows nobody, signing in didn't work.
 - **It opens WorkOS's page for signing in, not the one for signing up.** WorkOS keeps the two apart. The first doesn't know a new visitor's email address, so they have to click "Sign up" once. The second would turn away everybody who has an account, on each new device.
 - **The callback counts only for a sign-in that the same browser has started.** Otherwise someone could sign a visitor in to an account that isn't theirs.
 - **The question bank stays public.** The addresses for quizzes need a session, and answer 401 without one.
@@ -34,7 +34,8 @@
 - **The browser remembers who is signed in** (the ID and the email, in `localStorage`). So the right history is there at once, and also offline. `GET /api/me` confirms it once for each page load. If that fails, the remembered user stays.
 - **"Sign out" is on the start page** ([design.md](design.md#signing-in-and-out)).
 - **A quiz keeps the account that it was opened with,** even if the page finds out only then that somebody is signed in, or that a session has ended.
-- **Signing out sends what isn't saved yet, then deletes everything of the account from this browser,** because the next person at a shared computer shouldn't see it. Other tabs load themselves again, and so does a page that the Back button brings back. If signing out doesn't work, the visitor stays signed in, and the page says so.
+- **Signing out sends what isn't saved yet (6G), then deletes everything of the account from this browser,** because the next person at a shared computer shouldn't see it. Other tabs load themselves again, and so does a page that the Back button brings back. If signing out doesn't work, the visitor stays signed in, and the page says so.
+- **A session that ends by itself deletes nothing.** The pages show the browser's own quizzes again. The account's wait for the next sign-in, because they may have answers that the server doesn't have yet.
 
 ## Settings
 - **Four of them, all or none:** `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD` and `WORKOS_REDIRECT_URI`. Without them sign-in is off: `/api/me` says that nobody is signed in, and the rest works as before. If one is missing, or the password isn't a key, the app doesn't start, so a deploy leaves the older version live. Any other wrong value shows only when somebody signs in.

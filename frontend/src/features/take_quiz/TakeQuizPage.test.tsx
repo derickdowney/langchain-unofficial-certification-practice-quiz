@@ -153,7 +153,7 @@ test("a refresh after the last question shows the results again", async () => {
   // Saved once, on "See results", and not again by the refresh.
   expect(saveAttempt).toHaveBeenCalledOnce();
   await vi.mocked(saveAttempt).mock.results[0].value;
-  const attempts = await withDatabase((db) => db.getAll("attempts"));
+  const attempts = await withDatabase(null, (db) => db.getAll("attempts"));
   expect(attempts).toMatchObject([
     {
       id: "quiz-1",
@@ -183,7 +183,7 @@ test("without a saved quiz, the page goes to the start", async () => {
 });
 
 test("a saved quiz in another format counts as none", async () => {
-  await withDatabase((db) =>
+  await withDatabase(null, (db) =>
     db.put(
       "quizzes",
       { format: 0, quiz: startQuiz("old", STARTED_AT, request) },
@@ -197,6 +197,7 @@ test("a saved quiz in another format counts as none", async () => {
 /** The same questions in an exam. */
 async function renderExam() {
   await writeQuiz(
+    null,
     startQuiz("exam-1", STARTED_AT, { ...request, mode: "exam" }),
   );
   renderPage(undefined, "/exam");

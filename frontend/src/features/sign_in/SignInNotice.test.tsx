@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 /** The site is opened at this address. */
-function open(address: string, account: Account | null | undefined) {
+function open(address: string, account: Account | null) {
   window.history.replaceState(null, "", address);
   router = createBrowserRouter([
     { path: "/", element: <SignInNotice /> },
@@ -29,11 +29,10 @@ function open(address: string, account: Account | null | undefined) {
   );
 }
 
-test.each<[string, string, Account | null | undefined, boolean]>([
+test.each<[string, string, Account | null, boolean]>([
   ["nothing has happened", "/", null, false],
   ["it failed", "/?sign-in=failed", null, true],
   ["the server doesn't know the visitor", "/?sign-in=done", null, true],
-  ["the server hasn't answered yet", "/?sign-in=done", undefined, false],
   ["it worked", "/?sign-in=done", ADA, false],
   ["it failed, but they're still signed in", "/?sign-in=failed", ADA, false],
 ])(

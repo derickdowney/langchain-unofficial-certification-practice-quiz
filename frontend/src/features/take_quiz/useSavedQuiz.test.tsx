@@ -14,31 +14,36 @@ import {
   startEachTestAfresh,
 } from "@/features/take_quiz/test-helpers";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import type { QuizMode } from "@/shared/quiz_settings";
 
 startEachTestAfresh();
 
 const quiz = startQuiz("quiz-1", STARTED_AT, request);
 const pickBlue = (current: Quiz) => answerQuestion(current, [1]);
 
-/** The hook, once it has read the quiz. */
+/** The hook, once it has read the practice quiz. */
 async function renderSavedQuiz() {
   const client = new QueryClient();
-  await writeQuiz(quiz);
-  const { result } = renderHook(() => useSavedQuiz("practice"), {
+  await writeQuiz(null, quiz);
+  const { result, rerender } = renderHook(useSavedQuiz, {
+    initialProps: "practice" as QuizMode,
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
   await waitFor(() => expect(result.current.quiz).toEqual(quiz));
-  return result;
+  return { result, rerender };
 }
 
-// In both tests, the visitor is faster than the browser's database.
+/** TanStack Query tells React only after this what has changed. */
+const moment = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+// In the first two tests, the visitor is faster than the browser's database.
 
 test("a step that another tab has already taken doesn't undo the next one here", async () => {
-  const result = await renderSavedQuiz();
+  const { result } = await renderSavedQuiz();
   const answered = pickBlue(quiz);
-  await writeQuiz(answered); // The same answer, in the other tab.
+  await writeQuiz(null, answered); // The same answer, in the other tab.
 
   await act(() =>
     Promise.all([
@@ -46,20 +51,31 @@ test("a step that another tab has already taken doesn't undo the next one here",
       result.current.take(nextQuestion),
     ]),
   );
+  await moment();
 
   expect(result.current.quiz).toEqual(nextQuestion(answered));
-  expect(await readQuiz("practice")).toEqual(nextQuestion(answered));
+  expect(await readQuiz(null, "practice")).toEqual(nextQuestion(answered));
 });
 
 test("a quiz that is deleted while its last answer is still being saved stays deleted", async () => {
-  const result = await renderSavedQuiz();
+  const { result } = await renderSavedQuiz();
 
   await act(async () => {
     const step = result.current.take(pickBlue);
     result.current.remove();
     await step;
-    expect(await readQuiz("practice")).toBeNull();
+    expect(await readQuiz(null, "practice")).toBeNull();
   });
+  await moment();
 
   expect(result.current.quiz).toBeNull();
+});
+
+test("one mode never shows the quiz of the other, not even while its own is read", async () => {
+  const { result, rerender } = await renderSavedQuiz();
+
+  rerender("exam"); // As when the browser goes back from one quiz straight to the other.
+
+  expect(result.current.quiz).toBeUndefined();
+  await waitFor(() => expect(result.current.quiz).toBeNull());
 });

@@ -10,6 +10,7 @@ import {
 import { routes } from "@/app/routes";
 import { SiteFooter } from "@/app/SiteFooter";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
+import { SigningIn } from "@/features/sign_in/SigningIn";
 import { AccountProvider } from "@/shared/account/AccountProvider";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
@@ -24,13 +25,13 @@ export function App() {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <AccountProvider>
-        {/* The disclaimer and the footer are outside the router, whose error pages replace everything
-            inside it. */}
-        <Disclaimer location={location} openPage={openPage} />
+      {/* The disclaimer and the footer are outside the router, whose error pages replace everything
+          inside it. */}
+      <Disclaimer location={location} openPage={openPage} />
+      <AccountProvider fallback={<SigningIn />}>
         <RouterProvider router={router} />
-        <SiteFooter openPage={openPage} />
       </AccountProvider>
+      <SiteFooter openPage={openPage} />
     </QueryClientProvider>
   );
 }

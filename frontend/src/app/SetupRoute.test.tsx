@@ -1,89 +1,22 @@
 // Who is signed in, on the start page.
-import "fake-indexeddb/auto";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { IDBFactory } from "fake-indexeddb";
-import { createBrowserRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { routes } from "@/app/routes";
-import { startQuiz, toAttempt } from "@/features/take_quiz/logic";
-import { AccountProvider } from "@/shared/account/AccountProvider";
+import { expect, test, vi } from "vitest";
+import {
+  ADA,
+  bank,
+  BOB,
+  openSite,
+  saveFinishedQuiz,
+  startEachTestAfresh,
+} from "@/app/test-helpers";
 import { saveAccount } from "@/shared/account/store";
-import { saveAttempt } from "@/shared/attempts/store";
-import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
+import { SITE_NAME } from "@/shared/disclaimer";
 import { saveBank } from "@/shared/question_bank/store";
-import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
-const ADA = { id: "user_ada", email: "ada@example.com" };
-const TIME = "2026-12-16T21:43:42.000Z";
 const FAILED = "Signing in didn't work. Please try again.";
 
-const bank: QuestionBank = {
-  format: BANK_FORMAT,
-  version: "a",
-  topics: [["Course"]],
-  questions: [
-    {
-      id: "one",
-      revision_id: 1,
-      type: "true_false",
-      section: "build",
-      topic: ["Course"],
-      prompt: "True?",
-      choices: [
-        { id: 0, text: "True", correct: true },
-        { id: 1, text: "False", correct: false },
-      ],
-      tags: [],
-    },
-  ],
-};
-
-let router: ReturnType<typeof createBrowserRouter>;
-
-beforeEach(() => {
-  vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.
-  localStorage.clear();
-});
-
-afterEach(() => {
-  router.dispose();
-  window.history.replaceState(null, "", "/");
-});
-
-/** Opens the site at this address, with the server's answer to each request. It gives the app's queries. */
-function openSite(
-  address: string,
-  answer: (path: string) => Response | Promise<Response>,
-) {
-  window.history.replaceState(null, "", address);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (path: string) => answer(path)),
-  );
-  router = createBrowserRouter(routes);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <AccountProvider>
-        <RouterProvider router={router} />
-      </AccountProvider>
-    </QueryClientProvider>,
-  );
-  return client;
-}
-
-/** A finished quiz is in the history. */
-async function saveFinishedQuiz() {
-  const { questions } = bank;
-  const request = { bank, questions, settings: DEFAULT_SETTINGS };
-  const quiz = startQuiz("quiz", TIME, { ...request, mode: "practice" });
-  const finished = { ...quiz, answers: [[0]], position: 1 };
-  await saveAttempt(toAttempt(finished, TIME), questions);
-}
+startEachTestAfresh();
 
 /** What is in the row below "Start quiz". Without a row, it's `null`. */
 const row = () => {
@@ -103,7 +36,7 @@ test.each([
     ["Your history", "Your progress", "Sign out"],
   ],
 ])("below Start quiz is %s", async (_, history, account, expected) => {
-  if (history) await saveFinishedQuiz();
+  if (history) await saveFinishedQuiz(account?.id ?? null);
   saveAccount(account);
   const client = openSite("/", (path) =>
     Response.json(path === "/api/me" ? { user: account } : bank),
@@ -114,21 +47,24 @@ test.each([
   await waitFor(() => expect(row()).toEqual(expected));
 });
 
-test("right after signing in, it says so until the server has answered", async () => {
+test("right after signing in, it only says so until the server has answered", async () => {
   let respond: (response: Response) => void = () => {};
   openSite("/?sign-in=done", (path) =>
     path === "/api/me"
       ? new Promise<Response>((resolve) => (respond = resolve))
       : Response.json(bank),
   );
-  await screen.findByRole("button", { name: "Start quiz" });
-  await waitFor(() => expect(row()).toEqual(["Signing you in…"]));
-  expect(window.location.search).toBe("");
+  expect(await screen.findByText("Signing you in…")).toBeVisible();
+  expect(screen.getByRole("heading", { name: SITE_NAME })).toBeVisible();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
   respond(Response.json({ user: ADA }));
 
+  await screen.findByRole("button", { name: "Start quiz" });
   await waitFor(() => expect(row()).toEqual(["Sign out"]));
+  expect(screen.queryByText("Signing you in…")).not.toBeInTheDocument();
   expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  expect(window.location.search).toBe("");
 });
 
 test("if the server then doesn't know the visitor, it says that signing in didn't work", async () => {
@@ -146,7 +82,7 @@ test("signing out on the same page doesn't say that signing in didn't work", asy
   openSite("/?sign-in=done", (path) =>
     path === "/api/sign-out"
       ? Response.json({ url: "https://workos.example/logout" })
-      : Response.json(path === "/api/me" ? { user: ADA } : bank),
+      : Response.json(path === "/api/me" ? { user: BOB } : bank),
   );
   const button = await screen.findByRole("button", { name: "Sign out" });
   const assign = vi.fn();
@@ -168,6 +104,8 @@ test("while the server is down, a visitor is still signed in, and can take a qui
   expect(await screen.findByRole("button", { name: "Sign out" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Start quiz" }));
   await user.click(await screen.findByRole("button", { name: "True" }));
+  await user.click(screen.getByRole("button", { name: "Next question" }));
+  await user.click(screen.getByRole("button", { name: "True" }));
   await user.click(screen.getByRole("button", { name: "See results" }));
   await user.click(
     await screen.findByRole("link", { name: "Back to the start" }),

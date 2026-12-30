@@ -64,7 +64,7 @@ Its link is next to the one to the history. The page has two charts, one above t
 
 ## Signing in and out
 - **"Sign out" is in the row below "Start quiz",** after the links to the history and the progress, and looks like them. The owner chose this place too over a line at the top of every page, from pictures. "Sign in" will be in the same place, for everybody else (6L). The study coach has no place yet.
-- **While it takes a moment, plain words stand there:** "Signing you in…" or "Signing out…".
+- **While it takes a moment, plain words say so:** "Signing you in…" in place of the settings, below the site's name, and "Signing out…" in place of the button.
 - **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page.
 
 ## The browser tab's icon

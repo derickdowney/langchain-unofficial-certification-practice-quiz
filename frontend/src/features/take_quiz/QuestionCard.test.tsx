@@ -156,7 +156,7 @@ test("a quiz from before there were explanations shows the bank's, and is saved 
     sources: undefined,
   }));
   const older = { ...request, questions: saved };
-  await writeQuiz(startQuiz("quiz-1", STARTED_AT, older));
+  await writeQuiz(null, startQuiz("quiz-1", STARTED_AT, older));
   // The second question has another text by now, so its new explanation may not fit.
   const questions = bank.questions.map((question) =>
     question === even ? { ...even, prompt: "Which are odd?" } : question,
@@ -179,7 +179,7 @@ test("a quiz from before there were explanations shows the bank's, and is saved 
   expect(screen.getByText(/^Explained:/)).toHaveTextContent(
     "Explained: What color is the sky? The sun is cold.",
   );
-  expect((await readQuiz("practice"))?.questions).toEqual(saved);
+  expect((await readQuiz(null, "practice"))?.questions).toEqual(saved);
 });
 
 test("an answer scrolls to the line of its explanation, then to what it marked, and then to the button", async () => {

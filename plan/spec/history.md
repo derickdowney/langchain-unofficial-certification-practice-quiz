@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in. **Signing in isn't built yet** (phase 6), so today every history is in the browser.
+Users never have to sign in. **The history on the server isn't built yet** (phase 6). Until then, the history of a signed-in user is in the browser too, apart from everybody else's.
 
 | | Not signed in | Signed in |
 |---|---|---|
@@ -38,7 +38,7 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## In an account
-**Not built yet** (phase 6). Who the user is comes from the session ([sign-in.md](sign-in.md)).
+**Not built yet** (phase 6), except that each account has its own database in the browser. Who the user is comes from the session ([sign-in.md](sign-in.md)).
 
 **On the server** there are two tables. `attempts` has a row for each quiz, finished or not: WorkOS's ID of the user, the quiz's own ID (together they are unique), and the rest of the attempt format below. `attempt_answers` has a row for each question from the start of the quiz: its place, its revision and the order of its choices. What was selected, and whether it was right, are empty until there's an answer.
 

@@ -25,6 +25,31 @@ async function signOut(page: Page) {
   await backAgain;
 }
 
+/** Takes a practice quiz with the keys. It begins and ends on the start page. */
+async function takeQuiz(page: Page) {
+  await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
+  for (let number = 1; number <= QUESTIONS.length; number++) {
+    await expect(
+      page.getByRole("heading", { name: `Question ${number} of 10` }),
+    ).toBeVisible();
+    await answerWithKeys(page);
+    const next = number < QUESTIONS.length ? "Next question" : "See results";
+    await pressKeyOf(page.getByRole("button", { name: next }));
+  }
+  await expect(page.getByText("Your score: 80%")).toBeVisible();
+  await page.getByRole("link", { name: "Back to the start" }).click();
+}
+
+/** The address of each quiz in the history. It begins and ends on the start page. */
+async function getHistory(page: Page) {
+  await page.getByRole("link", { name: "Your history" }).click();
+  const quizzes = page.getByRole("listitem").getByRole("link");
+  await expect(quizzes.first()).toBeVisible();
+  const addresses = await quizzes.evaluateAll((links) => links.map(String));
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  return addresses;
+}
+
 test("a visitor signs in, stays signed in after a reload, and signs out", async ({
   page,
 }) => {
@@ -121,20 +146,43 @@ test("a signed-in visitor takes a whole quiz while the API is down", async ({
   await page.reload();
   await expect(signOutButton(page)).toBeVisible();
 
-  await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
-  for (let number = 1; number <= QUESTIONS.length; number++) {
-    await expect(
-      page.getByRole("heading", { name: `Question ${number} of 10` }),
-    ).toBeVisible();
-    await answerWithKeys(page);
-    const next = number < QUESTIONS.length ? "Next question" : "See results";
-    await pressKeyOf(page.getByRole("button", { name: next }));
-  }
-  await expect(page.getByText("Your score: 80%")).toBeVisible();
-
-  await page.getByRole("link", { name: "Back to the start" }).click();
+  await takeQuiz(page);
   await expect(page.getByRole("link", { name: "Your history" })).toBeVisible();
   await expect(signOutButton(page)).toBeVisible();
+});
+
+test("a signed-in visitor has only their own quizzes, and leaves none of them behind", async ({
+  page,
+}) => {
+  const history = page.getByRole("link", { name: "Your history" });
+  const unfinished = page.getByRole("link", { name: /^Continue/ });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await takeQuiz(page);
+  const before = await getHistory(page);
+
+  const email = await signIn(page);
+  await expect(history).toBeHidden();
+  await takeQuiz(page);
+  const own = await getHistory(page);
+  expect(own).toHaveLength(1);
+  expect(own).not.toEqual(before);
+  await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
+  await page.goBack();
+  await expect(unfinished).toHaveText("Continue practice quiz (1 of 10)");
+
+  await signOut(page);
+  await expect(history).toBeVisible();
+  await expect(unfinished).toBeHidden();
+  expect(await getHistory(page)).toEqual(before);
+  expect(
+    await page.evaluate(
+      "indexedDB.databases().then((all) => all.map(({ name }) => name))",
+    ),
+  ).toEqual(["langchain-quiz"]);
+  expect(await page.evaluate("JSON.stringify(localStorage)")).not.toContain(
+    email,
+  );
 });
 
 test("one user on two devices can sign out on one of them", async ({

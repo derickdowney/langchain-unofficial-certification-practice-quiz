@@ -1,6 +1,6 @@
-/** The quizzes in progress, one for each mode, saved in the browser's database so that it survives a refresh. */
+/** The quizzes in progress, one for each mode, saved in the database of their owner so that they survive a refresh. */
 import { isAhead, type Quiz } from "@/features/take_quiz/logic";
-import { withDatabase } from "@/shared/database";
+import { withDatabase, type Owner } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 /**
@@ -23,10 +23,13 @@ function isReadable(stored: unknown): stored is StoredQuiz {
 // Each write waits for the one before, so an older quiz can never land last.
 let lastWrite = Promise.resolve();
 
-function write(action: Parameters<typeof withDatabase>[0]): Promise<void> {
+function write(
+  owner: Owner,
+  action: Parameters<typeof withDatabase>[1],
+): Promise<void> {
   lastWrite = lastWrite.then(async () => {
     try {
-      await withDatabase(action);
+      await withDatabase(owner, action);
     } catch {
       // The page goes on from memory. Only a refresh would show the older state.
     }
@@ -38,10 +41,13 @@ function write(action: Parameters<typeof withDatabase>[0]): Promise<void> {
  * The saved quiz of a mode. Each mode is saved under its own name, e.g. "practice". Gives `null`
  * when there is none this code can read, or when IndexedDB doesn't work.
  */
-export async function readQuiz(mode: QuizMode): Promise<Quiz | null> {
+export async function readQuiz(
+  owner: Owner,
+  mode: QuizMode,
+): Promise<Quiz | null> {
   await lastWrite; // A quiz saved on this page counts, even while it's still being written.
   try {
-    const stored = await withDatabase((db) => db.get("quizzes", mode));
+    const stored = await withDatabase(owner, (db) => db.get("quizzes", mode));
     return isReadable(stored) && stored.quiz.mode === mode ? stored.quiz : null;
   } catch {
     return null;
@@ -49,9 +55,9 @@ export async function readQuiz(mode: QuizMode): Promise<Quiz | null> {
 }
 
 /** Saves a new quiz, in place of the one before. */
-export function writeQuiz(quiz: Quiz): Promise<void> {
+export function writeQuiz(owner: Owner, quiz: Quiz): Promise<void> {
   const stored: StoredQuiz = { format: QUIZ_FORMAT, quiz };
-  return write((db) => db.put("quizzes", stored, quiz.mode));
+  return write(owner, (db) => db.put("quizzes", stored, quiz.mode));
 }
 
 /**
@@ -59,11 +65,12 @@ export function writeQuiz(quiz: Quiz): Promise<void> {
  * it stays as it is, because it's what the visitor has done in another tab. Gives what is saved then.
  */
 export async function changeQuiz<T extends Quiz | null>(
+  owner: Owner,
   before: Quiz,
   after: T,
 ): Promise<T | Quiz> {
   let saved: T | Quiz = after;
-  await write(async (db) => {
+  await write(owner, async (db) => {
     // One transaction to look and to write, so that no other tab can write in between.
     const { store, done } = db.transaction("quizzes", "readwrite");
     async function change() {

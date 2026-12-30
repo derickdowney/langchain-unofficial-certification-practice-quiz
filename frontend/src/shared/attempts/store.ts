@@ -1,6 +1,6 @@
-/** Finished attempts, and the questions they asked, in the browser's database. */
+/** Finished attempts, and the questions they asked, in the database of their owner. */
 import type { Attempt } from "@/shared/attempts/attempt";
-import { withDatabase } from "@/shared/database";
+import { withDatabase, type Owner } from "@/shared/database";
 import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
 
 // What is read here needs no check: every version of the app can read every attempt (attempt.ts).
@@ -13,9 +13,9 @@ export interface AttemptDetails {
 }
 
 /** Every attempt, the newest first. Never throws: if IndexedDB doesn't work, there are none. */
-export async function readAttempts(): Promise<Attempt[]> {
+export async function readAttempts(owner: Owner): Promise<Attempt[]> {
   try {
-    const attempts = await withDatabase((db) => db.getAll("attempts"));
+    const attempts = await withDatabase(owner, (db) => db.getAll("attempts"));
     return (attempts as Attempt[]).toSorted((a, b) =>
       b.finished_at.localeCompare(a.finished_at),
     );
@@ -25,9 +25,12 @@ export async function readAttempts(): Promise<Attempt[]> {
 }
 
 /** Never throws: `null` means that there is no such attempt, or that IndexedDB doesn't work. */
-export async function readAttempt(id: string): Promise<AttemptDetails | null> {
+export async function readAttempt(
+  owner: Owner,
+  id: string,
+): Promise<AttemptDetails | null> {
   try {
-    return await withDatabase(async (db) => {
+    return await withDatabase(owner, async (db) => {
       const tx = db.transaction(["attempts", "revisions"]);
       const attempt = await tx.objectStore("attempts").get(id);
       if (attempt === undefined) {
@@ -62,11 +65,12 @@ export async function readAttempt(id: string): Promise<AttemptDetails | null> {
  * the history.
  */
 export async function saveAttempt(
+  owner: Owner,
   attempt: Attempt,
   questions: readonly BankQuestion[],
 ): Promise<void> {
   try {
-    await withDatabase(async (db) => {
+    await withDatabase(owner, async (db) => {
       const tx = db.transaction(["attempts", "revisions"], "readwrite");
       const revisions = tx.objectStore("revisions");
       await Promise.all([
@@ -89,9 +93,9 @@ export async function saveAttempt(
 }
 
 /** Deletes every attempt, and the questions they asked. Never throws: if it doesn't work, all of them stay. */
-export async function clearAttempts(): Promise<void> {
+export async function clearAttempts(owner: Owner): Promise<void> {
   try {
-    await withDatabase(async (db) => {
+    await withDatabase(owner, async (db) => {
       const tx = db.transaction(["attempts", "revisions"], "readwrite");
       await Promise.all([
         tx.objectStore("attempts").clear(),

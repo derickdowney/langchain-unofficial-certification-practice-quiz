@@ -15,6 +15,8 @@ Each answer of a signed-in user goes to their account, and the history, the prog
 - **TanStack Query asks again** when the visitor comes back to the tab or goes online, unless `refetchOnWindowFocus` and `refetchOnReconnect` are off. The owner wants no such requests.
 - **React's StrictMode runs effects twice** in development. So load with a query that runs once for each page load, as `useQuestionBank` does, not with an effect.
 - **`/api/me` has confirmed the user** once the query in `AccountProvider` (`frontend/src/shared/account/`) has data. Until then, `useAccount()` gives the remembered one.
+- **`useOwner()` says whose database a page uses** (6N). In a quiz, it's the one that the page was opened with (`TakeQuizPage`), so it can differ from who is signed in now. Then nothing is sent: a quiz of the browser's own (`null`) belongs to no account.
+- **`SignOut.tsx` deletes the account's database** with `deleteAccountDatabase`, so send before that. From then on, this page can't open it any more, and a late answer from the server can't bring it back. The page waits up to two seconds for the deletion, because Safari forgets one that still has to wait for another tab.
 - **The row below "Start quiz" waits for `useAttempts`** (`ConfigureQuizPage.tsx`), so that "Sign out" doesn't jump when the links appear. With a history that loads for seconds, or not at all, "Sign out" must be there all the same.
 - **`readAttempt` gives `null`** if one of the quiz's questions isn't in the store `revisions`.
 - **`describeAttempt`, the progress, the missed questions and the stars** need no revisions, only the attempts and the bank.

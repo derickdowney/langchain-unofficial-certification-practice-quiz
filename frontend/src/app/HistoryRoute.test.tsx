@@ -51,9 +51,9 @@ test("clearing the history also deletes the last quiz of a mode, but not an unfi
     vi.fn(async () => Response.json(bank)),
   );
   const [finished, unfinished] = [quiz("practice", 2), quiz("exam", 1)];
-  await writeQuiz(finished);
-  await writeQuiz(unfinished);
-  await saveAttempt(toAttempt(finished, TIME), finished.questions);
+  await writeQuiz(null, finished);
+  await writeQuiz(null, unfinished);
+  await saveAttempt(null, toAttempt(finished, TIME), finished.questions);
   const user = userEvent.setup();
   const router = createMemoryRouter(routes, { initialEntries: ["/quiz"] });
   render(
@@ -71,7 +71,7 @@ test("clearing the history also deletes the last quiz of a mode, but not an unfi
   );
   await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
   expect(await screen.findByText("Your history is empty.")).toBeVisible();
-  expect(await readAttempts()).toEqual([]);
+  expect(await readAttempts(null)).toEqual([]);
 
   // As with the browser's Back button: first the quiz in the history, which isn't there even for a moment.
   await act(() => router.navigate(-1));
@@ -89,6 +89,6 @@ test("clearing the history also deletes the last quiz of a mode, but not an unfi
   await screen.findByRole("group", { name: "Mode" });
   expect(router.state.location.pathname).toBe("/");
   expect(screen.queryByRole("link", { name: "Your history" })).toBeNull();
-  expect(await readQuiz("practice")).toBeNull();
-  expect(await readQuiz("exam")).toEqual(unfinished);
+  expect(await readQuiz(null, "practice")).toBeNull();
+  expect(await readQuiz(null, "exam")).toEqual(unfinished);
 });

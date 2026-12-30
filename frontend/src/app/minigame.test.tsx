@@ -71,7 +71,7 @@ const earlier = (topics: string[][], right = true) =>
   exam(topics, { right, id: `earlier-${topics.join()}-${right}` });
 
 const save = (quiz: Quiz) =>
-  saveAttempt(toAttempt(quiz, TIME), quiz.questions as BankQuestion[]);
+  saveAttempt(null, toAttempt(quiz, TIME), quiz.questions as BankQuestion[]);
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory()); // An empty database for each test.

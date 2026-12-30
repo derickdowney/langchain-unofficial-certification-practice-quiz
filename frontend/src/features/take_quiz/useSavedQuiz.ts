@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAhead, isFinished, type Quiz } from "@/features/take_quiz/logic";
 import { changeQuiz, readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { useOwner } from "@/shared/account/useAccount";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 export interface SavedQuiz {
@@ -42,14 +43,19 @@ export function useSavedQuiz(
   mode: QuizMode,
   { keepResults = false }: Options = {},
 ): SavedQuiz {
+  const owner = useOwner();
   const client = useQueryClient();
-  const queryKey = ["quiz", mode];
+  const queryKey = ["quiz", owner, mode];
   // Right after a step, `data` below is still the quiz before it.
   const inMemory = () => client.getQueryData<Quiz | null>(queryKey);
   const { data, refetch } = useQuery({
     queryKey,
     // The copy as it is after reading, because the visitor may have gone on in the meantime.
-    queryFn: async () => latest(await readQuiz(mode), inMemory()),
+    queryFn: async () => latest(await readQuiz(owner, mode), inMemory()),
+    // If somebody is signed in or out while the page is open, the quiz from before stays until the new one is
+    // read. Without it, the start page would take its settings away, and forget what is chosen there.
+    placeholderData: (before, query) =>
+      query?.queryKey[2] === mode ? before : undefined,
     networkMode: "always", // Or it would wait while the browser is offline.
     gcTime: Infinity,
     refetchOnWindowFocus: ({ state: { data: copy } }) =>
@@ -58,7 +64,7 @@ export function useSavedQuiz(
 
   async function change<T extends Quiz | null>(before: Quiz, after: T) {
     client.setQueryData(queryKey, after);
-    const saved = await changeQuiz(before, after);
+    const saved = await changeQuiz(owner, before, after);
     if (saved !== after) {
       // Not always the saved one, because the visitor may have taken another step here in the meantime.
       client.setQueryData(queryKey, latest(saved, inMemory()));
@@ -71,7 +77,7 @@ export function useSavedQuiz(
     reread: async () => (await refetch()).data,
     start: (quiz) => {
       client.setQueryData(queryKey, quiz);
-      void writeQuiz(quiz);
+      void writeQuiz(owner, quiz);
     },
     take: async (step) => {
       const before = inMemory();

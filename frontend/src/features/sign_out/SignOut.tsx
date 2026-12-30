@@ -1,14 +1,22 @@
 import { useMutation } from "@tanstack/react-query";
-import { saveAccount } from "@/shared/account/store";
+import { saveAccount, type Account } from "@/shared/account/store";
 import { apiSend } from "@/shared/api";
+import { deleteAccountDatabase } from "@/shared/database";
 
-/** Ends the session here, and then on WorkOS's page, which leads back to the start page. */
-export function SignOut() {
+/**
+ * Ends the session here, and then on WorkOS's page, which leads back to the start page. Nothing of the
+ * account stays in this browser.
+ */
+export function SignOut({ account }: { account: Account }) {
   const { mutate, isPending, isSuccess, isError } = useMutation({
     mutationFn: () => apiSend<{ url: string }>("POST", "/sign-out"),
     networkMode: "always", // Or it would wait for the network, instead of saying that it didn't work.
-    onSuccess: ({ url }) => {
+    onSuccess: async ({ url }) => {
       saveAccount(null); // The other tabs load themselves again. This page stays as it is until it's gone.
+      await deleteAccountDatabase(account.id);
+      // The Back button can bring this page back just as it is now. That's of no use, even if the same person
+      // has signed in again.
+      window.addEventListener("pageshow", () => window.location.reload());
       window.location.assign(url);
     },
   });

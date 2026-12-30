@@ -1,37 +1,56 @@
+import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import { SignOut } from "@/features/sign_out/SignOut";
-import { readAccount, saveAccount } from "@/shared/account/store";
+import { readAccount, saveAccount, type Account } from "@/shared/account/store";
+import { withDatabase } from "@/shared/database";
 
-const ADA = { id: "user_ada", email: "ada@example.com" };
 const WORKOS_PAGE = "https://workos.example/logout?session_id=1";
 
+/** Another one in each test, because a page can't open an account's database once it's signed out. */
+let account: Account;
+let tests = 0;
+
 const assign = vi.fn<(url: string) => void>();
+const reload = vi.fn<() => void>();
 const button = () => screen.getByRole("button");
 
-beforeEach(() => {
-  saveAccount(ADA);
+beforeEach(async () => {
+  tests += 1;
+  account = { id: `user_${tests}`, email: "ada@example.com" };
+  saveAccount(account);
+  vi.stubGlobal("indexedDB", new IDBFactory()); // Only these databases for each test.
+  for (const owner of [null, account.id, "user_bob"]) {
+    await withDatabase(owner, (db) => db.put("attempts", owner, "quiz"));
+  }
   assign.mockReset();
+  reload.mockReset();
   // jsdom can't open another page, so `location` is a copy.
-  vi.stubGlobal("location", { ...window.location, assign });
+  vi.stubGlobal("location", { ...window.location, assign, reload });
 });
+
+const databases = async () =>
+  (await indexedDB.databases()).map(({ name }) => name).toSorted();
 
 function renderButton(answer: () => Response | Promise<Response>) {
   const fetchMock = vi.fn(async () => answer());
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SignOut />
+      <SignOut account={account} />
     </QueryClientProvider>,
   );
   return fetchMock;
 }
 
-test("signs out on the server, forgets the account, and goes to WorkOS's page", async () => {
+test("signs out on the server, deletes everything of the account here, and goes to WorkOS's page", async () => {
   const user = userEvent.setup();
   const fetchMock = renderButton(() => Response.json({ url: WORKOS_PAGE }));
+  let atTheEnd: unknown;
+  assign.mockImplementation(() => (atTheEnd = databases()));
 
   await user.click(screen.getByRole("button", { name: "Sign out" }));
 
@@ -42,8 +61,21 @@ test("signs out on the server, forgets the account, and goes to WorkOS's page", 
     method: "POST",
   });
   expect(readAccount()).toBeNull();
+  // The others stay. And it's gone before the page is, or Safari wouldn't delete it.
+  expect(await atTheEnd).toEqual(["langchain-quiz", "langchain-quiz user_bob"]);
   // Until the browser has opened that page.
   await waitFor(() => expect(button()).toHaveTextContent("Signing out…"));
+});
+
+test("if the Back button brings the page back afterwards, it loads itself again", async () => {
+  const user = userEvent.setup();
+  renderButton(() => Response.json({ url: WORKOS_PAGE }));
+  await user.click(button());
+  await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+  saveAccount(account); // The same person has signed in again.
+  window.dispatchEvent(new PageTransitionEvent("pageshow"));
+
+  expect(reload).toHaveBeenCalled();
 });
 
 test.each<[string, () => Response | Promise<Response>]>([
@@ -60,7 +92,8 @@ test.each<[string, () => Response | Promise<Response>]>([
       "Signing out didn't work. Please try again.",
     );
     expect(button()).toHaveTextContent("Sign out");
-    expect(readAccount()).toEqual(ADA);
+    expect(readAccount()).toEqual(account);
+    expect(await databases()).toContain(`langchain-quiz ${account.id}`);
     expect(assign).not.toHaveBeenCalled();
 
     fetchMock.mockResolvedValue(Response.json({ url: WORKOS_PAGE }));

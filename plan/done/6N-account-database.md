@@ -47,3 +47,14 @@ A signed-in user's quizzes are in a database of their own in this browser, which
 ## Done when
 - `make check` and `make e2e` pass.
 - Without an account, everything works as before with the quizzes that a browser already has: open the live site's database in the old version, then the new one, in the same browser profile. A test with a database made by the old code does the same.
+
+## Outcome
+- **No page has to wait for the account.** Right after signing in, `AccountProvider` shows "Signing you in…" (`SigningIn.tsx`) in place of every page until the server has answered. So `useAccount()` is never `undefined` any more. In 6D, these words were in the row below "Start quiz".
+- **`useOwner()`** gives the hooks the owner. `TakeQuizPage` keeps the one that it was opened with in an `AccountContext` of its own.
+- **After signing out, a page can't open the account's database again** (`closeAccountDatabase`). A late step would have made a new one before the next page was there.
+- **Signing out waits for the deletion, two seconds at most.** If another tab is using the database, Safari forgets the deletion when the page goes. Chromium and Firefox carry it out later.
+- **If the Back button brings back a page that has signed out, it loads itself again.** Only a unit test shows this: in a trial, Chrome didn't keep that page.
+- **When the account changes while the start page is open,** the settings stay as they were chosen (`placeholderData`).
+- **Tried with the live site's version,** then this one, then the old one again, in one profile: the history, the unfinished quiz and the progress were there each time, in Chromium, Firefox and WebKit.
+- **`useSavedQuiz.test.tsx` failed now and then,** already before this task, because it looked too early. That's fixed.
+- **Found on the way:** the live site refuses requests when more than about ten come at once (4N).

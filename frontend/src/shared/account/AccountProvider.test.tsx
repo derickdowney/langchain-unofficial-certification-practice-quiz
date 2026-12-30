@@ -1,10 +1,11 @@
+import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AccountProvider } from "@/shared/account/AccountProvider";
 import { readAccount, saveAccount, type Account } from "@/shared/account/store";
 import { useAccount } from "@/shared/account/useAccount";
+import { withDatabase } from "@/shared/database";
 
 const ADA = { id: "user_ada", email: "ada@example.com" };
 const BOB = { id: "user_bob", email: "bob@example.com" };
@@ -19,6 +20,16 @@ beforeEach(() => {
 /** TanStack Query tells React only after this what has changed. */
 const moment = () => act(() => new Promise((resolve) => setTimeout(resolve)));
 
+function Page() {
+  return JSON.stringify(useAccount());
+}
+
+/** Who the page says is signed in. `undefined` if it isn't there yet. */
+function account(): Account | null | undefined {
+  const text = document.body.textContent!;
+  return text === "Signing in" ? undefined : JSON.parse(text);
+}
+
 /** Opens the site at this address. The server answers once the test says so. */
 function openSite(search = "") {
   // jsdom can't load a page again, so `location` is a copy.
@@ -32,12 +43,13 @@ function openSite(search = "") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const wrapper = ({ children }: { children: ReactNode }) => (
+  render(
     <QueryClientProvider client={client}>
-      <AccountProvider>{children}</AccountProvider>
-    </QueryClientProvider>
+      <AccountProvider fallback="Signing in">
+        <Page />
+      </AccountProvider>
+    </QueryClientProvider>,
   );
-  const { result } = renderHook(useAccount, { wrapper });
 
   async function answer(response: Response | Promise<Response>) {
     respond(response);
@@ -45,7 +57,7 @@ function openSite(search = "") {
     await moment();
   }
   const answerUser = (user: Account | null) => answer(Response.json({ user }));
-  return { account: result, answer, answerUser, fetchMock };
+  return { answer, answerUser, fetchMock };
 }
 
 /** What another tab does. This one only gets an event. */
@@ -70,13 +82,13 @@ test.each([
   "the remembered account is there at once, until the server has answered (%s)",
   async (_, remembered, user) => {
     saveAccount(remembered);
-    const { account, answerUser, fetchMock } = openSite();
-    expect(account.current).toEqual(remembered);
+    const { answerUser, fetchMock } = openSite();
+    expect(account()).toEqual(remembered);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/me");
 
     await answerUser(user);
 
-    expect(account.current).toEqual(user);
+    expect(account()).toEqual(user);
     expect(readAccount()).toEqual(user);
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(reload).not.toHaveBeenCalled();
@@ -102,23 +114,23 @@ test.each(NO_ANSWER)(
   "the remembered account stays if the server can't say who it is (%s)",
   async (_, failure) => {
     saveAccount(ADA);
-    const { account, answer } = openSite();
+    const { answer } = openSite();
 
     await answer(failure());
 
-    expect(account.current).toEqual(ADA);
+    expect(account()).toEqual(ADA);
     expect(readAccount()).toEqual(ADA);
   },
 );
 
-test("right after signing in, nobody knows who it is until the server has answered", async () => {
+test("right after signing in, no page is there until the server has said who it is", async () => {
   saveAccount(BOB); // From an earlier session.
-  const { account, answerUser } = openSite("?sign-in=done");
-  expect(account.current).toBeUndefined();
+  const { answerUser } = openSite("?sign-in=done");
+  expect(account()).toBeUndefined();
 
   await answerUser(ADA);
 
-  expect(account.current).toEqual(ADA);
+  expect(account()).toEqual(ADA);
   expect(readAccount()).toEqual(ADA);
 });
 
@@ -129,32 +141,32 @@ test.each([
   "right after signing in, it's nobody if the server doesn't say who it is (%s)",
   async (_, failure) => {
     saveAccount(BOB);
-    const { account, answer } = openSite("?sign-in=done");
+    const { answer } = openSite("?sign-in=done");
 
     await answer(failure());
 
-    expect(account.current).toBeNull();
+    expect(account()).toBeNull();
   },
 );
 
 test("an answer from before the visitor signed out doesn't sign them in again", async () => {
   saveAccount(ADA);
-  const { account, answerUser } = openSite();
+  const { answerUser } = openSite();
 
   saveAccount(null);
   await answerUser(ADA);
 
-  expect(account.current).toBeNull();
+  expect(account()).toBeNull();
   expect(readAccount()).toBeNull();
 });
 
 test("signing in in another tab signs this one in as well", async () => {
-  const { account, answerUser } = openSite();
+  const { answerUser } = openSite();
   await answerUser(null);
 
   await inAnotherTab(() => saveAccount(ADA));
 
-  expect(account.current).toEqual(ADA);
+  expect(account()).toEqual(ADA);
   expect(reload).not.toHaveBeenCalled();
 });
 
@@ -169,30 +181,32 @@ test.each([
   await inAnotherTab(() => saveAccount(other));
 
   expect(reload).toHaveBeenCalledOnce();
+  // Until that has happened, a late step here can't bring back what the other tab has deleted.
+  await expect(withDatabase(ADA.id, async () => {})).rejects.toThrow();
 });
 
 test("if another tab saves something else, or a new email address, this one stays as it is", async () => {
   saveAccount(ADA);
-  const { account, answerUser } = openSite();
+  const { answerUser } = openSite();
   await answerUser(ADA);
 
   await inAnotherTab(() => localStorage.setItem("theme", "dark"));
-  expect(account.current).toEqual(ADA);
+  expect(account()).toEqual(ADA);
   const renamed = { ...ADA, email: "ada.lovelace@example.com" };
   await inAnotherTab(() => saveAccount(renamed));
-  expect(account.current).toEqual(renamed);
+  expect(account()).toEqual(renamed);
 
   expect(reload).not.toHaveBeenCalled();
 });
 
 test("another tab doesn't end the wait right after signing in", async () => {
-  const { account, answerUser } = openSite("?sign-in=done");
+  const { answerUser } = openSite("?sign-in=done");
 
   await inAnotherTab(() => localStorage.setItem("theme", "dark"));
-  expect(account.current).toBeUndefined();
+  expect(account()).toBeUndefined();
 
   await answerUser(ADA);
-  expect(account.current).toEqual(ADA);
+  expect(account()).toEqual(ADA);
 });
 
 test("a page that the Back button brings back loads itself again if the visitor has signed out since", async () => {
@@ -210,12 +224,12 @@ test("a page that the Back button brings back loads itself again if the visitor 
 });
 
 test("a page that the Back button brings back knows who has signed in since", async () => {
-  const { account, answerUser } = openSite();
+  const { answerUser } = openSite();
   await answerUser(null);
 
   saveAccount(ADA);
   await showPage({ persisted: true });
 
-  expect(account.current).toEqual(ADA);
+  expect(account()).toEqual(ADA);
   expect(reload).not.toHaveBeenCalled();
 });

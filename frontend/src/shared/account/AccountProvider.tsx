@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { readAccount, saveAccount, type Account } from "@/shared/account/store";
 import { AccountContext } from "@/shared/account/useAccount";
 import { apiGet } from "@/shared/api";
+import { closeAccountDatabase } from "@/shared/database";
 
 const QUERY_KEY = ["account"];
 
@@ -18,15 +19,25 @@ async function loadAccount(): Promise<Account | null> {
   return user;
 }
 
+interface AccountProviderProps {
+  /** The pages of the site. */
+  children: ReactNode;
+  /**
+   * Shown in their place right after signing in, until the server has said who it is. Until then, no page
+   * can know whose quizzes to show, or where to save a new one.
+   */
+  fallback: ReactNode;
+}
+
 /**
  * Tells every page who is signed in (`useAccount`): the account that the browser remembers right away, and
  * then what the server says, once for each page load. If the server can't say it, the remembered one stays.
  */
-export function AccountProvider({ children }: { children: ReactNode }) {
+export function AccountProvider({ children, fallback }: AccountProviderProps) {
   const client = useQueryClient();
   const [remembered] = useState(readAccount);
   // Right after signing in, the remembered one may be somebody else, so it doesn't count. The start page
-  // soon takes this out of the address (SignInNotice), so it's read only once.
+  // takes this out of the address (SignInNotice), so it's read only once.
   const [signingIn] = useState(
     () => new URLSearchParams(window.location.search).get("sign-in") === "done",
   );
@@ -42,6 +53,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const follow = useEffectEvent(() => {
     const now = readAccount();
     if (account && account.id !== now?.id) {
+      closeAccountDatabase(account.id);
       window.location.reload(); // Nothing of the old account stays on the screen.
     } else if (now) {
       client.setQueryData(QUERY_KEY, now);
@@ -60,5 +72,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <AccountContext value={account}>{children}</AccountContext>;
+  return account === undefined ? (
+    fallback
+  ) : (
+    <AccountContext value={account}>{children}</AccountContext>
+  );
 }

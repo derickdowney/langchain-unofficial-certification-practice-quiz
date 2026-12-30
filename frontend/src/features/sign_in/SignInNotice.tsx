@@ -19,7 +19,7 @@ export function SignInNotice() {
   }, [signingIn]);
 
   // Somebody may be signed in all the same, for example after the Back button has led through WorkOS's page
-  // again. And right after signing in, it isn't known yet.
+  // again.
   return (
     signingIn &&
     account === null && (

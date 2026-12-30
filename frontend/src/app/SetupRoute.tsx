@@ -24,11 +24,10 @@ export function SetupRoute() {
       // From the results of a quiz, the link here brings its mode (routes.tsx).
       firstMode={state?.mode}
       signInNotice={<SignInNotice />}
-      accountControl={
-        account === undefined ? "Signing you in…" : account && <SignOut />
-      }
+      accountControl={account && <SignOut account={account} />}
+      // By its ID, so that the question whether to delete it closes if another quiz takes its place.
       continueQuiz={unfinished?.map((quiz) => (
-        <ContinueQuiz key={quiz.mode} quiz={quiz} />
+        <ContinueQuiz key={quiz.id} quiz={quiz} />
       ))}
     />
   );

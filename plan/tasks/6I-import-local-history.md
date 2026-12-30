@@ -10,6 +10,7 @@ Somebody who has taken quizzes without an account doesn't lose them by signing i
 
 ## Good to know
 - **The browser's own quizzes** are in the database `langchain-quiz` (owner `null`, 6N): finished ones in `attempts`, and at most one unfinished for each mode in `quizzes`.
+- **An open tab can bring a moved quiz back.** Its page keeps the owner that it was opened with (6N), and each step writes the whole quiz again, even if it's gone from the database. Nothing is lost: moving it a second time fills only what is still empty in the account.
 - **`POST /api/attempts` takes a whole quiz,** finished or not, grades it again, and changes nothing if it comes twice (6E).
 - **Attempts from every earlier version of the app must work:** see history.md, "The attempt format". 6E accepts them all.
 - **Other people may have used this browser.** So the app asks, and never moves anything by itself.

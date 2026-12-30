@@ -28,7 +28,8 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - **Check what comes out of a store,** and ignore a format you don't know. Attempts only ever gain optional fields. A higher `QUIZ_FORMAT` throws away every visitor's unfinished quiz, so add an optional field instead.
 - **The same quiz can be open in two tabs.** So a step in it goes through `take` in `useSavedQuiz`, which compares it with the saved quiz first. Writing it without that would delete the answers from the other tab.
 - **Calls to our API** go through `shared/api.ts` and TanStack Query.
-- **Who is signed in** comes from `useAccount()`: an account, or `null`. Right after signing in it's `undefined`, until the server has said who it is.
+- **Who is signed in** comes from `useAccount()`: an account, or `null`. Right after signing in, there is no page at all until the server has said who it is (`AccountProvider`).
+- **Each account has a database of its own in this browser,** and so have visitors without one (`null`). So every function of a store takes the owner first, and a query key has it second: `["attempts", owner]`. A hook gets it from `useOwner()`. Only the question bank is the same for everybody.
 
 ## Keys, focus and scrolling
 
@@ -48,7 +49,8 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - Vitest's globals are off: import `test`, `expect` and `vi`.
 - `src/test-setup.ts` fakes what jsdom lacks, such as `showModal` and `scrollIntoView`. So only a real browser shows layout, scrolling, and whether a dialog holds the focus.
 - **A test that presses keys** first calls `renderHook(useShortcuts)`, as `App` does.
-- **Nobody is signed in,** unless the test puts `<AccountContext value={…}>` around what it renders.
+- **Nobody is signed in,** unless the test puts `<AccountContext value={…}>` around what it renders. `openSite` in `src/app/test-helpers.tsx` opens the whole site, with a server that says who it is.
+- **After signing out, a page can't open that account's database any more.** For a test, the page is its whole file, so the next test needs another account.
 - **IndexedDB** exists only with `import "fake-indexeddb/auto"`. Without it, the app works from memory.
 - **Shuffles:** with `Math.random` faked as 0, the first item moves to the end.
 - A bank in a test has `format: BANK_FORMAT`. With another number the page waits for a new one, and the test runs into its timeout.

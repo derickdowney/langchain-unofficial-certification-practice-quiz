@@ -15,6 +15,11 @@ import {
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import {
+  AccountContext,
+  useAccount,
+  useOwner,
+} from "@/shared/account/useAccount";
 import { saveAttempt } from "@/shared/attempts/store";
 import { isCorrect, percent } from "@/shared/grading";
 import type { BankQuestion } from "@/shared/question_bank/bank";
@@ -33,8 +38,22 @@ interface TakeQuizPageProps {
  * The saved quiz, which "Start quiz" creates. It holds its own questions, so it doesn't change
  * when a newer bank arrives, and it goes on while the API is down. Only the explanations are the bank's
  * latest, once it's there.
+ *
+ * It stays with the account that the page was opened with, and so do its results. The server may say only
+ * later who is signed in, and the quiz must not vanish then.
  */
-export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
+export function TakeQuizPage(props: TakeQuizPageProps) {
+  const account = useAccount();
+  const [openedWith] = useState(account);
+  return (
+    <AccountContext value={openedWith}>
+      <SavedQuizPage {...props} />
+    </AccountContext>
+  );
+}
+
+function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
+  const owner = useOwner();
   const { quiz, take } = useSavedQuiz(mode, { keepResults: true });
   const state = useQuestionBank();
   const [notice, setNotice] = useState<OtherTabNotice | null>(null);
@@ -88,6 +107,7 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     }
     // Here, on "See results", and not in an effect, which would run again after a refresh.
     void saveAttempt(
+      owner,
       toAttempt(moved, new Date().toISOString()),
       moved.questions,
     );
