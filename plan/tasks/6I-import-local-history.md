@@ -1,18 +1,47 @@
-# 6I: Move the browser's history into an account
+# 6I: Move the browser's quizzes into an account
 
-**Needs:** 6G
-**Implements:** plan/spec/history.md
+**Needs:** 6M
+**Implements:** plan/spec/history.md, plan/spec/design.md
 **Who:** agent; the owner looks at the result
-**Status:** outline
+**Status:** ready
 
 ## Goal
-After a visitor signs in, the app offers to move the history in their browser into their account. The slice is `import_local_history`.
+Somebody who has taken quizzes without an account doesn't lose them by signing in: the app offers once to move them into the account.
 
 ## Good to know
-- It sends each quiz as 6E's `save_attempt` takes it, so the server grades it again, and sending it twice changes nothing.
-- Attempts from every earlier version of the app must work: see history.md, "The attempt format".
-- The minigame's best score doesn't move.
+- **The browser's own quizzes** are in the database `langchain-quiz` (owner `null`, 6N): finished ones in `attempts`, and at most one unfinished for each mode in `quizzes`.
+- **`POST /api/attempts` takes a whole quiz,** finished or not, grades it again, and changes nothing if it comes twice (6E).
+- **Attempts from every earlier version of the app must work:** see history.md, "The attempt format". 6E accepts them all.
+- **Other people may have used this browser.** So the app asks, and never moves anything by itself.
+- **Signing in always ends on the start page,** where Enter starts a quiz. In a dialog there, the harmless choice comes first and has the focus (design.md), as in `ContinueQuiz.tsx`.
 
-## To decide
-- What happens to the browser's copy once the server has saved it. Suggestion: it's deleted as soon as the server has confirmed every quiz, because from then on the account counts.
-- What happens to an unfinished quiz in this browser. Suggestion: it moves too, if the account has none in the same mode. If both have one, the visitor chooses which to keep.
+## Decisions
+The owner agreed to the first four on 2026-12-29.
+
+- **A dialog on the start page asks once for each account in this browser:** "Move the quizzes in this browser into your account?" Below it: "There are 12 finished quizzes and an unfinished exam." The choices are "No, leave them here" and "Yes, move them".
+- **After a "no", a line on the history page stays as long as there's something to move:** "12 quizzes are only in this browser." with a button "Move them into your account".
+- **Each quiz leaves the browser as soon as the account has it,** one after the other, the oldest first. So closing the tab in the middle loses nothing, and the rest can be moved later.
+- **The unfinished ones move too.** If the account has one in the same mode, it keeps both, and the start page offers the later one first (6M). Nobody has to choose.
+- **What the server refuses stays in the browser,** and the page says how many. If the server doesn't answer, it stops and says so.
+- **The minigame's best score doesn't move,** and neither does the theme.
+- **The slice is `import_local_history`,** in the frontend only.
+
+## Steps
+1. A pure function for what there is to move, in words: one and several, with and without unfinished ones.
+2. Moving, on a fake `fetch`: everything works, one is refused, the connection breaks after the third, and the same quizzes a second time.
+3. The dialog, and the line on the history page. When all are moved, load the account again (6G), so that the pages show them.
+4. When no finished quiz is left in the browser, empty its store `revisions` too.
+5. Unit tests with an attempt from each earlier format: before 5G, 5I, 5K and 5AK.
+6. End-to-end tests:
+   - a visitor with two finished quizzes and an unfinished one signs in and moves them: they're in the history, the start page offers the unfinished one, and a second device has all of it
+   - "No", then the line on the history page
+   - after signing out, the browser's own history is empty
+7. Update history.md and design.md.
+
+## Out of scope
+- Moving quizzes out of an account
+
+## Done when
+- `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
+- The owner's own history, from their everyday browser, moves completely into their account on the live site. Before that, count its quizzes on the history page, and compare.
+- The owner has seen the dialog and the line, on a phone too.

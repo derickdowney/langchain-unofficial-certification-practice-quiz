@@ -18,7 +18,6 @@
 - Whether LangChain is happy with the site's name, address and questions, and with optional donations (task 5L; see [disclaimer.md](disclaimer.md)).
 - Whether browser telemetry goes straight to Honeycomb or through an OpenTelemetry Collector.
 - Which Honeycomb plan to use, which sets how many SLOs and triggers there can be (task 7H, on hold; see [observability.md](observability.md)).
-- How end-to-end tests sign in without going through WorkOS's hosted sign-in page (task 6J).
 - How to keep alerts reliable on a site with little traffic. Real traffic may be too sparse for SLOs to mean much, so a scheduled synthetic check that runs the main journeys may be needed (task 7E, on hold).
 - How the study coach appears in the app (chat, a report after each attempt, or both), and how its usage is limited.
 - Whether the styling needs a library. Plain CSS has been enough for the look the owner chose (see [design.md](design.md)).

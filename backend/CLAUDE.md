@@ -56,4 +56,4 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 
 - **Grading** is in `shared/grading.py` and `frontend/src/shared/grading.ts`. Change `frontend/src/shared/grading-cases.json` first: both are tested against it.
 - **The question bank's JSON:** if its shape changes, raise `BANK_FORMAT` in `get_question_bank/handler.py` and in `frontend/src/shared/question_bank/bank.ts`.
-- **An unknown `/api/...` address** answers 404 to code, but the app's page to a browser. So a callback that isn't registered looks like the app, not like an error.
+- **An unknown `/api/...` address** answers 404 to code, but the app's page to a browser. So a route that isn't registered gives no error in a browser: it shows the app, with React Router's "404 Not Found".

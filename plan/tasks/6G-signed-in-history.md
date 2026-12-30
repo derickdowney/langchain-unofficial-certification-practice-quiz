@@ -1,24 +1,53 @@
-# 6G: Keep a signed-in user's quizzes in their account
+# 6G: Save a signed-in user's quizzes to their account, and load them
 
-**Needs:** 6D, 6F, 5G, 5I, 5AC
-**Implements:** plan/spec/history.md
+**Needs:** 6F, 6N, 5G, 5I, 5AC
+**Implements:** plan/spec/history.md, plan/spec/sign-in.md
 **Who:** agent; the owner looks at the result
-**Status:** outline
+**Status:** ready
 
 ## Goal
-Each answer of a signed-in user is saved to their account. Everything that comes from the history comes from there, and an unfinished quiz can be continued on another device, as history.md says under "On another device".
+Each answer of a signed-in user goes to their account, and the history, the progress, the missed questions and the gold stars come from there, on every device. Nobody waits for the server: the browser still runs, grades and saves the quiz itself.
 
 ## Good to know
-- **It may be too much for one commit.** Then the history comes first, and going on with a quiz gets a file of its own.
-- **The browser still runs and grades the quiz,** and saves it in IndexedDB as before. Sending comes after that, and no page waits for it.
-- **Two devices follow the rule for two tabs,** which is built: `isAhead` and `otherTabNotice` in `frontend/src/features/take_quiz/logic.ts`, and `useSavedQuiz`. If the server sends back a quiz that has got further, the page goes on with it. Only the notice needs other words: "on another device".
-- **What isn't sent yet** goes along with the next answer, or when the site is opened again. So the saved quiz needs to know how many of its answers the account has. That must be an optional field: a higher `QUIZ_FORMAT` throws away every visitor's unfinished quiz.
-- **No request when the visitor comes back to a tab.** `useSavedQuiz` reads only the browser's copy then, and it must stay like that. TanStack Query would ask the server by itself, unless `refetchOnWindowFocus` is off.
-- **Keep the browser's copy of the history too,** or the stars and the missed questions would be missing for the seconds in which the server wakes up.
-- **One place changes for every page:** `useAttempts`, `useAttempt` and `useClearAttempts` in `frontend/src/shared/attempts/useAttempts.ts`, and `saveAttempt` in `store.ts` next to it. The history, the missed questions, the progress and the gold stars all follow from these.
-- "Clear history" also deletes the last finished quiz of each mode (`useDeleteFinishedQuizzes`), and leaves an unfinished one alone.
-- The history page says "Kept in this browser only", which isn't true for them.
-- The minigame's best score stays in the browser.
+- **How it works as a whole** is in history.md, "In an account".
+- **Every step in a quiz goes through `useSavedQuiz`** (`start`, `take`, `remove`), and `changeQuiz` in `store.ts` next to it writes it in one transaction. `toAttempt` in `logic.ts` makes the JSON. "See results" calls `saveAttempt`.
+- **`fetch` with `keepalive: true` also arrives when the tab closes,** but it fails at once above 64 KB. A finished exam of 239 questions has 27 KB.
+- **TanStack Query asks again** when the visitor comes back to the tab or goes online, unless `refetchOnWindowFocus` and `refetchOnReconnect` are off. The owner wants no such requests.
+- **React's StrictMode runs effects twice** in development. So load with a query that runs once for each page load, as `useQuestionBank` does, not with an effect.
+- **`readAttempt` gives `null`** if one of the quiz's questions isn't in the store `revisions`.
+- **`describeAttempt`, the progress, the missed questions and the stars** need no revisions, only the attempts and the bank.
 
-## To decide
-- What stays in the browser after signing out. Suggestion: nothing of the account, because the next person at a shared computer shouldn't see it. Answers that aren't sent yet are sent first.
+## Decisions
+- **Version 5 of the database adds two stores** (4 was used on a branch): `unsent`, by quiz ID, and `loaded`, which says that the account's quizzes have been here once.
+- **A note in `unsent`** is `{ attempt, isNew }` for a quiz with something new, or `{ deleted: true }`. It's written in the same transaction as the step. A quiz that was never sent needs no `deleted`: its note just goes.
+- **`finished_at` is in the note from the last answer on,** so the time is right even if it's sent a day later.
+- **`send()` in `frontend/src/shared/account/` sends all notes,** one request after the other: a new quiz whole, otherwise all of its answers, and on a 404 the whole quiz. A note goes once it's sent, unless a newer step has changed it in the meantime.
+- **What comes back decides:** 5xx, 408, 429 or no answer: the note stays. 401: the session has ended, and the note stays for the next sign-in. Any other 4xx: the note goes, and `quiz.refused` is recorded with the status, because trying again would never help.
+- **It's sent after each step and when the site is opened,** and never by a timer or on a return to the tab.
+- **Loading comes after sending,** once for each page load, when `/api/me` has confirmed the user. If something couldn't be sent, it waits for the next page load. The account's finished quizzes then replace the store `attempts`, except ones with a note, and ones that this page has finished since the request began.
+- **Until `loaded` is set, `useAttempts` gives `undefined`.** The history and the progress then say "Loading your history…", and if it fails, "Your history couldn't be loaded." with a button "Try again". The start page waits for nothing.
+- **A question that isn't in `revisions`** comes from the bank if its `revision_id` is there, and otherwise from `GET /api/question-revisions`, at most 100 at once. Then it's saved.
+- **"Clear history"** sends, deletes on the server, and then here. **"Sign out"** sends first too. If a step of either fails, nothing is deleted, and the page says so.
+- **The history page says** "Kept in your account, name@example.com."
+
+## Steps
+1. The stores, the notes and `send()`, with tests on a fake `fetch`.
+2. The load, `useAttempts` and `useAttempt`.
+3. "Clear history", "Sign out" and the note on the history page.
+4. Unit tests: each answer of the server above, two quick answers, a quiz started offline, a load during a quiz, a second tab, and a quiz from the server without `choice_order`.
+5. End-to-end tests, with two contexts for two devices:
+   - a quiz on one is in the history of the other, with the same results, also after one of its questions was changed in the bank
+   - the API is down for three answers, then the site is opened again: the account has all of them
+   - clearing on one device: the other one is empty after its next load. ✕, or a new quiz in place of an unfinished one, deletes that one in the account
+   - signing out: nothing of the account is left in IndexedDB or `localStorage`
+6. Update `frontend/CLAUDE.md`: what a new kind of step has to write. Add `quiz.refused` to observability.md.
+
+## Out of scope
+- Going on with a quiz on another device (6M). Until then, unfinished ones are saved, but not loaded.
+- The browser's own quizzes (6I)
+
+## Done when
+- `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
+- Without an account, the page sends no request that it didn't send before: compare the network panel of a whole quiz.
+- With every request to `/api/attempts` held back for 5 seconds (`page.route` in Playwright), a signed-in user's quiz goes from question to question as fast as without an account.
+- The owner has seen the history page in both states.

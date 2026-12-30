@@ -3,9 +3,9 @@
 ## Database: PostgreSQL
 - It stores:
   - the question bank: topics, questions and revisions
-  - from phase 6 on, users, identified by their WorkOS user ID, and their attempts with the answers, finished or not
+  - from phase 6 on, the quizzes of signed-in users with their answers, finished or not. There is no table of users: each quiz has WorkOS's ID of its user ([history.md](history.md#in-an-account))
 - Why PostgreSQL:
-  - The data is relational: user → attempts → answers → question revisions.
+  - The data is relational: attempts → answers → question revisions.
   - JSONB columns suit question choices and the answers users select.
   - SQLAlchemy and OpenTelemetry both support it well.
   - Cheap managed hosting is widely available.
@@ -64,7 +64,7 @@ The same image also runs outside Lambda, so the app isn't tied to it. [ecs-farga
 | Python tooling | uv (packages), Ruff (lint and format), Pyrefly (type checks), pytest |
 | Database | PostgreSQL, SQLAlchemy 2.x, Alembic |
 | Question content | Plain text files in a format of our own, which the import command checks |
-| Authentication | WorkOS AuthKit with the WorkOS Python SDK |
+| Authentication | WorkOS AuthKit with the WorkOS Python SDK, and WorkOS's emulator for development and tests (phase 6, see [sign-in.md](sign-in.md)) |
 | Observability | OpenTelemetry → Honeycomb (OTLP) |
 | On-call and incidents | Nothing yet. PagerDuty, with alerts from Honeycomb, is on hold (see [on-call.md](on-call.md)) |
 | Study coach (future) | LangChain deep agents (managed deep agents, `mda` CLI) on LangSmith |

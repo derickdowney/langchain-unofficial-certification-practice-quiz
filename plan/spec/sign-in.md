@@ -1,13 +1,45 @@
 # Sign-in
 
-**Not built yet:** tasks 6A to 6J.
+**Not built yet** (phase 6). It was planned as a whole in December 2026, so that the tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
-- Sign-in is optional. It uses WorkOS AuthKit, which provides a hosted sign-in page.
-- Users can sign out at any time.
+- **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
+- **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
+- **Until task 6L, no page has a "Sign in" link.** So each part can go live as soon as it's done. Only someone who opens `/api/sign-in` by hand can sign in before that.
 
-## Sign-in flow
-- FastAPI runs the WorkOS AuthKit flow with the WorkOS Python SDK. It redirects the user to WorkOS, handles the callback and starts a session.
-- The session lives in a secure, httpOnly, encrypted ("sealed") cookie, so JavaScript in the browser never handles tokens.
-- The frontend and the API are served from the same site, with the API under `/api`, which keeps the cookie setup simple. In development, the Vite dev server passes `/api` to the backend, so the WorkOS callback URL goes through it (`http://localhost:5173/api/...`).
-- The question bank endpoint is public. The endpoints for quizzes, history and import require a session.
-- The database stores the WorkOS user ID and only the profile data needed for display.
+## The addresses
+
+| Address | What it does |
+|---|---|
+| `GET /api/sign-in` | Leads to WorkOS's page. A cookie remembers for an hour what this sign-in has to come back with (`state`, and the verifier of PKCE) |
+| `GET /api/sign-in/callback` | WorkOS leads back here with a one-time code. The backend exchanges it, and writes the session's cookie |
+| `POST /api/sign-out` | Deletes the cookie, and gives the address at WorkOS that ends the session there. The page goes to it, and from there back to the start page |
+| `GET /api/me` | `{"user": {"id": …, "email": …}}`, or `{"user": null}` |
+| `DELETE /api/me` | Deletes the account, with everything in it (6K) |
+
+- **Signing in always ends on the start page.** Its address says how it went, until the page has read it: `/?sign-in=done`, or `/?sign-in=failed` for any reason. Then the page says "Signing in didn't work. Please try again." It never starts again by itself: with cookies blocked, that would go round and round.
+- **After `done`, the page says "Signing you in…"** until `/api/me` has answered. That can take seconds if another server has to start for it, and a link "Sign in" would look as if nothing had happened.
+- **The callback counts only for a sign-in that the same browser has started.** Otherwise someone could sign a visitor in to an account that isn't theirs.
+- **The question bank stays public.** The addresses for quizzes need a session, and answer 401 without one.
+
+## The session
+- **It's one cookie, `session`,** which only the server can read (sealed with Fernet). It holds WorkOS's ID of the user, their email, the session's ID and its refresh token. JavaScript can't see it, no other site can use it, and it goes only over HTTPS and only to `/api` (`HttpOnly`, `SameSite=Lax`, `Secure`). Browsers make an exception for `localhost`.
+- **It lasts a year at most, and 60 days without a visit** (set at WorkOS).
+- **Only a page load writes it,** and never a request in the background. Safari would delete it after 7 days otherwise, because the site has two servers with very different IP addresses. So the callback writes it, and nothing else does, as long as WorkOS keeps the same refresh token, which is its default.
+- **Each server asks WorkOS at most every five minutes** whether a session still counts, and remembers the answer in memory. So a session that has ended elsewhere, or a deleted user, can go on for five minutes.
+- **Only WorkOS's `invalid_grant` ends a session:** the answer is 401, and the cookie goes. If WorkOS fails in any other way, the answer is 503, and the visitor stays signed in. The SDK's own `Session.refresh()` can't tell these two apart, so the backend uses `authenticate_with_refresh_token` instead.
+
+## On the pages
+- **The browser remembers who is signed in** (the ID and the email, in `localStorage`). So the right history is there at once, and also offline. `GET /api/me` confirms it once for each page load. If that fails, the remembered user stays.
+- **A quiz keeps the account that it was opened with,** even if the page finds out only then that somebody is signed in, or that a session has ended.
+- **Signing out sends what isn't saved yet, then deletes everything of the account from this browser,** because the next person at a shared computer shouldn't see it. Other tabs load themselves again, and so does a page that the Back button brings back. If signing out doesn't work, the visitor stays signed in, and the page says so.
+
+## Settings
+- **Four of them, all or none:** `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD` and `WORKOS_REDIRECT_URI`. Without them sign-in is off: `/api/me` says that nobody is signed in, and the rest works as before. If one is missing, or the password isn't a key, the app doesn't start, so a deploy leaves the older version live. Any other wrong value shows only when somebody signs in.
+- **The cookie password is a Fernet key:** 32 random bytes in URL-safe base64. Changing it signs everybody out.
+
+## Without WorkOS
+Development and the end-to-end tests use WorkOS's own emulator, the package `@workos/emulate`. It has a page to sign in on, and the backend talks to it through the real SDK (`WORKOS_BASE_URL`). So neither needs an account, a key or the network. A check of the live site can't use it (7E).
+
+## Personal data
+- **Our database has no table of users.** Each saved quiz has WorkOS's ID of its user. The email is only at WorkOS, in the cookie and in the user's own browser.
+- **Traces have only that ID,** as `app.user.id`, and whether a visitor is signed in ([observability.md](observability.md)).

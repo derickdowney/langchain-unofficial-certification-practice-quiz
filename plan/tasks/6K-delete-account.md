@@ -1,0 +1,42 @@
+# 6K: Say what an account keeps, and let visitors delete it
+
+**Needs:** 6G
+**Implements:** plan/spec/sign-in.md, plan/spec/disclaimer.md
+**Who:** agent; the owner approves the text, and adds the link at WorkOS
+**Status:** ready
+
+## Goal
+Before strangers can sign in, the site tells them what it keeps about them, and they can delete all of it by themselves.
+
+## Good to know
+- **What is kept:** each quiz with its answers and WorkOS's ID of the user, in our database. The email, and the GitHub account if they use one, are at WorkOS. Traces have the ID, but no email.
+- **The About page is in the owner's own words** (`frontend/src/features/read_about/AboutPage.tsx`).
+- **`client.user_management.delete_user(id)`** ends the user's sessions too. A second time, it raises `NotFoundError`. The emulator can do it.
+- **For up to five minutes,** a server that has just confirmed the session still accepts it (6C). Another device of the same person could save one more quiz in that time. That's accepted: its row has only an ID that no longer leads to anybody.
+- **WorkOS's sign-in page can show a link to a privacy policy:** in the dashboard, *Branding*, *Page Settings*.
+
+## Decisions
+- **The text is a section of the About page,** "If you sign in", also for visitors without an account. A suggestion for the owner to change:
+  > Signing in is optional. It keeps your quizzes and your answers on this site's server, so that you have them on all of your devices. I only use them to show them to you, and to see whether the site works. Your email address stays with WorkOS, the company that runs the sign-in for me. You can delete all of it here at any time.
+- **Below it, a signed-in visitor has the button "Delete account".** A dialog asks first: "Are you sure you want to delete your account?", "Your 12 quizzes, your stars and your progress will be gone on all of your devices.", with "No, keep it" and "Yes, delete it".
+- **`DELETE /api/me` deletes the quizzes first, then the user at WorkOS.** The other way round, a failure in between would leave quizzes that nobody can delete any more. If the second step fails, the answer is 503, and trying again works: both steps can run twice.
+- **The server forgets every session of this user,** not only this one, so `Sessions` remembers whose each one is. Other servers follow within five minutes.
+- **Then the cookie goes,** the browser forgets the account and deletes its database (6N), and the start page says "Your account was deleted."
+- **Nothing is kept,** not even a note that there was an account. Whoever signs in again starts with an empty one.
+
+## Steps
+1. The slice `delete_account` in the backend, with `require_user`. Tests: with and without quizzes, twice, WorkOS down and then up again, another user's quizzes stay, and no session.
+2. The section and the button on the About page, and the notice on the start page.
+3. End-to-end tests: delete the account on one device. The other one is signed out at its next page load, and a new account with the same email has an empty history.
+4. **Owner:** approve the text. In WorkOS, for Production, set the privacy link to `https://langchain-quiz.com/about`.
+5. Update sign-in.md, and the About page in design.md and disclaimer.md.
+
+## Out of scope
+- Downloading one's data. Nobody has asked for it.
+- The sign-in links (6L)
+
+## Done when
+- `make check` and `make e2e` pass.
+- The owner has read the text on the page and approved it, in both themes and on a phone.
+- On the live site, the owner signs in with a second email, takes a quiz and deletes the account. WorkOS no longer lists that user, and this shows 0: `SELECT count(*) FROM attempts WHERE user_id = '…'`, in Neon's console.
+- WorkOS's sign-in page has the link, and it leads to the text.

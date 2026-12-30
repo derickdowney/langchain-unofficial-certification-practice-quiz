@@ -22,20 +22,43 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
 - The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)). Neither are the gold stars and passes of Exam Mode ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)), so exams from before there were any count too.
-- When a visitor signs in, the app offers to move the history stored in their browser into their account.
+- When a visitor signs in, the app offers once to move the quizzes in their browser into their account. Each one leaves the browser as soon as the account has it, and an unfinished one moves too.
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
 
 ## On another device
-**Not built yet** (6E to 6G). A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
+**Not built yet** (phase 6). A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
 
 - **Each answer is saved to the account as soon as it's given,** in the background. The quiz still runs in the browser, so nobody waits for the server.
-- **Opening the site on another device brings the unfinished quiz there,** e.g. as "Continue practice quiz (101 of 194)". It goes on at the first question without an answer. There is one unfinished quiz for each mode, as in a browser.
+- **Opening the site on another device brings the unfinished quiz there,** e.g. as "Continue practice quiz (101 of 194)". It goes on at the first question without an answer. The start page offers one for each mode, as in a browser: the one that was started last.
 - **The first answer to a question counts.** A page that is still open on the other device can't know about it, and may show a question that has an answer. A second answer changes nothing. The page says "An answer was already submitted for question 100 on another device.", and goes on at the first question without one. Two tabs of a browser already work like this ([quiz-modes.md](quiz-modes.md#both-modes)).
-- **Of two unfinished quizzes in the same mode, the one that started later counts.** If it was started on another device, an older page goes on with it after the next answer, and says so.
+- **A new quiz replaces an unfinished one of its mode only where the visitor said so.** Starting it asks first, as in a browser, and then deletes the older one from the account. A page that still has the older one open goes on with the new one after the next answer, and says so. But if two devices each start a quiz without knowing of the other, the account keeps both. The later one is offered first, and then the other. No answer is ever lost by itself.
 - **The page asks the server only when the site is opened and when an answer is given.** It never asks again and again whether something has changed, and it keeps no connection open. The owner wants neither, because both cost money all the time.
 - **Answers that can't be sent wait in the browser,** e.g. while it's offline. They go along with the next one, or when the site is opened again, and fill only the places that are still empty.
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
+
+## In an account
+**Not built yet** (phase 6). Who the user is comes from the session ([sign-in.md](sign-in.md)).
+
+**On the server** there are two tables. `attempts` has a row for each quiz, finished or not: WorkOS's ID of the user, the quiz's own ID (together they are unique), and the rest of the attempt format below. `attempt_answers` has a row for each question from the start of the quiz: its place, its revision and the order of its choices. What was selected, and whether it was right, are empty until there's an answer.
+
+| Address | What it does |
+|---|---|
+| `POST /api/attempts` | Saves a whole quiz: a new one, one that was started offline, or one from the browser's history |
+| `POST /api/attempts/{id}/answers` | Takes all answers so far. 404 if the account doesn't have the quiz |
+| `GET /api/attempts` | Every quiz of the account with its answers, finished or not, the newest first |
+| `DELETE /api/attempts` | Deletes the finished ones ("Clear history") |
+| `DELETE /api/attempts/{id}` | Deletes an unfinished one (✕ on the start page) |
+| `GET /api/question-revisions?id=1&id=2` | Questions as they once were, for the results of older quizzes. It's public, like the question bank |
+
+- **Both `POST`s fill only the places that are still empty,** one request after the other for the same quiz, and give back every answer that the account has. So sending something twice changes nothing.
+- **A quiz is finished as soon as every question has an answer.**
+- **Nothing is deleted unless the visitor deletes it.**
+
+**In the browser** each account has a database of its own, with the same stores as the browser's own one. So two histories never mix, and the pages work offline with both. The question bank is only in the browser's own.
+- **A step is saved there first,** together with a note of what the account doesn't have yet. Then it's sent. What can't be sent is sent again with the next step, or when the site is opened. Only something that the server refuses as wrong is given up.
+- **When the site is opened,** the page sends what is left. Then it loads the account's quizzes, and they replace the browser's copy, except for what has changed in the meantime.
+- **On a new device, the pages wait for the first load,** instead of saying that there's no history. If it fails, they say so.
 
 ## The progress
 "Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI).
@@ -47,7 +70,7 @@ Users never have to sign in. **Signing in isn't built yet** (phase 6), so today 
 
 ## The attempt format
 
-A finished quiz is kept in the browser in this format (task 5F), and phase 6 sends the same JSON to the server (6E, 6I). The types are `Attempt` and `AttemptAnswer` in `frontend/src/shared/attempts/attempt.ts`. The names are in snake_case, because this is the API's JSON.
+A finished quiz is kept in the browser in this format (task 5F), and phase 6 sends the same JSON to the server and back (6E, 6F). The types are `Attempt` and `AttemptAnswer` in `frontend/src/shared/attempts/attempt.ts`. The names are in snake_case, because this is the API's JSON.
 
 ```json
 {
@@ -70,6 +93,8 @@ A finished quiz is kept in the browser in this format (task 5F), and phase 6 sen
 - Both times are in UTC.
 - `answers` are in the order they were asked, one per question. `selected` holds the ids of the chosen choices. `correct` is the browser's own grading, which the server ignores: it grades again.
 - `choice_order` holds the ids of all the choices, in the order the quiz showed them. Attempts from before the history page (task 5G) don't have it. Their choices are in the bank's order, which mostly starts with the correct ones.
+- **An unfinished quiz** has the same format on its way to the server and back: `finished_at` is `null`, and so are `selected` and `correct` of each open question.
+- **The server sends each time exactly as the browser writes it,** with three decimals and a `Z`, because the browser compares them as text.
 - About 25 KB for an exam of 194 questions.
 - The app never throws attempts away: only the visitor can, all at once. So later fields are optional, and code that reads attempts allows for ones without them. If an old field must change, the stored attempts are converted in the database's upgrade.
 - The questions aren't in the attempt. The browser keeps each question an attempt asked once, under its revision ID, in a store of its own (`revisions`), with its choices in the bank's order. The history can then show what the visitor saw, even after the question is edited or retired. On the server the revisions are already in the database.

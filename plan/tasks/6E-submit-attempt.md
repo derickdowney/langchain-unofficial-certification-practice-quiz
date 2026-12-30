@@ -3,20 +3,52 @@
 **Needs:** 6C, 3B, 2C, 5F
 **Implements:** plan/spec/history.md, plan/spec/observability.md
 **Who:** agent
-**Status:** outline
+**Status:** ready
 
 ## Goal
-Tables for attempts and their answers, and the slices `save_attempt` and `submit_answers`. A signed-in user's quiz is on the server from its start, with each answer as soon as it's given. So another device can go on with it (6G).
+The tables for quizzes, and the slices `save_attempt` (`POST /api/attempts`) and `submit_answers` (`POST /api/attempts/{id}/answers`). A signed-in user's quiz can then be on the server from its start, with each answer as soon as it's given. No page uses this yet (6G).
 
 ## Good to know
-- **What it has to do** is in history.md, "On another device". The JSON is under "The attempt format" there, and its types are in `frontend/src/shared/attempts/attempt.ts`.
-- **`save_attempt` takes the whole quiz,** when it starts. Later, it also takes one that was started offline, or a finished one from the browser's history (6I). An exam of 194 questions is about 25 KB.
-- **`submit_answers` takes one answer or several,** because some may have waited while the browser was offline.
-- **One row for each question, from the start of the quiz:** its place, `revision_id` and `choice_order`. `selected` and `correct` are empty until it has an answer. The last answer also sets the attempt's `finished_at`, and then it's in the history.
-- **The first answer counts, in a single step:** `UPDATE … WHERE selected IS NULL`. If the code read first and wrote after that, two devices could both win. In a try with two answers at the same moment (December 2026), one was saved, and the other changed no row.
-- **Both slices give back every saved answer,** so that a page whose answer came too late can go on from there.
-- **Sending anything twice must change nothing.** The browser sends it again if it got no response. `id` is the quiz's random ID.
-- **One unfinished quiz for each user and mode:** a unique index `WHERE finished_at IS NULL`. A new quiz replaces the older one, but never the other way round: an old page may still send one that was replaced long ago. Compare `started_at`, as `isAhead` in `frontend/src/features/take_quiz/logic.ts` does for two tabs. A finished quiz replaces nothing, and is always saved.
-- **Grade each answer** with `is_correct(choices, selected)` from `backend/shared/grading.py`, and ignore the browser's `correct`. Pass the choices as they come from the database.
-- `revision_id` is the `id` of a row in `question_revisions`. Retired questions still have theirs.
-- Older attempts have no `choice_order`, `tags` or `only`, and older exams have `settings: null`. 6I sends such attempts.
+- **What they have to do** is in history.md, "In an account" and "The attempt format". The browser's types are in `frontend/src/shared/attempts/attempt.ts`.
+- **`is_correct(choices, selected)`** in `backend/shared/grading.py` takes the choices as they are in `QuestionRevision.choices`. Ignore the `correct` that the browser sends.
+- **Old quizzes lack fields,** and 6I will send them: `choice_order`, and `tags` and `only` in the settings. The settings of an old exam are `null`.
+- **What's missing must stay missing.** With `tags: null`, the history page would crash. So save the settings with `model_dump(exclude_unset=True)`.
+- **`settings` needs `JSONB(none_as_null=True)`.** Otherwise Python's `None` becomes JSON's `null`, which isn't an empty column.
+- **A number that is too big for Postgres is a crash,** and not a refusal, unless the request's model has a limit. The same goes for lists without a limit.
+- **`Base.type_annotation_map`** in `backend/shared/models.py` knows no lists of numbers. An index on the first column of a unique constraint comes with it.
+
+## Decisions
+- **`attempts`:** `id`, `user_id` (WorkOS's ID, a text), `quiz_id` (a UUID), `mode`, `settings`, `bank_version`, `started_at`, `finished_at`. Unique: `user_id` with `quiz_id`. The same quiz ID in two accounts is two quizzes.
+- **`attempt_answers`:** `attempt_id` (deleted with its attempt) and `position` from 0 are the key. Then `revision_id`, `choice_order`, `selected` and `correct`. The last two are both empty or both filled, which the database checks.
+- **The questions are fixed once the quiz is saved.** The same quiz with other questions is refused with 409.
+- **The shared rule is in `backend/shared/attempts.py`,** because both slices need it: lock the quiz's row (`FOR UPDATE`), look which places are empty, load the choices of only those questions, grade, fill, and set `finished_at` if no place is empty any more. So two devices can't both win, and nothing is ever overwritten.
+- **`finished_at`** is what the browser sends, or now if it sends none. It counts only for the request that fills the last place.
+- **Answers have no gaps:** the first *n* questions have one, because the browser goes through them in order. A gap is refused with 422, and so are more answers than questions and an unknown revision.
+- **`submit_answers` takes all answers so far,** not only the new one: `{"answers": [[1], [0, 2]], "finished_at": null}`. So an answer that got lost comes along with the next one. For 239 questions that's about 1.5 KB.
+- **Both give back the same:** `{"answers": [[1], [0, 2]], "finished_at": null}`, as the account has them now, with 200. `submit_answers` gives 404 if the account doesn't have the quiz.
+- **The limits are far above any real quiz:** 2,000 questions, 20 choices each, and 500 topics and tags.
+- **On the request's span:** `app.quiz.id`, `app.quiz.mode`, `app.quiz.question_count` and `app.quiz.answer_count`.
+
+## Steps
+1. The two models in `backend/shared/models.py`, and `make migration name="attempts and their answers"`. It only adds, so the old code keeps working during the deploy.
+2. `backend/shared/attempts.py`: which places to fill is a pure function. The queries are next to it.
+3. The slices, with `require_user` (6C), registered in `backend/hosts/web.py`.
+4. Tests:
+   - a new quiz, one with some answers, and a finished one
+   - every step twice: the second time changes nothing, and gives the same answer
+   - a second answer to the same question doesn't count, and the first one comes back
+   - two answers at the same moment, in two sessions of the database: one is saved
+   - the last answer finishes the quiz, with the browser's time and without one
+   - wrong grading from the browser is corrected
+   - quizzes from before 5G, 5I, 5K and 5AK
+   - every refusal: 401, 404, 409, 422, too long, and a number beyond 32 bits
+   - another user's quiz with the same ID stays as it is
+5. Update observability.md: these attributes are on the API's spans now.
+
+## Out of scope
+- Reading and deleting quizzes (6F), and everything in the browser (6G)
+
+## Done when
+- `make check` passes, with the test that compares the models with the migrations.
+- With the emulator and the dev servers, a finished quiz of 239 questions is saved in one request. Print how long it takes: well below a second.
+- After the push, https://langchain-quiz.com/api/health says `ok`, and the site works as before.

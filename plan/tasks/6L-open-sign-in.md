@@ -1,0 +1,40 @@
+# 6L: Show "Sign in" to everyone
+
+**Needs:** 6I, 6K
+**Implements:** plan/spec/sign-in.md, plan/spec/history.md, plan/spec/design.md
+**Who:** agent; the owner tries it on the live site first
+**Status:** ready
+
+## Goal
+Visitors find the way to sign in. Everything behind it has been live for a while by then, so this change is small.
+
+## Good to know
+- **`/api/sign-in` needs a plain `<a>`,** not React Router's `<Link>`.
+- **The row below "Start quiz"** is only there with a finished quiz or an account (6D). With this task, everybody has it.
+- **`frontend/src/app/keys.test.tsx`** checks that the start page has no new keys.
+- **A first visit should stay as simple as it is.** So the link is small, and nothing explains it there.
+
+## Decisions
+The owner agreed on 2026-12-29 to the place, and to opening sign-in only at the end.
+
+- **On the start page, "Sign in" is in the row below "Start quiz",** after "Your history" and "Your progress", where "Sign out" is for a signed-in visitor. On a first visit it's there alone.
+- **On the history page, the note says why:** "Kept in this browser only. Safari deletes it after about a week without a visit. Sign in to keep it in an account."
+- **No page asks anybody to sign in,** and there's no dialog about it.
+- **The links are there while the API is down too.** The page can't know that beforehand. The browser then shows its own error, and the Back button leads back.
+
+## Steps
+1. **Owner, before anything is built:** on the live site, signed in by hand through `/api/sign-in`, for some days: quizzes on the phone and the laptop, signing out and in again, and clearing the history. What is wrong gets fixed first.
+2. The two links, in the slice `sign_in`.
+3. Unit tests: signed in and out, with and without a history. The session has ended by itself: "Sign in" is back.
+4. End-to-end test: a new visitor takes a quiz, goes from the history page to signing in, moves the quiz into the account, and finds it on a second device.
+5. Look at the start page and the history page in both themes, at 320, 390 and 720 px, and compare them with the pictures that the owner chose from.
+6. Remove "Not built yet" and "phase 6" from the spec (`README.md`, `sign-in.md`, `history.md`, `architecture.md`, `bank-loading.md`, `observability.md`) and from the root `CLAUDE.md`.
+
+## Out of scope
+- Any other reason to sign in, such as the study coach
+
+## Done when
+- `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
+- `grep -rn "Not built yet" plan/spec` finds nothing about sign-in or accounts.
+- After the push, somebody who has never seen the site signs in on their own phone, without help. The owner asks a friend.
+- The owner knows where to look a week later: Neon's *Usage* for the database hours (`architecture.md`, "Database hours"), and WorkOS's billing page, which must still expect $0.

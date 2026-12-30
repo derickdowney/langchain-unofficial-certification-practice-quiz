@@ -25,7 +25,7 @@ Keep all of them in one place in the frontend, so that every page shows the same
 - **The About page** starts with it, in the owner's own words (`AboutPage.tsx`).
 - **Search results and link previews:** the page's description and its Open Graph tags include the site's name and the full form.
 - **The repository:** a `README.md` at the root starts with the site's name and the full form. The API's title says "unofficial" too.
-- **The WorkOS sign-in page** (from task 6A): the app's name there says "unofficial".
+- **The WorkOS sign-in page** (from task 6A): its title is "Sign in to the Unofficial LangChain certification practice quiz". The emails with the code have the site's name too.
 
 ## Rules that keep it true
 - No question comes from the real exam, and none is written from anyone's memory of it.
