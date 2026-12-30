@@ -19,6 +19,7 @@ Each answer of a signed-in user goes to their account, and the history, the prog
 - **`SignOut.tsx` deletes the account's database** with `deleteAccountDatabase`, so send before that. From then on, this page can't open it any more, and a late answer from the server can't bring it back. The page waits up to two seconds for the deletion, because Safari forgets one that still has to wait for another tab.
 - **The row below "Start quiz" waits for `useAttempts`** (`ConfigureQuizPage.tsx`), so that "Sign out" doesn't jump when the links appear. With a history that loads for seconds, or not at all, "Sign out" must be there all the same.
 - **`readAttempt` gives `null`** if one of the quiz's questions isn't in the store `revisions`.
+- **A quiz comes back just as it was sent** (6F), but Postgres sorts the keys of `settings`. So don't compare two attempts as JSON text.
 - **`describeAttempt`, the progress, the missed questions and the stars** need no revisions, only the attempts and the bank.
 
 ## Decisions

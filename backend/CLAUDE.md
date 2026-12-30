@@ -25,7 +25,7 @@ The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, 
 ## Code
 
 - **A handler returns `Ok` or `Err`** (`shared/result.py`) for what it expects, such as "not found". The adapter turns an `Err` into a status or an exit code. Exceptions are for bugs and outages.
-- **A route that needs the user** takes `Depends(make_require_user(deps.sign_in))`, or `make_optional_user` if it also answers visitors without an account (`shared/session.py`). It must return a model: with a `Response` of its own, FastAPI would drop the cookie and `no-store`.
+- **A route that needs the user** takes `Depends(make_require_user(deps.sign_in))`, or `make_optional_user` if it also answers visitors without an account (`shared/session.py`). It must return a model or nothing: with a `Response` of its own, FastAPI would drop the cookie and `no-store`.
 - **Annotate every function outside the tests:** Pyrefly checks them. If a package has no types, add its `types-<package>`. Silence an import only if there is none, and say why.
 - **Every folder needs an `__init__.py`.** Without it, pytest can't tell the `test_handler.py` files apart.
 

@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in. **The history on the server isn't built yet** (phase 6). Until then, the history of a signed-in user is in the browser too, apart from everybody else's.
+Users never have to sign in. **The history on the server isn't in use yet** (phase 6). Until then, the history of a signed-in user is in the browser too, apart from everybody else's.
 
 | | Not signed in | Signed in |
 |---|---|---|
@@ -38,7 +38,7 @@ Users never have to sign in. **The history on the server isn't built yet** (phas
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## In an account
-**Partly built** (phase 6): the two tables, both `POST`s, and each account's own database in the browser. No page sends a quiz to the server yet. Who the user is comes from the session ([sign-in.md](sign-in.md)).
+**Partly built** (phase 6): everything on the server, and each account's own database in the browser. No page uses the server's part yet. Who the user is comes from the session ([sign-in.md](sign-in.md)).
 
 **On the server** there are two tables. `attempts` has a row for each quiz, finished or not: WorkOS's ID of the user, the quiz's own ID (together they are unique), and the rest of the attempt format below. `attempt_answers` has a row for each question from the start of the quiz: its place, its revision and the order of its choices. What was selected, and whether it was right, are empty until there's an answer.
 
@@ -48,12 +48,13 @@ Users never have to sign in. **The history on the server isn't built yet** (phas
 | `POST /api/attempts/{id}/answers` | Takes all answers so far. 404 if the account doesn't have the quiz |
 | `GET /api/attempts` | Every quiz of the account with its answers, finished or not, the newest first |
 | `DELETE /api/attempts` | Deletes the finished ones ("Clear history") |
-| `DELETE /api/attempts/{id}` | Deletes an unfinished one (✕ on the start page) |
-| `GET /api/question-revisions?id=1&id=2` | Questions as they once were, for the results of older quizzes. It's public, like the question bank |
+| `DELETE /api/attempts/{id}` | Deletes an unfinished one (✕ on the start page). A finished one stays |
+| `GET /api/question-revisions?id=1&id=2` | Questions as they once were, for the results of older quizzes. At most 100 at once, and an unknown one is left out. It's public, like the question bank |
 
 - **Both `POST`s fill only the places that are still empty,** one request after the other for the same quiz, and give back every answer that the account has. So sending something twice changes nothing.
 - **A quiz is finished as soon as every question has an answer.** The request with the last one also says when that was. If it doesn't, the quiz ends when the request arrives.
 - **Answers have no gaps,** because a quiz goes through its questions in order. The server refuses a quiz with a gap, and one with a question or a revision that doesn't exist.
+- **The list has every quiz with all its answers, without pages,** because the missed questions, the progress and the gold stars follow from them. For 100 quizzes of 50 questions that's 640 KB, or 60 KB compressed.
 - **Nothing is deleted unless the visitor deletes it.**
 
 **In the browser** each account has a database of its own, with the same stores as the browser's own one. So two histories never mix, and the pages work offline with both. The question bank is only in the browser's own.

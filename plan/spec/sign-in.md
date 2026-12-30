@@ -1,6 +1,6 @@
 # Sign-in
 
-**Only this much is built:** the first four addresses below, the session, who is signed in on the pages, signing out (6B to 6D), a database for each account in the browser (6N), and the two addresses that save a quiz to the account (6E). No page uses those two yet, so no quiz is on the server. Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
+**Only this much is built:** the first four addresses below, the session, who is signed in on the pages, signing out (6B to 6D), a database for each account in the browser (6N), and the API for the quizzes in an account (6E, 6F). No page uses that API yet, so no quiz is on the server. Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
 - **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).

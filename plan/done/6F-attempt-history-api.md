@@ -43,3 +43,13 @@ The rest of the API for quizzes in an account: `list_attempts`, `clear_attempts`
 ## Done when
 - `make check` passes.
 - With the emulator, the dev servers and 100 made-up quizzes of 50 questions in the development database, `GET /api/attempts` takes less than a second. Print its time and size.
+
+## Outcome
+Done in December 2026, as planned. No page uses the four addresses yet: that's 6G.
+- **The list is a single query.** With one for the quizzes and one for their answers, another device could finish a quiz in between, and the list would contradict itself. Postgres puts each quiz's answers together as JSON.
+- **Browsers may keep only a complete answer of `GET /api/question-revisions`.** If an unknown ID was left out, they ask again the next time, because that revision could exist later.
+- **A question's tags are today's,** also for an old revision. No page reads those.
+- **`BrowserTime` in `shared/attempts.py`** is the type for every time that goes to the browser.
+- **Measured on the owner's Mac** with the real questions: 100 quizzes of 50 take 41 to 91 ms (641 KB, or 59 KB compressed), and came back exactly as they were sent. 982 quizzes take half a second (6.3 MB, or 0.5 MB compressed).
+- **40 devices at once,** in 8 accounts, started, answered, finished, listed, deleted and cleared quizzes: no error, no finished quiz lost, no unfinished one cleared.
+- **A browser test from 6N failed in 3 of 40 runs,** because it went back before the quiz had opened. It waits for the quiz now.

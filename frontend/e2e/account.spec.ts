@@ -168,6 +168,9 @@ test("a signed-in visitor has only their own quizzes, and leaves none of them be
   expect(own).toHaveLength(1);
   expect(own).not.toEqual(before);
   await pressKeyOf(page.getByRole("button", { name: "Start quiz" }));
+  await expect(
+    page.getByRole("heading", { name: "Question 1 of 10" }),
+  ).toBeVisible();
   await page.goBack();
   await expect(unfinished).toHaveText("Continue practice quiz (1 of 10)");
 

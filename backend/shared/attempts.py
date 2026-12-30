@@ -37,11 +37,14 @@ def to_browser_time(time: datetime) -> str:
     return time.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+BrowserTime = Annotated[datetime, PlainSerializer(to_browser_time)]
+
+
 class SavedAnswers(BaseModel):
     """What the account has of a quiz now: the answers to its first questions, in their order."""
 
     answers: list[list[int]]
-    finished_at: Annotated[datetime, PlainSerializer(to_browser_time)] | None
+    finished_at: BrowserTime | None
 
 
 @dataclass(frozen=True)
