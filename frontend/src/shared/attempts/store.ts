@@ -120,6 +120,28 @@ export async function saveAttempt(
   }
 }
 
+/**
+ * Deletes one attempt, for the one case where it's somewhere else by then: in an account. The questions go with the
+ * last one. Never throws: if it doesn't work, the attempt stays.
+ */
+export async function deleteAttempt(owner: Owner, id: string): Promise<void> {
+  try {
+    await withDatabase(owner, async (db) => {
+      const tx = db.transaction(["attempts", "revisions"], "readwrite");
+      async function change() {
+        const attempts = tx.objectStore("attempts");
+        await attempts.delete(id);
+        if ((await attempts.count()) === 0) {
+          await tx.objectStore("revisions").clear();
+        }
+      }
+      await Promise.all([change(), tx.done]);
+    });
+  } catch {
+    // It's still in the history then, so the visitor sees it.
+  }
+}
+
 /** Deletes every attempt, and the questions they asked. Never throws: if it doesn't work, all of them stay. */
 export async function clearAttempts(owner: Owner): Promise<void> {
   try {

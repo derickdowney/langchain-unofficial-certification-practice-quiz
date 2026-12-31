@@ -41,6 +41,8 @@ interface ConfigureQuizPageProps {
   firstMode?: QuizMode;
   /** The way to sign out, below "Start quiz" with the links to the history. Empty if nobody is signed in. */
   accountControl?: ReactNode;
+  /** There are quizzes that could move into the account. The history page has the button for it, so it's there then. */
+  hasQuizzesToMove?: boolean;
   /** Shown at the top: that signing in didn't work. */
   signInNotice?: ReactNode;
   /**
@@ -97,6 +99,7 @@ function QuizSetup({
   minigame,
   firstMode = "practice",
   accountControl,
+  hasQuizzesToMove = false,
 }: SetupProps & { bank: QuestionBank }) {
   const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
@@ -241,14 +244,12 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
-      {history && (hasHistory || accountControl) && (
+      {history && (hasHistory || hasQuizzesToMove || accountControl) && (
         <p className="history-links">
-          {hasHistory && (
-            <>
-              <Link to="/history">Your history</Link>
-              <Link to="/progress">Your progress</Link>
-            </>
+          {(hasHistory || hasQuizzesToMove) && (
+            <Link to="/history">Your history</Link>
           )}
+          {hasHistory && <Link to="/progress">Your progress</Link>}
           {accountControl}
         </p>
       )}

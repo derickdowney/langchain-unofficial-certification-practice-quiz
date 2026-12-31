@@ -1,0 +1,10 @@
+/* On the history page: how many quizzes are only in this browser, and the button that moves them (ImportLine). In a
+   narrow window, the button comes below. */
+.import-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}

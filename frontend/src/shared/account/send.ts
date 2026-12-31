@@ -97,6 +97,15 @@ async function readIds(account: string): Promise<string[]> {
   }
 }
 
+/** Whether the server would never take this, however often it's sent. After any other error, it can work later. */
+export function isRefused(error: unknown): error is ApiError {
+  return (
+    error instanceof ApiError &&
+    error.status < 500 &&
+    ![401, 408, 429].includes(error.status)
+  );
+}
+
 async function sendNote(
   account: string,
   id: string,
@@ -116,14 +125,14 @@ async function sendNote(
       hasNews = await sendQuiz(account, note);
     }
   } catch (error) {
-    const status = error instanceof ApiError ? error.status : null;
-    if (status === null || status === 401) {
+    if (!(error instanceof ApiError) || error.status === 401) {
       return "stop"; // No network, or the session has ended. So no other note would get through either.
     }
-    if (status >= 500 || status === 408 || status === 429) {
+    if (!isRefused(error)) {
       return "later";
     }
-    // The server would never take it, so it's given up.
+    // It's given up.
+    const { status } = error;
     recordAction("quiz.refused", { "quiz.id": id, "response.status": status });
   }
   await removeNote(account, id, note);

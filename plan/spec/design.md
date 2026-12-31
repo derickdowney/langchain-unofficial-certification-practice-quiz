@@ -25,7 +25,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **Pressing a key brings its control into view,** so that the visitor sees what it does.
 - **What leads away from a question has no key:** the links below an explanation, the disclaimer's "Details", the links in the footer and the theme button. Tab reaches all of them.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers. The arrows stay too, without their names, because there the key itself is the button. → is only there on an earlier question. Otherwise it would be next to "Next question", and do the same.
-- **A question about the quiz looks like a question of the quiz:** a sentence with its choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first, and has the focus.
+- **A question about the quiz looks like a question of the quiz:** a sentence with its choices below it, as before an unfinished quiz or the history is deleted. The harmless choice comes first, and has the focus. That's "No", except before quizzes move into an account: there, a "No" by mistake would leave the account without the visitor's stars.
 
 ## The marks of an exam
 What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) looks the same next to a topic on the start page and in the results.
@@ -48,11 +48,12 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation. "About" opens in the same tab, and the browser's Back button leads to the same question again.
 
 ## The history
-- **A small link below "Start quiz" leads there.** The owner chose this row over a line at the top of every page. It only shows once there is a finished quiz.
+- **A small link below "Start quiz" leads there.** The owner chose this row over a line at the top of every page. It only shows once there is a finished quiz, or one that could move into the account.
 - **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself. Only an exam says what it was, as in "Exam: MCP".
 - **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
 - **A small gray line below the list says where it's kept:** in the browser, or in the account, with its email address.
+- **If this browser has quizzes that aren't in the account, a line above the list says how many,** with a small button that moves them. On a phone, the button is below it.
 - **While an account's quizzes are loading for the first time on a device,** plain words say so. If that fails, there's a sentence and a button "Try again", as with the questions.
 
 ## The progress
@@ -69,6 +70,7 @@ Its link is next to the one to the history. The page has two charts, one above t
 - **"Sign out" is in the row below "Start quiz",** after the links to the history and the progress, and looks like them. The owner chose this place too over a line at the top of every page, from pictures. "Sign in" will be in the same place, for everybody else (6L). The study coach has no place yet.
 - **While it takes a moment, plain words say so:** "Signing you in…" in place of the settings, below the site's name, and "Signing out…" in place of the button.
 - **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page.
+- **After signing in, a dialog asks whether to move the quizzes in this browser into the account** ([history.md](history.md#from-the-browser-into-an-account)). One sentence says what there is, and names the gold stars: "There are 12 finished quizzes with 3 gold stars, and an unfinished exam." While they move, "Yes" says how many are left.
 
 ## The browser tab's icon
 The Enter key, ↵, as it looks on "Start quiz": a quiz is taken with the keyboard, and this key goes on. It's `frontend/src/app/icon.png`. The same key is the logo where visitors sign in: on WorkOS's page and on GitHub's. It's white there in both themes. That file is only there: the tab icon, drawn larger.

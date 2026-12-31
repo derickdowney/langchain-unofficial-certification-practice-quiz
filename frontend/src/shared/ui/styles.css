@@ -142,7 +142,7 @@
   color: var(--faint);
 }
 
-/* A choice of a question: to pick it, or in the results. The answers in a delete dialog look the same. */
+/* A choice of a question: to pick it, or in the results. The answers in a dialog that asks something look the same. */
 .choice {
   display: flex;
   flex-wrap: wrap;
@@ -345,8 +345,9 @@ summary .key {
   border-radius: 0.25rem;
 }
 
-/* Asks before it deletes one unfinished quiz (ContinueQuiz), or the history (ClearHistory). */
-.delete-dialog {
+/* Asks something, with a choice for each answer: before an unfinished quiz (ContinueQuiz) or the history
+   (ClearHistory) is deleted, and whether to move quizzes into an account (ImportDialog). */
+.question-dialog {
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2rem));
   padding: 1.5rem;
@@ -355,18 +356,18 @@ summary .key {
   border: 1px solid var(--border);
 }
 
-.delete-dialog::backdrop {
+.question-dialog::backdrop {
   background: rgb(0 0 0 / 50%);
 }
 
-.delete-dialog h2 {
+.question-dialog h2 {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.25;
   text-wrap: balance;
 }
 
-.delete-dialog .choice {
+.question-dialog .choice {
   width: 100%;
   margin-top: 0.5rem;
 }

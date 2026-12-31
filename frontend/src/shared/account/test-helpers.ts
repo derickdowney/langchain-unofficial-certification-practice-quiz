@@ -8,7 +8,7 @@ import {
 
 /**
  * Our server, in place of `fetch`, with the quizzes of a single account. It answers as the real one does
- * (`backend/features`), but it takes the browser's own grading.
+ * (`backend/features`), but it takes the browser's own grading. An answer that comes without one is right.
  */
 export class FakeServer {
   /** What it was asked, for example "POST /attempts". */
@@ -90,16 +90,22 @@ export class FakeServer {
         answers: quiz.answers.map((answer) => ({ ...answer, ...open })),
       });
     }
-    return this.#fill(quiz.id, givenAnswers(quiz), quiz.finished_at);
+    const graded = quiz.answers.map(({ correct }) => correct);
+    return this.#fill(quiz.id, givenAnswers(quiz), quiz.finished_at, graded);
   };
 
   /** The first answer to a question counts. */
-  #fill(id: string, answers: number[][], finished_at: string | null) {
+  #fill(
+    id: string,
+    answers: number[][],
+    finished_at: string | null,
+    graded: (boolean | null)[] = [],
+  ) {
     const quiz = this.quizzes.get(id)!;
     quiz.answers = quiz.answers.map((answer, i) => {
       const selected = answers[i];
       return answer.selected === null && selected
-        ? { ...answer, selected, correct: true }
+        ? { ...answer, selected, correct: graded[i] ?? true }
         : answer;
     });
     if (quiz.answers.every(({ selected }) => selected !== null)) {

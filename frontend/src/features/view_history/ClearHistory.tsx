@@ -46,7 +46,7 @@ export function ClearHistory({
           Enter keeps the history, and so does Escape. */}
       <dialog
         ref={dialog}
-        className="delete-dialog"
+        className="question-dialog"
         aria-labelledby={`${id}-question`}
         aria-describedby={`${id}-content`}
       >

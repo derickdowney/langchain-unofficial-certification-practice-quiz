@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in. If they do, their history is in their account. **One part of that isn't built yet:** moving the browser's own quizzes into an account (6I).
+Users never have to sign in. If they do, their history is in their account.
 
 | | Not signed in | Signed in |
 |---|---|---|
@@ -9,7 +9,7 @@ Users never have to sign in. If they do, their history is in their account. **On
 | Available on other devices | No | Yes |
 | An unfinished quiz can be continued on another device | No | Yes |
 
-- **"Your history" on the start page leads to it,** once there is a finished quiz. It lists every one, the newest first: what it was about, its score, and when it was finished.
+- **"Your history" on the start page leads to it,** once there is a finished quiz, or one that could move into the account. It lists every finished one, the newest first: what it was about, its score, and when it was finished.
 - **A quiz is always named after the topics that hold its questions,** as in "Exam: MCP, Tools", and never after their module. Otherwise, an exam of the only topic in a module would have a name like "Exam: Running the Agent". An exam of every topic is "Exam: all topics". Only practice quizzes from before task 5AK can still have a module's name.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
 - **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account, so on every device, and the question says that, too. If the server can't do it, nothing is deleted, and the page says so.
@@ -22,7 +22,7 @@ Users never have to sign in. If they do, their history is in their account. **On
   - whether each answer was right
   - The final score isn't stored: it follows from the answers.
 - The list of missed questions isn't stored; it is worked out from history (see [quiz-modes.md](quiz-modes.md)). Neither are the gold stars and passes of Exam Mode ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)), so exams from before there were any count too.
-- **Nobody loses their progress by making an account** (6I, not built yet). When a visitor signs in, the app offers once to move the quizzes in their browser into it. The gold stars, the progress and the missed questions come along, because they follow from the quizzes. Each quiz leaves the browser as soon as the account has it, and an unfinished one moves too.
+- **Nobody loses their progress by making an account.** The app offers to move the quizzes in their browser into it: see [below](#from-the-browser-into-an-account).
 - The server grades saved attempts itself, using the answers the user chose. It does not trust a right or wrong result sent by the browser.
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
 
@@ -38,6 +38,15 @@ A signed-in user can start a quiz on their phone, and go on with it on their lap
 - **The page asks the server only when the site is opened and when an answer is given.** If the reply to an answer shows that another device was faster, the page loads the account's quizzes once more. It never asks again and again whether something has changed, and it keeps no connection open. The owner wants neither, because both cost money all the time.
 - **Answers that can't be sent wait in the browser,** e.g. while it's offline. They go along with the next one, or when the site is opened again, and fill only the places that are still empty.
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
+
+## From the browser into an account
+When somebody signs in and this browser has quizzes from before, the start page asks whether to move them into the account (task 6I). The gold stars, the progress and the missed questions come along, because they follow from the quizzes. So do the unfinished ones.
+
+- **Nothing moves without a "Yes",** because somebody else may have taken these quizzes.
+- **After a "No", this account is never asked again.** Instead, as long as there's something to move, the history page says how many quizzes are only in this browser, with a button that moves them. For as long, the start page has the link to the history, even if the account is still empty. Only a "No" is remembered. So after a "Yes", quizzes that somebody takes later without signing in are asked about too.
+- **One moves after the other, the oldest first, and each leaves the browser as soon as the account has it.** So nothing is lost if the tab is closed or the network fails in between. Then the page says that it didn't work, and the rest can still move. A "No" in the middle keeps the rest here.
+- **If the server refuses one, it stays in the browser,** and the others still move.
+- **If the account has an unfinished quiz of the same mode, it keeps both.** The start page offers the later one first.
 
 ## In an account
 Who the user is comes from the session ([sign-in.md](sign-in.md)).

@@ -7,6 +7,7 @@
 @import "@/shared/ui/styles.css";
 @import "@/features/choose_theme/styles.css";
 @import "@/features/configure_quiz/styles.css";
+@import "@/features/import_local_history/styles.css";
 @import "@/features/play_minigame/styles.css";
 @import "@/features/read_about/styles.css";
 @import "@/features/review_results/styles.css";

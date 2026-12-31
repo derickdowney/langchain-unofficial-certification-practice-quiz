@@ -16,6 +16,8 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 - **For up to five minutes,** a server that has just confirmed the session still accepts it (6C). Another device of the same person could save one more quiz in that time. That's accepted: its row has only an ID that no longer leads to anybody.
 - **How the start page says something once,** and how signing out leaves nothing of the account on the screen, is in the slices `sign_in` and `sign_out` (6D).
 - **`deleteAccountDatabase(id)`** in `frontend/src/shared/database.ts` deletes the account's quizzes from this browser, as in `SignOut.tsx` (6N). On the user's other devices they stay, although no page shows them any more: for `/api/me`, a deleted user is like a session that has ended, and that deletes nothing. The dialog promises more, so decide here how these devices learn of it.
+- **One thing outlives signing out:** the ID of an account that said "No" to moving the browser's quizzes, in `localStorage["local-history-stays"]` (6I). With a deleted account, it should go too: `saveAnswer(id, false)` in `import_local_history/store.ts` does it, and `app/` has to join the two slices.
+- **Quizzes that this account left in the browser** aren't in it. They stay when it's deleted, and are the browser's own history again.
 - **WorkOS's sign-in page can show a link to a privacy policy:** in the dashboard, *Branding*, *Page Settings*.
 
 ## Decisions

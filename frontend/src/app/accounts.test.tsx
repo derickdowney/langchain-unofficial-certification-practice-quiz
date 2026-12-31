@@ -69,7 +69,8 @@ test("what a signed-in visitor starts, finishes and clears is their own", async 
 
   await user.click(screen.getByRole("button", { name: "Clear history" }));
   await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
-  expect(await screen.findByText("Your history is empty.")).toBeVisible();
+  await waitFor(() => expect(titles()).toEqual([]));
+  expect(screen.getByText("1 quiz is only in this browser.")).toBeVisible();
   expect(await ids(ADA.id)).toEqual([]);
   expect(await ids(null)).toHaveLength(1);
 });
@@ -94,7 +95,8 @@ test("when the server says who is signed in, the start page has their quizzes, a
     ]),
   );
   expect(await screen.findByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: "Your history" })).toBeNull();
+  // The account has no finished quiz.
+  expect(screen.queryByRole("link", { name: "Your progress" })).toBeNull();
   expect(screen.getByRole("radio", { name: /^Exam Mode/ })).toBeChecked();
 });
 
@@ -106,14 +108,17 @@ test("the question whether to delete a quiz closes, and never deletes the one of
   await user.click(
     await screen.findByRole("button", { name: "Delete the practice quiz" }),
   );
-  expect(screen.getByRole("dialog")).toBeVisible();
+  // By its name, because Ada is asked something else: whether to move the browser's own quiz into her account.
+  const question = () =>
+    screen.queryByRole("dialog", { name: /^Are you sure you want to delete/ });
+  expect(question()).toBeVisible();
 
   await answer(ADA);
 
   await waitFor(() =>
     expect(unfinished()).toEqual(["Continue practice quiz (2 of 2)"]),
   );
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(question()).toBeNull();
   expect(await readQuiz(null, "practice")).not.toBeNull();
   expect(await readQuiz(ADA.id, "practice")).not.toBeNull();
 });

@@ -11,6 +11,7 @@ import {
 } from "@/features/take_quiz/logic";
 import {
   changeQuiz,
+  localQuizzes,
   QUIZ_FORMAT,
   readBeforeLoad,
   readQuiz,
@@ -313,6 +314,42 @@ test("without an account, there are no notes", async () => {
   await changeQuiz(null, newer, null);
 
   expect(await unsent(null)).toEqual({});
+});
+
+test("an account can take the browser's own unfinished quizzes, but not a finished one or one of another account", async () => {
+  const exam = start("exam", "2026-12-16T21:45:00.000Z", "exam");
+  await writeQuiz("user_ada", newer);
+  await writeQuiz(null, exam);
+  await writeQuiz(null, yes);
+  expect(await localQuizzes.read()).toEqual([exam, yes].map(toAccountQuiz));
+
+  const second = answerQuestion(nextQuestion(yes), [0], NOW);
+  await writeQuiz(null, second); // Every question has an answer, but "See results" is left.
+  expect((await localQuizzes.read()).at(1)?.finished_at).toBe(NOW);
+
+  await writeQuiz(null, nextQuestion(second));
+  expect(await localQuizzes.read()).toEqual([toAccountQuiz(exam)]);
+});
+
+test("once an account has a quiz, it goes from the browser's own, unless another tab has got further", async () => {
+  const saved = () => readQuiz(null, "practice");
+  await writeQuiz(null, yes);
+  const another = toAccountQuiz(answerQuestion(newer, [0], NOW));
+  await localQuizzes.remove(another);
+  await localQuizzes.remove(toAccountQuiz(quiz)); // It had no answer yet when it was sent.
+  expect(await saved()).toEqual(yes);
+
+  await localQuizzes.remove(toAccountQuiz(yes));
+  expect(await saved()).toBeNull();
+
+  const finished = nextQuestion(
+    answerQuestion(nextQuestion(yes), [0], "2026-12-16T21:45:00.000Z"),
+  );
+  await writeQuiz(null, finished);
+  await writeQuiz("user_ada", finished);
+  await localQuizzes.remove(toAccountQuiz(finished));
+  expect(await saved()).toBeNull(); // Its results are in the account now.
+  expect(await readQuiz("user_ada", "practice")).toEqual(finished);
 });
 
 test("without IndexedDB, every step counts", async () => {

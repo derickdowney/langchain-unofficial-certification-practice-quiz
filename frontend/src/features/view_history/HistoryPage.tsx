@@ -1,4 +1,4 @@
-import { type FocusEvent, useEffect, useRef } from "react";
+import { type FocusEvent, type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ClearHistory } from "@/features/view_history/ClearHistory";
 import { useAccount } from "@/shared/account/useAccount";
@@ -11,19 +11,26 @@ import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
 interface HistoryPageProps {
   /** Called when the visitor clears the history, for what other slices keep of finished quizzes. */
   onClear: () => void;
+  /** Shown above the list: that there are quizzes only in this browser, and not in the account. Empty without any. */
+  onlyHere?: ReactNode;
 }
 
 /** Every quiz that was finished in this browser, or in the visitor's account. The newest comes first. */
-export function HistoryPage({ onClear }: HistoryPageProps) {
+export function HistoryPage({ onClear, onlyHere }: HistoryPageProps) {
   const account = useAccount();
   const history = useAttempts();
   const attempts = history?.status === "ready" ? history.data : undefined;
   const { mutate: clear, isPending, isError } = useClearAttempts(onClear);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // So that screen readers notice the new page. It doesn't scroll, or the browser's Back button would
-  // lose the place in a long list.
-  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
+  // So that screen readers notice the new page. Also once the quizzes from this browser have moved, because the
+  // button that had the focus is gone. It doesn't scroll, or the browser's Back button would lose the place in a
+  // long list.
+  const hasMore = Boolean(onlyHere);
+  useEffect(
+    () => headingRef.current?.focus({ preventScroll: true }),
+    [hasMore],
+  );
 
   return (
     <main>
@@ -47,10 +54,11 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
       {isError && (
         <p role="alert">Clearing your history didn't work. Please try again.</p>
       )}
+      {onlyHere}
       {history && history.status !== "ready" && (
         <HistoryNotLoaded state={history} />
       )}
-      {attempts?.length === 0 && <p>Your history is empty.</p>}
+      {attempts?.length === 0 && !hasMore && <p>Your history is empty.</p>}
       {attempts !== undefined && attempts.length > 0 && (
         <>
           <ul className="attempt-list">

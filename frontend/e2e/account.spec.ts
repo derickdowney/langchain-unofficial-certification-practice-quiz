@@ -5,6 +5,7 @@ import {
   breakWorkOSOnce,
   chooseWholeExam,
   createUser,
+  openExamTopics,
   passWorkOS,
   pressKeyOf,
   questionOnScreen,
@@ -289,6 +290,7 @@ test("an unfinished quiz that is replaced or deleted goes from the account too",
 test("a signed-in visitor has only their own quizzes, and leaves none of them behind", async ({
   page,
 }) => {
+  const question = page.getByRole("dialog", { name: /^Move the quiz/ });
   const history = page.getByRole("link", { name: "Your history" });
   const unfinished = page.getByRole("link", { name: /^Continue/ });
   await page.goto("/");
@@ -297,7 +299,9 @@ test("a signed-in visitor has only their own quizzes, and leaves none of them be
   const before = await getHistory(page);
 
   const email = await signIn(page);
-  await expect(history).toBeHidden();
+  await expect(question).toBeVisible();
+  await page.keyboard.press("Escape"); // The same as "No, leave it here".
+  await expect(question).toBeHidden();
   await takeQuiz(page);
   const own = await getHistory(page);
   expect(own).toHaveLength(1);
@@ -319,8 +323,74 @@ test("a signed-in visitor has only their own quizzes, and leaves none of them be
     email,
   );
 
+  // It asks only once. After that, the history page still has the button.
   await signIn(page, email);
   expect(await getHistory(page)).toEqual(own);
+  await history.click();
+  await page.getByRole("button", { name: "Move it into your account" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByText("only in this browser")).toBeHidden();
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  expect(await getHistory(page)).toEqual([...own, ...before]);
+});
+
+test("a visitor who signs in has their quizzes and gold stars in the account with one Enter, also on another device", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  /** From the start page, and back to it. */
+  const readStart = async (device: Page) => {
+    await expect(unfinished(device)).toHaveText(
+      "Continue practice quiz (3 of 10)",
+    );
+    await openExamTopics(device);
+    const topics = device.getByRole("checkbox", { name: /gold star$/ });
+    await expect(topics.first()).toBeVisible();
+    const stars = await topics.count();
+    return { stars, history: await getHistory(device) };
+  };
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await takeQuiz(page);
+  await openExamTopics(page);
+  await page.getByRole("checkbox", { name: /^Topic Three/ }).check();
+  await page.getByRole("button", { name: "Start quiz" }).click();
+  for (const [i, next] of ["Next question", "See results"].entries()) {
+    await expect(heading(page, `Question ${i + 1} of 2`)).toBeVisible();
+    await answerWithKeys(page);
+    await pressKeyOf(page.getByRole("button", { name: next }));
+  }
+  await expect(page.getByText("Your score: 100%")).toBeVisible();
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  await page.getByRole("radio", { name: /^Practice Mode/ }).check();
+  await startQuiz(page);
+  await answerUpTo(page, 2);
+  await expect(heading(page, "Question 3 of 10")).toBeVisible();
+  await page.goBack();
+  const before = await readStart(page);
+  expect(before.history).toHaveLength(2);
+
+  const email = await signIn(page);
+  const question = page.getByRole("dialog");
+  await expect(question).toContainText(
+    `There are 2 finished quizzes with ${before.stars} gold stars, and an unfinished practice quiz.`,
+  );
+  await page.keyboard.press("Enter");
+  await expect(question).toBeHidden();
+  expect(await readStart(page)).toEqual(before);
+
+  const context = await browser.newContext({ baseURL });
+  const laptop = await context.newPage();
+  await signIn(laptop, email);
+  await acceptDisclaimer(laptop);
+  expect(await readStart(laptop)).toEqual(before);
+  await context.close();
+
+  await signOut(page);
+  await expect(unfinished(page)).toBeHidden();
+  await page.goto("/history");
+  await expect(page.getByText("Your history is empty.")).toBeVisible();
 });
 
 test("one user on two devices can sign out on one of them", async ({

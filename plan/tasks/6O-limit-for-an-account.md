@@ -15,6 +15,7 @@ Nobody can stop all the others from saving their quizzes.
 - **Anybody can sign in already** who finds `/api/sign-in` in the repository. From 6L on, the pages lead there.
 - **Visitors without an account wouldn't notice a full database:** their quiz only reads the questions.
 - **The page gives up a quiz that the server refuses** with a 4xx (6G). A full account needs a better answer than that.
+- **While the browser's quizzes move into an account** (6I), a refused one stays in the browser, and the next one is still tried. So with a full account, each of them would send its request and record a `quiz.refused`, and the page would say "Moving them didn't work. Please try again." `moveQuizzes.ts` should stop at the first one then, and the page should say why.
 
 ## To decide
 - **How much may an account hold?** A suggestion: 100,000 answers. That's 2,000 quizzes of 50 questions, and little more than 1% of the database.

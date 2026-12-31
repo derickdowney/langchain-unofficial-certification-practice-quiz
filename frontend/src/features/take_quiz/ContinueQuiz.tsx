@@ -62,7 +62,7 @@ export function ContinueQuiz({ quiz }: { quiz: Quiz }) {
           does Escape: on the start page, Enter is quickly pressed, because it starts a quiz. */}
       <dialog
         ref={dialog}
-        className="delete-dialog"
+        className="question-dialog"
         aria-labelledby={`${id}-question`}
         aria-describedby={`${id}-place`}
       >

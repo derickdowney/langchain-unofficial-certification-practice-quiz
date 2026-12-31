@@ -49,3 +49,14 @@ The owner agreed to the first four on 2026-12-29. On 2026-12-30 they asked that 
 - `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
 - The owner's own history, from their everyday browser, moves completely into their account on the live site. Before that, count its quizzes on the history page and its gold stars, and compare.
 - The owner has seen the dialog and the line, on a phone too.
+
+## Outcome
+Done in December 2026. What differs from the plan, or wasn't in it:
+- **Only a "No" is remembered,** in `localStorage["local-history-stays"]`, as the account's ID. It's the only thing of an account that stays after signing out. After a "Yes", the app asks again if somebody takes new quizzes without signing in.
+- **"No" and Escape also stop a move that is running.** What has moved stays in the account.
+- **A finished quiz is copied into the browser's copy of the account as soon as the account has it.** So its stars are there even if the account can't be loaded again right after.
+- **While they move, the sentence stays the same, and only the button counts down.** Otherwise a star would seem to get lost.
+- **There's one message for a refusal and for a server that doesn't answer:** "Moving them didn't work. Please try again." The sentence above it says what is left.
+- **A move goes on when the visitor opens another page of the site,** and no page starts a second one.
+- **Tried with seven quizzes in all old formats, on the real server:** the stars, the marks, the progress and the missed questions were the same before and after.
+- **Planted mistakes:** the tests missed 3 of 69 at first, and notice all of them now.

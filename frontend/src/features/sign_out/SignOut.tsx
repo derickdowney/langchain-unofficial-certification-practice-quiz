@@ -7,7 +7,8 @@ import { deleteAccountDatabase } from "@/shared/database";
 /**
  * Ends the session here, and then on WorkOS's page, which leads back to the start page. Nothing of the
  * account stays in this browser. So if there is something that the account doesn't have yet, and can't get now,
- * the visitor stays signed in.
+ * the visitor stays signed in. Only the ID of an account that didn't want the browser's own quizzes stays
+ * (`import_local_history`).
  */
 export function SignOut({ account }: { account: Account }) {
   const { mutate, isPending, isSuccess, isError } = useMutation({

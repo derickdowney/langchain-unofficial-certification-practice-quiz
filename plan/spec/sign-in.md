@@ -34,7 +34,7 @@
 - **The browser remembers who is signed in** (the ID and the email, in `localStorage`). So the right history is there at once, and also offline. `GET /api/me` confirms it once for each page load. If that fails, the remembered user stays.
 - **"Sign out" is on the start page** ([design.md](design.md#signing-in-and-out)).
 - **A quiz keeps the account that it was opened with,** even if the page finds out only then that somebody is signed in, or that a session has ended.
-- **Signing out first sends what the account doesn't have yet. Then it deletes everything of the account from this browser,** because the next person at a shared computer shouldn't see it. Other tabs load themselves again, and so does a page that the Back button brings back. If sending or signing out doesn't work, the visitor stays signed in, nothing is deleted, and the page says so.
+- **Signing out first sends what the account doesn't have yet. Then it deletes everything of the account from this browser,** because the next person at a shared computer shouldn't see it. Only the ID of an account that didn't want the browser's own quizzes stays, so that nobody asks it again ([history.md](history.md#from-the-browser-into-an-account)). Other tabs load themselves again, and so does a page that the Back button brings back. If sending or signing out doesn't work, the visitor stays signed in, nothing is deleted, and the page says so.
 - **A session that ends by itself deletes nothing.** The pages show the browser's own quizzes again. The account's wait for the next sign-in, because they may have answers that the server doesn't have yet.
 
 ## Settings

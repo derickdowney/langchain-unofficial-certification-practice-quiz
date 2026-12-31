@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
   clearAttempts,
+  deleteAttempt,
   readAttempt,
   readAttempts,
   saveAttempt,
@@ -135,6 +136,22 @@ test("clearing leaves no attempt and none of their questions, but everything els
   expect((await readAttempt(null, "c"))?.questions).toHaveLength(2);
 });
 
+test("deleting one attempt leaves the others and their questions, and the last one takes the questions along", async () => {
+  await saveAttempt(null, attempt("a"), QUESTIONS);
+  await saveAttempt(null, attempt("b"), QUESTIONS);
+  await saveAttempt("user_ada", attempt("a"), QUESTIONS);
+
+  await deleteAttempt(null, "a");
+  expect(await stored()).toEqual({
+    attempts: [attempt("b")],
+    revisions: [11, 12],
+  });
+
+  await deleteAttempt(null, "b");
+  expect(await stored()).toEqual({ attempts: [], revisions: [] });
+  expect((await readAttempt("user_ada", "a"))?.questions).toHaveLength(2);
+});
+
 test("each account has a history of its own, and so does the browser", async () => {
   await saveAttempt(null, attempt("nobody's"), QUESTIONS);
   await saveAttempt("user_ada", attempt("ada's"), QUESTIONS);
@@ -172,6 +189,7 @@ test("a blocked IndexedDB throws nothing", async () => {
     saveAttempt(null, attempt("a"), QUESTIONS),
   ).resolves.toBeUndefined();
   await expect(clearAttempts(null)).resolves.toBeUndefined();
+  await expect(deleteAttempt(null, "a")).resolves.toBeUndefined();
   expect(await readAttempts(null)).toEqual([]);
   expect(await readAttempts("user_ada")).toBeNull();
   expect(await readAttempt(null, "a")).toBeNull();

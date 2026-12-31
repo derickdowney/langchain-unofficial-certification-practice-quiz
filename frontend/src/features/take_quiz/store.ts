@@ -8,6 +8,7 @@ import {
   type Quiz,
 } from "@/features/take_quiz/logic";
 import type { Note } from "@/shared/account/send";
+import { givenAnswers, type AccountQuiz } from "@/shared/attempts/attempt";
 import { withDatabase, type Owner, type QuizDatabase } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
@@ -208,3 +209,33 @@ export function takeFromAccount(
 ): Promise<void> {
   return write(account, (db) => replace(account, db, mode, choose));
 }
+
+/** The browser's own quizzes in progress, for moving them into an account. That's another slice. */
+export const localQuizzes = {
+  /** The unfinished ones, as an account takes them. */
+  read: async (): Promise<AccountQuiz[]> => {
+    const quizzes = [
+      await readQuiz(null, "exam"),
+      await readQuiz(null, "practice"),
+    ];
+    return quizzes
+      .filter((quiz) => quiz !== null)
+      .filter((quiz) => !isFinished(quiz))
+      .map(toAccountQuiz);
+  },
+
+  /**
+   * Deletes a quiz that an account has now. It can also be a finished one, whose results are still on its page. If
+   * another tab has got further with it by then, it stays.
+   */
+  remove: (quiz: AccountQuiz): Promise<void> => {
+    const answered = givenAnswers(quiz).length;
+    return write(null, (db) =>
+      replace(null, db, quiz.mode, (saved) =>
+        saved?.id === quiz.id && saved.answers.length <= answered
+          ? null
+          : saved,
+      ),
+    );
+  },
+};
