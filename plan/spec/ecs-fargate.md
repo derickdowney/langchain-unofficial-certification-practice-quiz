@@ -34,7 +34,7 @@ Leave out a NAT gateway, which many tutorials include: it adds about $33 a month
 
 ## What would have to change
 - **Health check:** `/api/health` returns 503 when the database is down. If ECS used it, a database outage would make ECS keep replacing healthy containers. ECS needs a second check that doesn't touch the database.
-- **Migrations and question imports:** GitHub Actions can't reach a private database, so both would run as one-off ECS tasks.
+- **Migrations and question imports:** GitHub Actions can't reach a private database, so both would run as one-off ECS tasks. The deploy also reads the questions for the image from there.
 - **Data:** users and their history would have to move from Neon to RDS.
 - **What goes away:** the slow first visit, and Neon's monthly limit on database hours.
 

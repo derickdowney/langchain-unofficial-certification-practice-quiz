@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await readQuiz("practice"); // Waits for the last write, so it can't land in the next test's database.
+  await readQuiz(null, "practice"); // Waits for the last write, so it can't land in the next test's database.
 });
 
 const bank: QuestionBank = {
@@ -139,7 +139,9 @@ async function renderStartAndRead() {
   const client = renderStart();
   for (const mode of ["practice", "exam"]) {
     await waitFor(() =>
-      expect(client.getQueryState(["quiz", mode])?.status).toBe("success"),
+      expect(client.getQueryState(["quiz", null, mode])?.status).toBe(
+        "success",
+      ),
     );
   }
 }
@@ -151,7 +153,7 @@ test("starting saves a new quiz, records it once and opens it", async () => {
   await user.click(screen.getByRole("button", { name: "Start" }));
 
   expect(await screen.findByText("At /quiz")).toBeInTheDocument();
-  const saved = await readQuiz("practice");
+  const saved = await readQuiz(null, "practice");
   expect(saved?.questions).toHaveLength(3);
   expect(screen.getByText(`practice ${saved?.id}`)).toBeInTheDocument();
   expect(recordAction).toHaveBeenCalledExactlyOnceWith(
@@ -164,7 +166,7 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
   const user = userEvent.setup();
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  await writeQuiz(earlier);
+  await writeQuiz(null, earlier);
   renderStart();
 
   await user.click(
@@ -183,13 +185,13 @@ test("an unfinished quiz is offered, and replacing it asks first", async () => {
     ),
   );
   expect(screen.getByText("At /")).toBeInTheDocument();
-  expect((await readQuiz("practice"))?.id).toBe("earlier");
+  expect((await readQuiz(null, "practice"))?.id).toBe("earlier");
   expect(recordAction).not.toHaveBeenCalled();
 
   confirm.mockReturnValue(true);
   await user.click(screen.getByRole("button", { name: "Start" }));
   expect(await screen.findByText("At /quiz")).toBeInTheDocument();
-  expect((await readQuiz("practice"))?.id).not.toBe("earlier");
+  expect((await readQuiz(null, "practice"))?.id).not.toBe("earlier");
 });
 
 test("a quiz without answers, or a finished one, is replaced without asking", async () => {
@@ -202,7 +204,7 @@ test("a quiz without answers, or a finished one, is replaced without asking", as
     { ...earlier, position: 3 },
   ]) {
     cleanup();
-    await writeQuiz(quiz);
+    await writeQuiz(null, quiz);
     await renderStartAndRead();
     await user.click(screen.getByRole("button", { name: "Start" }));
     expect(await screen.findByText("At /quiz")).toBeInTheDocument();
@@ -211,19 +213,19 @@ test("a quiz without answers, or a finished one, is replaced without asking", as
 });
 
 test("a quiz started while the saved one is still being read isn't overwritten by it", async () => {
-  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
+  await writeQuiz(null, startQuiz("earlier", STARTED_AT, request));
   const client = renderStart();
 
   // At once, before the database has answered.
   fireEvent.click(screen.getByRole("button", { name: "Start" }));
   await screen.findByText("At /quiz");
   await waitFor(() =>
-    expect(client.getQueryState(["quiz", "practice"])?.fetchStatus).toBe(
+    expect(client.getQueryState(["quiz", null, "practice"])?.fetchStatus).toBe(
       "idle",
     ),
   );
 
-  const started = await readQuiz("practice");
+  const started = await readQuiz(null, "practice");
   expect(started?.id).not.toBe("earlier");
   expect(screen.getByText(`practice ${started?.id}`)).toBeInTheDocument();
 });
@@ -232,8 +234,8 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   const user = userEvent.setup();
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  await writeQuiz(exam);
-  await writeQuiz({ ...earlier, answers: [], position: 0 });
+  await writeQuiz(null, exam);
+  await writeQuiz(null, { ...earlier, answers: [], position: 0 });
   await renderStartAndRead();
   await screen.findByRole("link", {
     name: "Continue exam (3 of 3)",
@@ -248,7 +250,7 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   await user.click(screen.getByRole("button", { name: "Start" }));
   expect(await screen.findByText("At /quiz")).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
-  expect((await readQuiz("exam"))?.id).toBe("the-exam");
+  expect((await readQuiz(null, "exam"))?.id).toBe("the-exam");
 
   // A new exam asks about the exam.
   cleanup();
@@ -262,7 +264,7 @@ test("each mode has its own unfinished quiz, and the start page offers both", as
   confirm.mockReturnValue(true);
   await user.click(screen.getByRole("button", { name: "Start exam" }));
   expect(await screen.findByText("At /exam")).toBeInTheDocument();
-  const started = await readQuiz("exam");
+  const started = await readQuiz(null, "exam");
   expect(started?.id).not.toBe("the-exam");
   expect(started?.mode).toBe("exam");
   expect(screen.getByText(`exam ${started?.id}`)).toBeInTheDocument();
@@ -281,8 +283,8 @@ const links = () =>
 
 test("an unfinished quiz can be deleted, but only after a question", async () => {
   const user = userEvent.setup();
-  await writeQuiz(exam);
-  await writeQuiz(earlier);
+  await writeQuiz(null, exam);
+  await writeQuiz(null, earlier);
   await renderStartAndRead();
   const both = ["Continue exam (3 of 3)", "Continue practice quiz (2 of 3)"];
   expect(links()).toEqual(both);
@@ -299,7 +301,7 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
   await user.click(screen.getByRole("button", { name: "No, keep it" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(links()).toEqual(both);
-  expect(await readQuiz("practice")).toEqual(earlier);
+  expect(await readQuiz(null, "practice")).toEqual(earlier);
 
   await user.click(
     screen.getByRole("button", { name: "Delete the practice quiz" }),
@@ -307,15 +309,15 @@ test("an unfinished quiz can be deleted, but only after a question", async () =>
   await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(links()).toEqual(both.slice(0, 1));
-  expect(await readQuiz("practice")).toBeNull();
-  expect(await readQuiz("exam")).toEqual(exam);
+  expect(await readQuiz(null, "practice")).toBeNull();
+  expect(await readQuiz(null, "exam")).toEqual(exam);
 });
 
 test("after a deletion, a new quiz starts without a question", async () => {
   const user = userEvent.setup();
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  await writeQuiz(earlier);
+  await writeQuiz(null, earlier);
   await renderStartAndRead();
 
   await user.click(
@@ -329,10 +331,10 @@ test("after a deletion, a new quiz starts without a question", async () => {
 });
 
 test("the link keeps up with another tab, as soon as the visitor comes back", async () => {
-  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
+  await writeQuiz(null, startQuiz("earlier", STARTED_AT, request));
   await renderStartAndRead();
   expect(links()).toEqual(["Continue practice quiz (1 of 3)"]);
-  await writeQuiz(earlier);
+  await writeQuiz(null, earlier);
 
   window.dispatchEvent(new Event("visibilitychange"));
 
@@ -343,9 +345,9 @@ test("another tab's answers aren't lost without a question, even if this tab has
   const user = userEvent.setup();
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  await writeQuiz(startQuiz("earlier", STARTED_AT, request));
+  await writeQuiz(null, startQuiz("earlier", STARTED_AT, request));
   await renderStartAndRead();
-  await writeQuiz(earlier); // Its first answer, from the other tab.
+  await writeQuiz(null, earlier); // Its first answer, from the other tab.
   expect(links()).toEqual(["Continue practice quiz (1 of 3)"]);
 
   await user.click(screen.getByRole("button", { name: "Start" }));
@@ -356,5 +358,5 @@ test("another tab's answers aren't lost without a question, even if this tab has
     ),
   );
   expect(links()).toEqual(["Continue practice quiz (2 of 3)"]);
-  expect(await readQuiz("practice")).toEqual(earlier);
+  expect(await readQuiz(null, "practice")).toEqual(earlier);
 });

@@ -20,6 +20,7 @@ import {
   stubBank,
   topic,
 } from "@/features/configure_quiz/test-helpers";
+import type { Attempt } from "@/shared/attempts/attempt";
 import { readAttempts } from "@/shared/attempts/store";
 import { SITE_NAME, SITE_STATUS } from "@/shared/disclaimer";
 import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
@@ -111,6 +112,7 @@ test("the settings wait for the unfinished quizzes, which Start quiz could repla
       <ConfigureQuizPage
         onStart={vi.fn()}
         minigame={minigame}
+        accountControl="Sign in"
         continueQuiz={continueQuiz}
       />
     </QueryClientProvider>
@@ -176,6 +178,21 @@ test.each([
   await settings();
   await user.click(await screen.findByRole("link", { name }));
   expect(screen.getByText(page)).toBeInTheDocument();
+});
+
+test("the way to sign out waits for the links next to it, so that it doesn't jump", async () => {
+  stubBank();
+  let found: (attempts: Attempt[]) => void = () => {};
+  vi.mocked(readAttempts).mockReturnValue(
+    new Promise((resolve) => (found = resolve)),
+  );
+  renderPage(undefined, minigame, "Sign out");
+  await settings();
+  expect(screen.queryByText("Sign out")).not.toBeInTheDocument();
+
+  found([attemptMissing()]);
+  const link = await screen.findByRole("link", { name: "Your progress" });
+  expect(link.parentElement).toHaveTextContent(/Your progress.*Sign out$/);
 });
 
 test("before the first finished quiz, there is no link to the history or the progress", async () => {

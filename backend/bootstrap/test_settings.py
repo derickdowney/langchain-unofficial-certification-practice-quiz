@@ -1,11 +1,20 @@
+from typing import Any
+
 import boto3
 import pytest
 from botocore.stub import Stubber
+from pydantic import ValidationError
 
 from bootstrap import settings
 from bootstrap.settings import Settings, read_parameters
 
 PATH = "/langchain-quiz/production"
+SIGN_IN = {
+    "workos_api_key": "sk_test_default",
+    "workos_client_id": "client_test",
+    "workos_cookie_password": "A" * 43 + "=",
+    "workos_redirect_uri": "https://example.com/api/sign-in/callback",
+}
 
 
 def test_secrets_come_from_parameter_store(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -75,3 +84,31 @@ def test_read_parameters_reads_every_page(monkeypatch: pytest.MonkeyPatch) -> No
         )
         assert read_parameters(PATH) == {"database_url": "a", "otel_exporter_otlp_headers": "b"}
         stubber.assert_no_pending_responses()
+
+
+def make_settings(**values: Any) -> Settings:
+    """Settings without the values in backend/.env."""
+    return Settings(_env_file=None, database_url="unused", **values)
+
+
+def test_sign_in_needs_all_its_settings_or_none() -> None:
+    assert make_settings(**SIGN_IN).workos_client_id == "client_test"
+    assert make_settings().workos_client_id is None
+    # As in .env.example.
+    assert make_settings(**dict.fromkeys(SIGN_IN, "")).workos_client_id == ""
+
+
+@pytest.mark.parametrize("name", SIGN_IN)
+@pytest.mark.parametrize("value", [None, ""])
+def test_the_app_does_not_start_with_some_of_them(name: str, value: str | None) -> None:
+    with pytest.raises(ValidationError, match=f"Missing: {name.upper()}"):
+        make_settings(**{**SIGN_IN, name: value})
+
+
+@pytest.mark.parametrize("password", ["x" * 32, "+/" * 21 + "+=", "not a key"])
+def test_the_app_does_not_start_with_a_wrong_cookie_password(password: str) -> None:
+    with pytest.raises(ValidationError, match="WORKOS_COOKIE_PASSWORD must be") as error:
+        make_settings(**{**SIGN_IN, "workos_cookie_password": password})
+
+    # The message ends up in the logs. Pydantic would add parts of the values, keys included.
+    assert "input_value" not in str(error.value)

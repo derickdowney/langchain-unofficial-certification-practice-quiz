@@ -10,6 +10,10 @@ import {
 import { routes } from "@/app/routes";
 import { SiteFooter } from "@/app/SiteFooter";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
+import { SigningIn } from "@/features/sign_in/SigningIn";
+import { followAccount } from "@/features/take_quiz/followAccount";
+import { AccountProvider } from "@/shared/account/AccountProvider";
+import { LoadHistory } from "@/shared/attempts/LoadHistory";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
 
 const queryClient = new QueryClient();
@@ -26,7 +30,11 @@ export function App() {
       {/* The disclaimer and the footer are outside the router, whose error pages replace everything
           inside it. */}
       <Disclaimer location={location} openPage={openPage} />
-      <RouterProvider router={router} />
+      <AccountProvider fallback={<SigningIn />}>
+        <LoadHistory follow={followAccount}>
+          <RouterProvider router={router} />
+        </LoadHistory>
+      </AccountProvider>
       <SiteFooter openPage={openPage} />
     </QueryClientProvider>
   );

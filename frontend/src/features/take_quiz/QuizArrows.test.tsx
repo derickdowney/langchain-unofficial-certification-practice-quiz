@@ -121,7 +121,7 @@ test("looking back changes nothing, and Next question leads forward too", async 
   await renderQuiz();
   await answerSky(user);
   await user.keyboard("42{Enter}{Enter}");
-  const before = await readQuiz("practice");
+  const before = await readQuiz(null, "practice");
 
   await user.keyboard("{ArrowLeft}{ArrowLeft}");
   await user.keyboard("2"); // Too late for another answer.
@@ -130,7 +130,7 @@ test("looking back changes nothing, and Next question leads forward too", async 
   expect(heading("Question 2 of 3")).toHaveFocus();
   await user.keyboard("{Enter}");
   expect(heading("Question 3 of 3")).toHaveFocus();
-  expect(await readQuiz("practice")).toEqual(before);
+  expect(await readQuiz(null, "practice")).toEqual(before);
   expect(await recorded()).toEqual(["quiz.answer", "quiz.answer"]);
 
   await user.keyboard("2{Enter}"); // The quiz goes on as usual.
@@ -141,7 +141,10 @@ test("the ticks of the current question survive a look back, but not the next qu
   const user = userEvent.setup();
   const again = { ...even, id: "again", prompt: "Which are even again?" };
   const questions = [sky, even, again];
-  await writeQuiz(startQuiz("quiz-1", STARTED_AT, { ...request, questions }));
+  await writeQuiz(
+    null,
+    startQuiz("quiz-1", STARTED_AT, { ...request, questions }),
+  );
   renderPage();
   await screen.findByRole("heading", { name: "Question 1 of 3" });
   await answerSky(user);

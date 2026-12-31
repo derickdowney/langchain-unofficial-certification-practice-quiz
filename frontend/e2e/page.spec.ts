@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { acceptDisclaimer, questionOnScreen } from "./helpers.ts";
+import {
+  acceptDisclaimer,
+  expectApart,
+  questionOnScreen,
+  SMALL_PHONE,
+} from "./helpers.ts";
 
 test("the browser tab has an icon", async ({ page }) => {
   await page.goto("/");
@@ -74,6 +79,28 @@ test("the footer leads to the page about the site, and the Back button to the qu
   await about.click({ modifiers: ["ControlOrMeta"] });
   await expect(await newTab).toHaveURL(/\/about$/);
   await expect(heading).toBeVisible();
+});
+
+test("WorkOS's page can link to what an account keeps", async ({ page }) => {
+  const heading = page.getByRole("heading", { name: "If you sign in" });
+  await page.setViewportSize(SMALL_PHONE);
+  await page.goto("/about#sign-in");
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeFocused();
+  // It isn't below the banner at the top.
+  await expectApart(heading, page.getByRole("complementary"));
+  // There is nothing to delete, because nobody is signed in.
+  await expect(
+    page.getByRole("button", { name: "Delete account" }),
+  ).toBeHidden();
+
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "About" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "About this site" }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test("the disclaimer covers the start page until it's accepted, but never the page about the site", async ({

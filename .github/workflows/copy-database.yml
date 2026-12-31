@@ -1,0 +1,73 @@
+# Makes a copy of the production database each night: a branch in Neon, which deletes itself after
+# seven days. docs/runbooks/bring-back-quizzes.md says how to get quizzes back from one.
+# "Run workflow" makes one at once. Do that before anything that changes or deletes saved quizzes.
+name: Copy the database
+
+on:
+  schedule:
+    # Not on the hour, when GitHub is busiest. If a night fails, GitHub sends an email to whoever
+    # last changed this line. After 60 days in which nothing happens in the repository, GitHub
+    # switches the schedule off.
+    - cron: "17 4 * * *"
+      timezone: America/New_York
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this environment may use the deploy role, which can read Neon's key.
+    environment: production
+    permissions:
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          # A secret, not a variable, for the reason in ci.yml.
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # The repository is public, so these logs are too: Neon's answers go into files, because they
+      # can have addresses and passwords in them.
+      - name: Make a copy that deletes itself after seven days
+        run: |
+          parameter() {
+            aws ssm get-parameter --name "/langchain-quiz/deploy/$1" --with-decryption --query Parameter.Value --output text
+          }
+          key=$(parameter NEON_API_KEY)
+          echo "::add-mask::$key"
+          project=$(parameter NEON_PROJECT_ID)
+          echo "::add-mask::$project"
+          # Neon refuses a call while it is still busy with another one, so it gets a few tries.
+          neon() {
+            curl --fail-with-body --silent --show-error --max-time 30 --retry 4 --retry-delay 5 --retry-all-errors \
+              --header "Authorization: Bearer $key" "$@"
+          }
+          branches="https://console.neon.tech/api/v2/projects/$project/branches"
+
+          name="copy-$(date -u +%Y-%m-%d-%H%M)"
+          # The About page promises that whatever somebody deletes is gone from here after a week.
+          expires=$(date -u -d "+7 days" +%Y-%m-%dT%H:%M:%SZ)
+          branch=$(jq -n --arg name "$name" --arg expires "$expires" '{branch: {name: $name, expires_at: $expires}}')
+          # Without a parent in the call, Neon copies the default branch: production.
+          if ! neon --output copy.json --json "$branch" "$branches"; then
+            reason=$(jq -r .message copy.json 2> /dev/null) || reason="no reason given"
+            echo "::error::Neon made no copy: $reason. It has room for ten branches. If they are all taken, delete one on its page Branches."
+            exit 1
+          fi
+
+          for _ in 1 2 3 4 5 6; do
+            neon --output copies.json "$branches?search=copy-&sort_by=created_at&sort_order=asc&limit=100"
+            if jq -e --arg name "$name" 'any(.branches[]; .name == $name and .current_state == "ready")' copies.json > /dev/null; then
+              echo "The copies, with the time (UTC) at which each deletes itself:"
+              jq -r '.branches[] | "  \(.name)  \(.expires_at // "never")"' copies.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Neon has accepted $name, but it isn't ready after half a minute."
+          exit 1

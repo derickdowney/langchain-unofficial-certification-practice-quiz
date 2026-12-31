@@ -1,44 +1,72 @@
-import { type FocusEvent, useEffect, useRef } from "react";
+import { type FocusEvent, type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ClearHistory } from "@/features/view_history/ClearHistory";
+import { FullNotice } from "@/shared/account/FullNotice";
+import { useAccount } from "@/shared/account/useAccount";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
+import { HistoryNotLoaded } from "@/shared/attempts/HistoryNotLoaded";
 import { useAttempts, useClearAttempts } from "@/shared/attempts/useAttempts";
 
 interface HistoryPageProps {
   /** Called when the visitor clears the history, for what other slices keep of finished quizzes. */
   onClear: () => void;
+  /** Shown above the list: that there are quizzes only in this browser, and not in the account. Empty without any. */
+  onlyHere?: ReactNode;
+  /** For a visitor without an account: below the list, where the page says how long it lasts. */
+  signInLink: ReactNode;
 }
 
-/** Every quiz that was finished in this browser, the newest first. */
-export function HistoryPage({ onClear }: HistoryPageProps) {
-  const attempts = useAttempts();
-  const clearAttempts = useClearAttempts();
+/** Every quiz that was finished in this browser, or in the visitor's account. The newest comes first. */
+export function HistoryPage({
+  onClear,
+  onlyHere,
+  signInLink,
+}: HistoryPageProps) {
+  const account = useAccount();
+  const history = useAttempts();
+  const attempts = history?.status === "ready" ? history.data : undefined;
+  const { mutate: clear, isPending, isError } = useClearAttempts(onClear);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // So that screen readers notice the new page. It doesn't scroll, or the browser's Back button would
-  // lose the place in a long list.
-  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
-
-  async function clear() {
-    onClear();
-    await clearAttempts();
-    headingRef.current?.focus(); // The button that had it is gone.
-  }
+  // So that screen readers notice the new page. Also once the quizzes from this browser have moved, because the
+  // button that had the focus is gone. It doesn't scroll, or the browser's Back button would lose the place in a
+  // long list.
+  const hasMore = Boolean(onlyHere);
+  useEffect(
+    () => headingRef.current?.focus({ preventScroll: true }),
+    [hasMore],
+  );
 
   return (
     <main>
       <h1 ref={headingRef} tabIndex={-1}>
         Your history
       </h1>
+      <FullNotice />
       <div className="history-top">
         <Link to="/">Back to the start</Link>
         {attempts !== undefined && attempts.length > 0 && (
-          <ClearHistory attempts={attempts} onClear={() => void clear()} />
+          <ClearHistory
+            attempts={attempts}
+            onClear={() =>
+              clear(undefined, {
+                onSuccess: () => headingRef.current?.focus(), // The button that had it is gone.
+              })
+            }
+            clearing={isPending}
+          />
         )}
       </div>
-      {attempts?.length === 0 && <p>Your history is empty.</p>}
+      {isError && (
+        <p role="alert">Clearing your history didn't work. Please try again.</p>
+      )}
+      {onlyHere}
+      {history && history.status !== "ready" && (
+        <HistoryNotLoaded state={history} />
+      )}
+      {attempts?.length === 0 && !hasMore && <p>Your history is empty.</p>}
       {attempts !== undefined && attempts.length > 0 && (
         <>
           <ul className="attempt-list">
@@ -49,8 +77,14 @@ export function HistoryPage({ onClear }: HistoryPageProps) {
             ))}
           </ul>
           <p className="history-note">
-            Kept in this browser only. Safari deletes it after about a week
-            without a visit.
+            {account ? (
+              `Kept in your account, ${account.email}.`
+            ) : (
+              <>
+                Kept in this browser only. Safari deletes it after about a week
+                without a visit. {signInLink} to keep it in an account.
+              </>
+            )}
           </p>
         </>
       )}

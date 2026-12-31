@@ -35,7 +35,8 @@ Everything is in `us-east-2`, the only region the AWS account allows for this ki
   credential_process = aws configure export-credentials --profile langchain-quiz-terraform-role --format process
   region = us-east-2
   ```
-- **The secrets**, in Parameter Store: `/langchain-quiz/production/` for the app, and `/langchain-quiz/deploy/` for deploys: the database's address, and the Honeycomb key for the deploy markers (`HONEYCOMB_MARKER_KEY`). They were put there with the AWS CLI. Terraform only grants access to them, by name.
+- **The secrets**, in Parameter Store: `/langchain-quiz/production/` for the app, with the four `WORKOS_…` values for signing in, and `/langchain-quiz/deploy/` for deploys: the database's address, the Honeycomb key for the deploy markers (`HONEYCOMB_MARKER_KEY`), and what the nightly copy of the database needs from Neon (6P): a key for this one project (`NEON_API_KEY`) and the project's ID (`NEON_PROJECT_ID`). They were put there with the AWS CLI. Terraform only grants access to them, by name.
+- **WorkOS and GitHub, for signing in** (6A). The WorkOS account has two environments that share nothing: Staging for development, and Production for the live site. Each has its addresses and its ways to sign in. Only Production also has the lifetime of a session and the look of the sign-in page ([sign-in.md](../plan/spec/sign-in.md)). The OAuth app at GitHub has the site's name and belongs to the owner's account. Only WorkOS has its secret.
 - **The name servers at Network Solutions**, where the domain is registered. They point at the zone in `dns.tf` (the output `name_servers`).
 - **Images and releases.** Deploys push images and move the `live` alias (4D). Terraform ignores those two settings (`ignore_changes` in `lambda.tf`). Otherwise the next apply would put an old version of the site back. The first image was pushed by hand. `data.aws_ecr_image.first` picks the newest image when the function is created, so the repository must hold an image before then.
 
@@ -58,6 +59,6 @@ After an apply, `make infra-plan` should report no changes. If it shows changes 
 
 1. In `ecr.tf`, add `force_delete = true` to `aws_ecr_repository.app`, then plan and apply. Without it, AWS refuses to delete a repository that still holds images.
 2. Run `make infra-plan args="-destroy"`. Check that the summary only has things "to destroy", then run `make infra-apply`.
-3. Delete what was made outside Terraform, if you want everything gone. That's the Parameter Store parameters (`aws ssm delete-parameters`), the state bucket, which must be emptied first, old versions included, and the role `langchain-quiz-terraform`, whose policy must be detached first. At Network Solutions, put their own name servers back, or the domain stops working.
+3. Delete what was made outside Terraform, if you want everything gone. That's the Parameter Store parameters (`aws ssm delete-parameters`), the state bucket, which must be emptied first, old versions included, and the role `langchain-quiz-terraform`, whose policy must be detached first. The WorkOS team, with all its users, and the OAuth app at GitHub go too. At Network Solutions, put their own name servers back, or the domain stops working.
 
 The hosted zone is the only fixed cost, about $0.50 a month. Everything else is charged per use.

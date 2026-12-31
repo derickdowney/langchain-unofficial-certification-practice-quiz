@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export interface Question {
@@ -58,6 +59,65 @@ export async function acceptDisclaimer(page: Page) {
   await expect(page.getByRole("dialog")).toBeHidden();
 }
 
+/** WorkOS's emulator, which playwright.config.ts starts. */
+const WORKOS_URL = "http://localhost:8002";
+
+/** Makes a new user, because WorkOS's page only lets in someone it knows. It gives back their email. */
+export async function createUser(
+  page: Page,
+  email = `${randomUUID()}@example.com`,
+): Promise<string> {
+  const response = await page.request.post(
+    `${WORKOS_URL}/user_management/users`,
+    {
+      headers: { Authorization: "Bearer sk_test_default" },
+      data: { email, email_verified: true },
+    },
+  );
+  expect(response.status()).toBe(201);
+  return email;
+}
+
+/** On WorkOS's page: signs in. How that went is on the start page afterwards. */
+export async function passWorkOS(page: Page, email: string) {
+  await page.locator('input[name="email"]').fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+/** It's on the start page and on the history page, if nobody is signed in. It leads to WorkOS's page. */
+export const signInLink = (page: Page) =>
+  page.getByRole("link", { name: "Sign in" });
+
+/** It's on the start page, if somebody is signed in. */
+export const signOutButton = (page: Page) =>
+  page.getByRole("button", { name: "Sign out" });
+
+/**
+ * Signs in a new user, and gives back their email. With `email`, it's the user of an earlier
+ * `signIn`: in another context, that's the same person on another device. It ends on the start
+ * page, where the disclaimer is still open on a first visit.
+ */
+export async function signIn(page: Page, email?: string): Promise<string> {
+  const user = email ?? (await createUser(page));
+  await page.goto("/api/sign-in"); // Without the link, which is behind the disclaimer at first.
+  await passWorkOS(page, user);
+  await expect(signOutButton(page)).toBeVisible();
+  return user;
+}
+
+/** WorkOS answers the next request for a session with 503, no matter which test it comes from. */
+export async function breakWorkOSOnce(page: Page) {
+  const response = await page.request.post(`${WORKOS_URL}/_emulate/hooks`, {
+    data: {
+      method: "POST",
+      path: "/user_management/authenticate",
+      status: 503,
+      count: 1,
+    },
+  });
+  expect(response.ok()).toBe(true);
+}
+
 /** On the start page, chooses Exam Mode and opens its topics, which are closed at first. */
 export async function openExamTopics(page: Page) {
   await page.getByRole("radio", { name: /^Exam Mode/ }).check();
@@ -96,6 +156,10 @@ export async function answer(page: Page, { pick, multiple }: Question) {
     await (isSafari(page) ? submit.dispatchEvent("click") : submit.click());
   }
 }
+
+/** The last line of every question. It leads to GitHub, so a test that clicks it has to answer for GitHub. */
+export const feedbackLink = (page: Page) =>
+  page.getByRole("link", { name: "Suggest a change to this question" });
 
 /** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
 export async function pressKeyOf(control: Locator) {

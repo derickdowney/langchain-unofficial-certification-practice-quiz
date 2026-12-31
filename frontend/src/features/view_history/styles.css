@@ -69,6 +69,8 @@
   color: var(--faint);
 }
 
+/* An email address can be longer than a phone is wide. */
 .history-note {
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }

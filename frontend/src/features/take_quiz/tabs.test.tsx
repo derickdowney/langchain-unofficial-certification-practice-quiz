@@ -39,14 +39,17 @@ beforeEach(() => {
 });
 
 async function inAnotherTab(...steps: ((quiz: Quiz) => Quiz)[]) {
-  const quiz = await readQuiz("practice");
-  await writeQuiz(steps.reduce((current, step) => step(current), quiz!));
+  const quiz = await readQuiz(null, "practice");
+  await writeQuiz(
+    null,
+    steps.reduce((current, step) => step(current), quiz!),
+  );
 }
 
 const pick =
   (...selected: number[]) =>
   (quiz: Quiz) =>
-    answerQuestion(quiz, selected);
+    answerQuestion(quiz, selected, STARTED_AT);
 
 /** Shows this tab again, after a look at another one. Then it waits until the page would show a change. */
 async function comeBack() {
@@ -67,7 +70,7 @@ test("an answer from another tab counts, and this tab says so and goes on from t
   const text = "An answer was already submitted for question 1 in another tab.";
   expect(notice()).toBe(text);
   expect(await recorded()).toEqual([]);
-  expect((await readQuiz("practice"))?.answers).toEqual([[1], [0, 2]]);
+  expect((await readQuiz(null, "practice"))?.answers).toEqual([[1], [0, 2]]);
 
   // This one counts. The notice stays until the next page, so that nothing moves under the mouse.
   await user.keyboard("2");
@@ -127,7 +130,7 @@ test("a new quiz from another tab takes the place of the one here", async () => 
   await answerSky(user);
   const questions = [even, sky];
   const later = "2026-12-16T21:50:00.000Z";
-  await writeQuiz(startQuiz("quiz-2", later, { ...request, questions }));
+  await writeQuiz(null, startQuiz("quiz-2", later, { ...request, questions }));
 
   await user.keyboard("4{Enter}");
 
@@ -136,7 +139,7 @@ test("a new quiz from another tab takes the place of the one here", async () => 
     "You started this quiz in another tab. It replaced the one that was open here.",
   );
   expect(checkbox(/Two/)).not.toBeChecked();
-  expect(await readQuiz("practice")).toMatchObject({
+  expect(await readQuiz(null, "practice")).toMatchObject({
     id: "quiz-2",
     answers: [],
   });
@@ -146,7 +149,10 @@ test("a tab that the visitor comes back to is already up to date", async () => {
   const user = userEvent.setup();
   const again = { ...even, id: "again", prompt: "Which are even again?" };
   const questions = [sky, even, again];
-  await writeQuiz(startQuiz("quiz-1", STARTED_AT, { ...request, questions }));
+  await writeQuiz(
+    null,
+    startQuiz("quiz-1", STARTED_AT, { ...request, questions }),
+  );
   renderPage();
   await screen.findByRole("heading", { name: "Question 1 of 3" });
   await answerSky(user);
@@ -170,7 +176,10 @@ test("the results stay, even if a new quiz starts in another tab", async () => {
   const results = "Finished with [[1],[0,2],[1]]";
   expect(screen.getByText(results)).toBeInTheDocument();
   await recorded(); // Saved.
-  await writeQuiz(startQuiz("quiz-2", "2026-12-16T21:50:00.000Z", request));
+  await writeQuiz(
+    null,
+    startQuiz("quiz-2", "2026-12-16T21:50:00.000Z", request),
+  );
 
   await comeBack();
   expect(screen.getByText(results)).toBeInTheDocument();

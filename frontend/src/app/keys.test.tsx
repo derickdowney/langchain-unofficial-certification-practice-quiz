@@ -9,7 +9,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import type { Account } from "@/shared/account/store";
+import { AccountContext } from "@/shared/account/useAccount";
 import { saveAttempt } from "@/shared/attempts/store";
+import { withDatabase } from "@/shared/database";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 import { DEFAULT_SETTINGS, type QuizMode } from "@/shared/quiz_settings";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
@@ -21,6 +24,7 @@ vi.mock(import("@/features/take_quiz/store"), async (original) => {
 });
 
 const TIME = "2026-12-16T21:43:42.000Z";
+const ADA = { id: "user_ada", email: "ada@example.com" };
 
 const bank: QuestionBank = {
   format: BANK_FORMAT,
@@ -64,16 +68,25 @@ beforeEach(async () => {
     [quiz("exam", 2), TIME],
     [quiz("practice", 2, 1), "2026-12-17T21:43:42.000Z"],
   ] as const) {
-    await saveAttempt(toAttempt(finished, time), bank.questions);
+    await saveAttempt(ADA.id, toAttempt(finished, time), bank.questions);
   }
+  await withDatabase(ADA.id, (db) => db.put("loaded", true, "attempts"));
 });
 
-function open(path: string, client = new QueryClient()) {
+/** Unless a test says otherwise, somebody is signed in, so that each page has all it can. Their history has been loaded. */
+function open(
+  path: string,
+  client = new QueryClient(),
+  account: Account | null = ADA,
+) {
   renderHook(useShortcuts); // As App does.
+  client.setQueryData(["history", ADA.id], true);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <AccountContext value={account}>
+        <RouterProvider router={router} />
+      </AccountContext>
     </QueryClientProvider>,
   );
   return router;
@@ -96,10 +109,11 @@ async function expectNoKeys() {
 
 test("the start page has only one key, Enter for Start quiz", async () => {
   const user = userEvent.setup();
-  await writeQuiz(quiz("exam", 1));
-  await writeQuiz(quiz("practice", 1));
+  await writeQuiz(ADA.id, quiz("exam", 1));
+  await writeQuiz(ADA.id, quiz("practice", 1));
   const router = open("/");
   await screen.findByRole("link", { name: "Your progress" });
+  await screen.findByRole("button", { name: "Sign out" });
   await screen.findByRole("group", { name: "Mode" });
   expect(screen.getAllByRole("link", { name: /^Continue/ })).toHaveLength(2);
   const start = screen.getByRole("button", { name: "Start quiz" });
@@ -151,7 +165,7 @@ test.each([
   { name: "a quiz in the history", path: "/history/practice" },
 ])("$name have no keys, also when they're open", async ({ path }) => {
   const user = userEvent.setup();
-  await writeQuiz(quiz("exam", 2, 1));
+  await writeQuiz(ADA.id, quiz("exam", 2, 1));
   open(path);
   await screen.findByRole("heading", { name: "Your results" });
   await user.click(screen.getByText("Review Results"));
@@ -165,7 +179,7 @@ test.each([
 });
 
 test("the results of a practice quiz only have the quiz's own way back", async () => {
-  await writeQuiz(quiz("practice", 2));
+  await writeQuiz(ADA.id, quiz("practice", 2));
   open("/quiz");
   await screen.findByRole("heading", { name: "Your results" });
 
@@ -180,7 +194,7 @@ test.each([
   { path: "/history", ready: "Clear history" },
   { path: "/history/nope", ready: "Your history" },
   { path: "/progress", ready: "Practice quiz" },
-  { path: "/about", ready: "About this site" },
+  { path: "/about", ready: /^Your 2 quizzes/ },
 ])("$path has no keys", async ({ path, ready }) => {
   open(path);
   await screen.findByText(ready);
@@ -189,26 +203,42 @@ test.each([
   await expectNoKeys();
 });
 
+test.each([
+  { path: "/", keys: ["Start quiz"] },
+  { path: "/history", keys: [] },
+])("the way to sign in has no key on $path", async ({ path, keys }) => {
+  const finished = quiz("practice", 2);
+  await saveAttempt(null, toAttempt(finished, TIME), bank.questions);
+  open(path, undefined, null);
+  await screen.findByRole("link", { name: "Sign in" });
+
+  expect(withKey()).toEqual(keys);
+  await expectNoKeys();
+});
+
 test.each<[QuizMode, string]>([
   ["practice", "/quiz"],
   ["exam", "/exam"],
 ])(
-  "every control of a question shows its key, before and after the answer (%s)",
+  "every control of a question shows its key, but not the link that leads away from it (%s)",
   async (mode, path) => {
     const user = userEvent.setup();
-    await writeQuiz(quiz(mode, 1));
+    await writeQuiz(ADA.id, quiz(mode, 1));
     open(path);
     await screen.findByRole("heading", { name: "Question 2 of 2" });
     const without = () =>
-      [...document.querySelectorAll("main :is(a, button, summary)")].filter(
-        (control) =>
-          !control.matches("[aria-keyshortcuts]") ||
-          !control.querySelector("kbd"),
-      );
+      [...document.querySelectorAll("main :is(a, button, summary)")]
+        .filter(
+          (control) =>
+            !control.matches("[aria-keyshortcuts]") ||
+            !control.querySelector("kbd"),
+        )
+        .map(({ textContent }) => textContent);
+    const away = ["Suggest a change to this question"];
 
-    expect(without()).toEqual([]);
+    expect(without()).toEqual(away);
     await user.keyboard("1");
     expect(screen.getByRole("button", { name: "See results" })).toBeVisible();
-    expect(without()).toEqual([]);
+    expect(without()).toEqual(away);
   },
 );

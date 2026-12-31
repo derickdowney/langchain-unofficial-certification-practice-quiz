@@ -35,7 +35,7 @@ export function startEachTestAfresh() {
 
   afterEach(async () => {
     vi.restoreAllMocks();
-    await readQuiz("practice"); // Waits for the last write, so it can't land in the next test's database.
+    await readQuiz(null, "practice"); // Waits for the last write, so it can't land in the next test's database.
   });
 }
 
@@ -156,7 +156,7 @@ export function renderPage(alongside?: ReactNode, path = "/quiz") {
 /** Saves a new quiz of `bank`, as "Start quiz" does, and opens it. */
 export async function renderQuiz(alongside?: ReactNode): Promise<Quiz> {
   const quiz = startQuiz("quiz-1", STARTED_AT, request);
-  await writeQuiz(quiz);
+  await writeQuiz(null, quiz);
   renderPage(alongside);
   await screen.findByRole("heading", { name: "Question 1 of 3" });
   return quiz;
@@ -175,7 +175,7 @@ export async function refresh(question: string, path = "/quiz") {
  * For a test file that mocks `recordAction`.
  */
 export async function recorded() {
-  await readQuiz("practice"); // Waits for the last write.
+  await readQuiz(null, "practice"); // Waits for the last write.
   return vi.mocked(recordAction).mock.calls.map(([name]) => name);
 }
 
@@ -192,6 +192,10 @@ export const arrows = () =>
     .queryAllByRole("button", { name: /^(Back|Forward)/ })
     .filter((arrow) => !arrow.matches(":disabled"))
     .map((arrow) => arrow.getAttribute("aria-label"));
+export const feedbackLink = () =>
+  screen.getByRole<HTMLAnchorElement>("link", {
+    name: "Suggest a change to this question",
+  });
 /** The text of the explanation, or null if there is none on the page. */
 export const explanation = () =>
   document.querySelector(".explanation .markdown")?.textContent ?? null;

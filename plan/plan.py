@@ -177,8 +177,9 @@ def document_problems(root: Path, file: str) -> list[str]:
         for name in PATH.findall(prose):
             # Written from the root, or from the folder that the document is about.
             bases = [base for base in (root, path.parent) if (base / name.split("/")[0]).is_dir()]
-            places = [base / name for base in bases]
-            if places and not any(place.exists() or is_ignored(place) for place in places):
+            # A folder keeps its slash: if it isn't there, only that tells git that it's one.
+            places = [f"{base}/{name}" for base in bases]
+            if places and not any(Path(p).exists() or is_ignored(root, p) for p in places):
                 problems.append(f"`{name}` doesn't exist")
         targets = re.findall(r"^([\w-]+):", (root / "Makefile").read_text(), re.MULTILINE)
         problems += [
@@ -187,9 +188,9 @@ def document_problems(root: Path, file: str) -> list[str]:
     return [f"{file}: {problem}" for problem in problems]
 
 
-def is_ignored(path: Path) -> bool:
+def is_ignored(root: Path, path: str) -> bool:
     """Whether git ignores it, like `backend/.env`. Such a file isn't there on every machine."""
-    return subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT).returncode == 0
+    return subprocess.run(["git", "check-ignore", "-q", path], cwd=root).returncode == 0
 
 
 def anchors(text: str) -> set[str]:

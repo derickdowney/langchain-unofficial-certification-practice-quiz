@@ -12,6 +12,7 @@ import {
   choice,
   even,
   explanation,
+  feedbackLink,
   heading,
   renderPage,
   renderQuiz,
@@ -113,6 +114,21 @@ test("each choice says whether it was picked right, picked wrong or missed", asy
   expect(screen.getByText("Incorrect")).toHaveClass("answer-wrong");
 });
 
+test("the last line of a question leads to feedback on it, before and after the answer", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  const lastLine = () => document.querySelector(".question-card")?.lastChild;
+  const address = () => decodeURIComponent(feedbackLink().href);
+
+  expect(lastLine()).toBe(feedbackLink());
+  expect(address()).toContain("What+color+is+the+sky?");
+  await user.click(choice(/Red/));
+  expect(lastLine()).toBe(feedbackLink());
+
+  await user.click(button("Next question"));
+  expect(address()).toContain("Which+are+even?");
+});
+
 test("an answer brings its explanation, closed, and so does a look back", async () => {
   const user = userEvent.setup();
   await renderQuiz();
@@ -156,7 +172,7 @@ test("a quiz from before there were explanations shows the bank's, and is saved 
     sources: undefined,
   }));
   const older = { ...request, questions: saved };
-  await writeQuiz(startQuiz("quiz-1", STARTED_AT, older));
+  await writeQuiz(null, startQuiz("quiz-1", STARTED_AT, older));
   // The second question has another text by now, so its new explanation may not fit.
   const questions = bank.questions.map((question) =>
     question === even ? { ...even, prompt: "Which are odd?" } : question,
@@ -179,7 +195,7 @@ test("a quiz from before there were explanations shows the bank's, and is saved 
   expect(screen.getByText(/^Explained:/)).toHaveTextContent(
     "Explained: What color is the sky? The sun is cold.",
   );
-  expect((await readQuiz("practice"))?.questions).toEqual(saved);
+  expect((await readQuiz(null, "practice"))?.questions).toEqual(saved);
 });
 
 test("an answer scrolls to the line of its explanation, then to what it marked, and then to the button", async () => {

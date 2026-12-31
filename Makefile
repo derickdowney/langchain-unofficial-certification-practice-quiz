@@ -6,7 +6,7 @@
 # This must work with GNU Make 3.81, the version of macOS. It runs each line of a recipe in a shell of its
 # own, so every line starts with its own `cd`. It ignores newer features such as .ONESHELL without an error.
 .PHONY: check help setup tasks task check-docs check-backend check-frontend check-content import-questions fmt \
-	db-up db-down db-reset migrate migration dev-backend dev-frontend e2e image run-image \
+	db-up db-down db-reset migrate migration dev-backend dev-frontend dev-workos e2e image run-image \
 	infra-init infra-plan infra-apply
 
 check: check-docs check-backend check-frontend check-content ## Every check except the end-to-end tests
@@ -76,11 +76,20 @@ migrate: ## Updates the development database to the newest schema
 migration: ## Writes a migration from the changed models: make migration name="add questions table"
 	cd backend && uv run alembic revision --autogenerate -m "$(name)"
 
+# To sign in with the emulator (`make dev-workos`) and not with the WORKOS_ values in backend/.env:
+# make dev-backend workos=emulator. These aren't secret: the emulator accepts nothing else.
+EMULATOR = WORKOS_BASE_URL=http://localhost:4100 WORKOS_API_KEY=sk_test_default WORKOS_CLIENT_ID=client_emulator \
+	WORKOS_COOKIE_PASSWORD=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+	WORKOS_REDIRECT_URI=http://localhost:5173/api/sign-in/callback
+
 dev-backend: ## The API on http://localhost:8000. It reloads on change. Start it in the background
-	cd backend && uv run fastapi dev bootstrap/web.py --port 8000
+	cd backend && $(if $(filter emulator,$(workos)),$(EMULATOR)) uv run fastapi dev bootstrap/web.py --port 8000
 
 dev-frontend: ## The app on http://localhost:5173, with /api from dev-backend. Start it in the background
 	cd frontend && npm run dev
+
+dev-workos: ## WorkOS's emulator on http://localhost:4100, to sign in without an account. Start it in the background
+	cd frontend && WORKOS_EMULATE_DISABLE_UPDATE_CHECK=1 npx workos-emulate --port 4100 --interactive
 
 # Chromium, which is what CI has. For Safari's engine: make e2e browser=webkit. The third one is firefox.
 browser ?= chromium
@@ -92,8 +101,8 @@ e2e: ## The end-to-end tests, in a real browser. Needs Postgres. For one: make e
 	cd frontend && npx playwright test --project=$(browser) $(args)
 
 # The current commit is its version, even with uncommitted changes.
-image: ## Builds the production image, langchain-quiz:latest
-	docker build --platform linux/arm64 --build-arg APP_VERSION=$$(git rev-parse HEAD) -t langchain-quiz:latest .
+image: ## Builds the production image, langchain-quiz:latest, without the questions
+	docker build --platform linux/arm64 --target app --build-arg APP_VERSION=$$(git rev-parse HEAD) -t langchain-quiz:latest .
 
 # --read-only, because Lambda's disk is read-only too. `docker stop langchain-quiz-image` stops it.
 run-image: ## That image on http://localhost:8080, with the development database. Start it in the background

@@ -1,6 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { isAhead, isFinished, type Quiz } from "@/features/take_quiz/logic";
+import { useEffect } from "react";
+import {
+  isAhead,
+  isFinished,
+  type Quiz,
+  type QuizNotice,
+} from "@/features/take_quiz/logic";
 import { changeQuiz, readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import { send } from "@/shared/account/send";
+import { useOwner } from "@/shared/account/useAccount";
+import { loadAgain } from "@/shared/attempts/useAttempts";
+import type { Owner } from "@/shared/database";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 export interface SavedQuiz {
@@ -8,8 +18,11 @@ export interface SavedQuiz {
   quiz: Quiz | null | undefined;
   /** Reads it again, because another tab may have changed it. */
   reread: () => Promise<Quiz | null | undefined>;
-  /** Shows a new quiz at once, and writes it to the database in the background. */
-  start: (quiz: Quiz) => void;
+  /**
+   * Shows a new quiz at once, and writes it to the database in the background. `replaced` is the quiz that the
+   * visitor loses by that.
+   */
+  start: (quiz: Quiz, replaced: Quiz | null) => void;
   /** Takes a step in the quiz, in the same way. */
   take: (step: (quiz: Quiz) => Quiz) => Promise<Step | null>;
   /** Deletes the quiz, in the same way. If another tab has got further with it, it stays. */
@@ -23,14 +36,47 @@ export interface Step {
   saved: Quiz;
 }
 
-interface Options {
-  /** For the page of the quiz: its results stay there, even if another tab starts a new quiz. */
-  keepResults?: boolean;
+/** Where the quiz is kept while the site is open. */
+export const quizKey = (owner: Owner, mode: QuizMode) => ["quiz", owner, mode];
+
+/** The page of a quiz. */
+interface QuizPage {
+  owner: Owner;
+  mode: QuizMode;
+  /** Shows the visitor what they have done on another device. */
+  tell: (notice: QuizNotice) => void;
+}
+
+let openPage: QuizPage | null = null;
+
+/** The page of this quiz, or `null` if it isn't open. */
+export function pageOf(owner: Owner, mode: QuizMode): QuizPage | null {
+  return openPage?.owner === owner && openPage.mode === mode ? openPage : null;
+}
+
+/**
+ * For the page of a quiz. As long as it's open, its results stay, even if a new quiz starts elsewhere. `tell`
+ * is called when another device has changed the quiz on the screen.
+ */
+export function useQuizPage(mode: QuizMode, tell: QuizPage["tell"]) {
+  const owner = useOwner();
+  useEffect(() => {
+    const page = { owner, mode, tell };
+    openPage = page;
+    return () => {
+      if (openPage === page) openPage = null;
+    };
+  }, [owner, mode, tell]);
 }
 
 /** This tab's copy, unless another tab has got further. */
 function latest(stored: Quiz | null, copy: Quiz | null | undefined) {
-  return copy && !(stored && isAhead(stored, copy)) ? copy : stored;
+  if (!stored || !copy) {
+    return copy ?? stored;
+  }
+  // After a finished quiz, any other one goes on. The account can have an older one.
+  const isNext = isFinished(copy) && stored.id !== copy.id;
+  return isNext || isAhead(stored, copy) ? stored : copy;
 }
 
 /**
@@ -38,27 +84,36 @@ function latest(stored: Quiz | null, copy: Quiz | null | undefined) {
  * IndexedDB is blocked. Each page that opens reads it again, and so does a tab that the visitor comes back
  * to: the visitor may have gone on in another tab.
  */
-export function useSavedQuiz(
-  mode: QuizMode,
-  { keepResults = false }: Options = {},
-): SavedQuiz {
+export function useSavedQuiz(mode: QuizMode): SavedQuiz {
+  const owner = useOwner();
   const client = useQueryClient();
-  const queryKey = ["quiz", mode];
+  const queryKey = quizKey(owner, mode);
   // Right after a step, `data` below is still the quiz before it.
   const inMemory = () => client.getQueryData<Quiz | null>(queryKey);
   const { data, refetch } = useQuery({
     queryKey,
     // The copy as it is after reading, because the visitor may have gone on in the meantime.
-    queryFn: async () => latest(await readQuiz(mode), inMemory()),
+    queryFn: async () => latest(await readQuiz(owner, mode), inMemory()),
+    // If somebody is signed in or out while the page is open, the quiz from before stays until the new one is
+    // read. Without it, the start page would take its settings away, and forget what is chosen there.
+    placeholderData: (before, query) =>
+      query?.queryKey[2] === mode ? before : undefined,
     networkMode: "always", // Or it would wait while the browser is offline.
     gcTime: Infinity,
     refetchOnWindowFocus: ({ state: { data: copy } }) =>
-      !(keepResults && copy && isFinished(copy)),
+      !(copy && isFinished(copy) && pageOf(owner, mode)),
   });
+
+  /** Sends what is new to the account. If another device was faster, this browser follows (`followAccount`). */
+  async function sync() {
+    const { hasNews } = await send(owner);
+    if (hasNews) await loadAgain(client, owner);
+  }
 
   async function change<T extends Quiz | null>(before: Quiz, after: T) {
     client.setQueryData(queryKey, after);
-    const saved = await changeQuiz(before, after);
+    const saved = await changeQuiz(owner, before, after);
+    void sync();
     if (saved !== after) {
       // Not always the saved one, because the visitor may have taken another step here in the meantime.
       client.setQueryData(queryKey, latest(saved, inMemory()));
@@ -69,9 +124,9 @@ export function useSavedQuiz(
   return {
     quiz: data,
     reread: async () => (await refetch()).data,
-    start: (quiz) => {
+    start: (quiz, replaced) => {
       client.setQueryData(queryKey, quiz);
-      void writeQuiz(quiz);
+      void writeQuiz(owner, quiz, replaced).then(sync);
     },
     take: async (step) => {
       const before = inMemory();

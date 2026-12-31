@@ -95,7 +95,7 @@ const topics = () =>
     .map((line) => line.textContent);
 
 test("a quiz from the history shows its results as they were, though the questions have changed since", async () => {
-  await saveAttempt(attempt("exam"), QUESTIONS);
+  await saveAttempt(null, attempt("exam"), QUESTIONS);
   const user = await open("/history/exam", async () => Response.json(BANK));
 
   expect(
@@ -139,7 +139,7 @@ test("a quiz from the history shows its results as they were, though the questio
 
 test("a quiz from before there were explanations shows those that its questions have now", async () => {
   const [one, two] = QUESTIONS;
-  await saveAttempt(attempt("exam"), QUESTIONS);
+  await saveAttempt(null, attempt("exam"), QUESTIONS);
   const user = await open("/history/exam", async () =>
     Response.json({
       ...BANK,
@@ -162,7 +162,7 @@ test("a quiz from before there were explanations shows those that its questions 
 
 test("it opens offline and without the question bank as well, and only an exam wins something", async () => {
   onlineManager.setOnline(false);
-  await saveAttempt(attempt("practice"), QUESTIONS);
+  await saveAttempt(null, attempt("practice"), QUESTIONS);
   const user = await open("/history/practice", () => Promise.reject(Error()));
 
   await screen.findByRole("heading", { name: "Your results" });
@@ -178,7 +178,7 @@ test("it opens offline and without the question bank as well, and only an exam w
 });
 
 test("an unknown quiz leads to the list", async () => {
-  await saveAttempt(attempt("exam"), QUESTIONS);
+  await saveAttempt(null, attempt("exam"), QUESTIONS);
   const user = await open("/history/nope", async () => Response.json(BANK));
 
   expect(

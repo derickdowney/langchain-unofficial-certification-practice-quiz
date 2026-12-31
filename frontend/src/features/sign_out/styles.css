@@ -1,0 +1,22 @@
+/* It looks like the links next to it (SignOut). */
+.sign-out {
+  padding: 0;
+  font: inherit;
+  color: linktext;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.sign-out[aria-disabled="true"] {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Below them, in a line of its own. */
+.sign-out-error {
+  flex-basis: 100%;
+  margin-top: 0.25rem;
+}

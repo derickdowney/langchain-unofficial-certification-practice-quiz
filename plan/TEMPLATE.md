@@ -1,6 +1,6 @@
 # How to plan a task
 
-Plan a task right before it's done, so that it fits the code as it is then. Read its file, the spec files after *Implements*, and the code that it builds on. Then complete the file.
+Plan a task right before it's done, so that it fits the code as it is then. Read its file, the spec files after *Implements*, and the code that it builds on. Then complete the file. If several tasks share one design, as in phase 6, they can be planned together: the design goes in the spec. Whoever starts one of them still checks its names against the code first.
 
 - **It stands alone.** Whoever does the task reads this file, the `CLAUDE.md` of each folder and the code. So write down the facts it needs, and never "see task 3C". If you had to search the archive for something, put the answer in the file.
 - **Real names.** Look up every file, function, table, option and version that you write down. Memory is often out of date.

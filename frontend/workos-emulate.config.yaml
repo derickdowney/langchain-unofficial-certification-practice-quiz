@@ -1,0 +1,4 @@
+# The user of WorkOS's emulator (`make dev-workos`), which reads this file by itself.
+users:
+  - email: you@example.com
+    email_verified: true

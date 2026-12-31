@@ -20,13 +20,13 @@
   font-weight: bold;
 }
 
-/* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). Gray,
-   because the colors show how a choice was answered. */
+.answer-row {
+  margin-bottom: 0.75rem;
+}
+
+/* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). */
 .quiz-notice {
-  padding: 0.5rem 0.75rem;
   margin: 1rem 0 0;
-  background: var(--code);
-  border-left: 3px solid var(--border);
 }
 
 /* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at
@@ -97,7 +97,7 @@ html:has(.quiz-arrows) {
   }
 
   .question-card fieldset {
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.75rem;
   }
 
   /* "Select all that apply." has a margin below it already, and here the two would add up. */
@@ -105,11 +105,15 @@ html:has(.quiz-arrows) {
     margin-top: 0;
   }
 
-  /* It comes right after the choices, although it's after the row below in the page's order. With less room
-     under it, the page would scroll on to the footer to show it. */
+  /* It comes right after the choices, although it's after the row below in the page's order. */
   .question-card .explanation {
-    margin: -0.75rem 0 2.25rem;
+    margin: 0;
     border: none;
+  }
+
+  /* Above what fades out over that row. */
+  .question-card .feedback-link {
+    margin-bottom: 0.75rem;
   }
 
   .answer-row {
@@ -186,15 +190,49 @@ html:has(.quiz-arrows) {
   }
 }
 
-/* On the start page: a link to an unfinished quiz, and the button that deletes it (ContinueQuiz). */
+/* On the start page: the unfinished quizzes. It has room for two, so that nothing below it moves when one comes
+   from another device, or goes. */
+.continue-quizzes {
+  display: grid;
+  gap: 0.5rem;
+  align-content: end;
+  min-height: 3.5rem;
+  padding-bottom: 1rem;
+  margin-top: -1rem;
+}
+
+/* A notice above it leaves less room than the site's name does. */
+.notice + .continue-quizzes {
+  margin-top: 0;
+}
+
+/* Only if it takes a while. */
+.continue-quizzes > p {
+  margin: 0;
+  color: var(--faint);
+  animation: appear 0s 0.5s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* A link to one of them, and the button that deletes it. */
 .continue-quiz {
   display: flex;
   gap: 0.25rem;
   align-items: flex-start;
-  margin: 1rem 0;
 }
 
-/* The place in the quiz stays in one piece, if a small phone needs a second line. */
+/* In one line down to a window of 320 px, or what is below it would move. So the text gets a little smaller, like the
+   site's name. */
+.continue-quiz a {
+  font-size: clamp(0.875rem, (100vw - 2rem) / 20.5, 1rem);
+}
+
+/* The place in the quiz stays in one piece, if a very wide font needs a second line all the same. */
 .continue-quiz span {
   white-space: nowrap;
 }

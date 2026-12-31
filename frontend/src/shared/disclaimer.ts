@@ -2,7 +2,7 @@
 // the full disclaimer into index.html, for browser tabs, search results and link previews.
 // This is the "under construction" wording, live until the owner says the site is done. Task 8L puts the normal one back.
 
-export const SITE_NAME = "Unofficial LangChain certification practice quiz";
+export const SITE_NAME = "Unofficial LangChain Certification Practice Quiz";
 
 /** Below the name on the start page. */
 export const SITE_STATUS = "Under construction";

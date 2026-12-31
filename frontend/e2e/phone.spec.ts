@@ -5,8 +5,10 @@ import {
   acceptDisclaimer,
   answer,
   expectApart,
+  feedbackLink,
   QUESTIONS,
   questionOnScreen,
+  signInLink,
 } from "./helpers.ts";
 
 test("a phone shows no keys, apart from the numbers of the choices and the arrows", async ({
@@ -105,6 +107,10 @@ test("a phone always shows the button that goes on, without scrolling", async ({
     await expect(next).toBeInViewport(WHOLE);
     await expectApart(explanation, verdict, next);
     await expectNarrow();
+    // At the end of the page, the row leaves the last line free.
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await expect(feedbackLink(page)).toBeInViewport({ ratio: 1 });
+    await expectApart(links, feedbackLink(page), back, verdict, next);
   }
 
   // An earlier question has both arrows.
@@ -139,8 +145,8 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   await expect(banner).toHaveText(/^Not affiliated with LangChain/);
   const { height } = (await banner.boundingBox())!;
   expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
-  // The whole start page fits in the window, down to the footer.
-  await expect(page.getByRole("contentinfo")).toBeInViewport(WHOLE);
+  // The start page fits in the window, down to its last row. Where the font is very wide, the footer can be below it.
+  await expect(signInLink(page)).toBeInViewport({ ratio: 1 });
 });
 
 // Only an iPhone enlarges text, so this can't see it happen. It sees whether the page still forbids it.

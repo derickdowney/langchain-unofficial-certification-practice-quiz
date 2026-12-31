@@ -1,6 +1,6 @@
-# Unofficial LangChain certification practice quiz
+# Unofficial LangChain Certification Practice Quiz
 
-A free practice quiz for the LangChain Academy exam, live at https://langchain-quiz.com. The browser loads the whole question bank once, and then runs every quiz by itself. The server only delivers the bank. Accounts and history on the server are planned (phase 6).
+A free practice quiz for the LangChain Academy exam, live at https://langchain-quiz.com. The browser loads the whole question bank once, and then runs every quiz by itself. The server delivers the bank, and saves the quizzes of signed-in visitors.
 
 ## Where things are
 
@@ -10,7 +10,7 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 | `backend/` | The API, and the command that imports questions: FastAPI, Postgres |
 | `content/` | The questions, as text files |
 | `infra/` | The AWS setup, in Terraform |
-| `.github/workflows/` | The checks, the deploy and the rollback |
+| `.github/workflows/` | The checks, the deploy, the rollback, and the nightly copy of the database |
 | `docs/runbooks/` | What to do when the live site breaks |
 | `plan/spec/` | What the site does and why, one file per area. Its [README](plan/spec/README.md) says which |
 | `plan/tasks/` | The open tasks. `make tasks` lists them |
@@ -32,7 +32,7 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 - `make setup` prepares a new checkout.
 - `make check` runs everything but the browser tests, in about 20 seconds. `make e2e` runs those: do it after a change to a page or to the API that it uses. Both need Postgres (`make db-up`).
 - `make fmt` fixes the formatting.
-- Start `make dev-backend` and `make dev-frontend` in the background, and stop them when you're done: ports 8000 and 5173 must be free again.
+- Start `make dev-backend` and `make dev-frontend` in the background, and stop them when you're done: ports 8000 and 5173 must be free again. The same goes for `make dev-workos` and port 4100.
 - If Docker isn't running, ask the owner to start it.
 
 ## How the code is organized
@@ -50,4 +50,5 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 - **Never print, log or commit a key, or ask for one.** They are in the git-ignored `.env` files, and a command that needs one reads it from there. The repository is public, and so are its logs.
 - **No personal data in traces:** no name, email or IP address, and no text that someone typed.
 - **Don't write or change questions** unless that's the task.
+- **Always use the Oxford comma,** in everything you write: "a, b, and c".
 - **If your change makes a document wrong, correct it** in the same change: the spec, a `CLAUDE.md`, a comment.

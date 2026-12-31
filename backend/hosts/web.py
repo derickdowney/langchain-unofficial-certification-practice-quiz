@@ -7,8 +7,19 @@ from fastapi import FastAPI
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from features.clear_attempts import web as clear_attempts_web
+from features.complete_sign_in import web as complete_sign_in_web
+from features.delete_account import web as delete_account_web
+from features.delete_unfinished_quiz import web as delete_unfinished_quiz_web
+from features.get_current_user import web as get_current_user_web
 from features.get_health import web as get_health_web
 from features.get_question_bank import web as get_question_bank_web
+from features.get_question_revisions import web as get_question_revisions_web
+from features.list_attempts import web as list_attempts_web
+from features.save_attempt import web as save_attempt_web
+from features.sign_in import web as sign_in_web
+from features.sign_out import web as sign_out_web
+from features.submit_answers import web as submit_answers_web
 from shared.deps import AppDeps
 from shared.fault_injection import Fault, inject_faults
 
@@ -58,6 +69,17 @@ def create_app(
     )
     app.include_router(get_health_web.make_router(deps), prefix="/api")
     app.include_router(get_question_bank_web.make_router(deps), prefix="/api")
+    app.include_router(sign_in_web.make_router(deps), prefix="/api")
+    app.include_router(complete_sign_in_web.make_router(deps), prefix="/api")
+    app.include_router(get_current_user_web.make_router(deps), prefix="/api")
+    app.include_router(sign_out_web.make_router(deps), prefix="/api")
+    app.include_router(delete_account_web.make_router(deps), prefix="/api")
+    app.include_router(save_attempt_web.make_router(deps), prefix="/api")
+    app.include_router(submit_answers_web.make_router(deps), prefix="/api")
+    app.include_router(list_attempts_web.make_router(deps), prefix="/api")
+    app.include_router(clear_attempts_web.make_router(deps), prefix="/api")
+    app.include_router(delete_unfinished_quiz_web.make_router(deps), prefix="/api")
+    app.include_router(get_question_revisions_web.make_router(deps), prefix="/api")
     if frontend_dir is not None:
         app.frontend("/", directory=frontend_dir, fallback="index.html")
         app.add_middleware(FrontendCacheControl)

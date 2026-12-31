@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { describeAttempt } from "@/shared/attempts/describe";
 import { FinishedAt } from "@/shared/attempts/FinishedAt";
+import { HistoryNotLoaded } from "@/shared/attempts/HistoryNotLoaded";
 import type { AttemptDetails } from "@/shared/attempts/store";
 import { useAttempt } from "@/shared/attempts/useAttempts";
 
@@ -16,10 +17,18 @@ interface AttemptPageProps {
 /** One finished quiz from the history, with the results as they were right after it. */
 export function AttemptPage({ renderResults }: AttemptPageProps) {
   const { id = "" } = useParams();
-  const details = useAttempt(id);
-  if (details === undefined) {
+  const state = useAttempt(id);
+  if (state === undefined) {
     return <main />; // Reading it takes a few milliseconds.
   }
+  if (state.status !== "ready") {
+    return (
+      <main>
+        <HistoryNotLoaded state={state} />
+      </main>
+    );
+  }
+  const details = state.data;
   if (details === null) {
     return (
       <main>

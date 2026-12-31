@@ -26,7 +26,7 @@ RUN uv sync --locked --no-dev
 COPY backend/ ./
 RUN python -m compileall -q -x '\.venv' .
 
-FROM python:3.14-slim
+FROM python:3.14-slim AS app
 # Does nothing outside Lambda. It also compresses responses, which API Gateway can't.
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 COPY --from=backend /app/backend /app/backend
@@ -42,3 +42,9 @@ USER nobody
 EXPOSE 8080
 # No access log: it would record visitors' IP addresses. Not `uv run`, which writes to the disk.
 CMD ["uvicorn", "bootstrap.web:server", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+
+# What a deploy releases: the app with the questions, so that visitors without an account need no
+# database. Only production's database knows the IDs in this file, so the deploy makes it (ci.yml).
+FROM app AS release
+COPY question-bank.json /app/question-bank.json
+ENV BANK_FILE=/app/question-bank.json

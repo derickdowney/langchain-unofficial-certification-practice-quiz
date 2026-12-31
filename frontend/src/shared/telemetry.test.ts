@@ -1,6 +1,7 @@
 import { HoneycombWebSDK } from "@honeycombio/opentelemetry-web";
 import { trace, type Tracer } from "@opentelemetry/api";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { saveAccount } from "@/shared/account/store";
 import { recordAction, startTelemetry } from "@/shared/telemetry";
 
 // Under Vitest the real SDK resolves to a Node build that does nothing, so mock it.
@@ -52,7 +53,11 @@ test("starts the SDK with the key, version and environment", () => {
   expect(start).toHaveBeenCalledOnce();
 });
 
-test("recordAction starts and ends one span, with prefixed attributes", () => {
+test.each([
+  ["nobody is signed in", null, false],
+  ["somebody is", { id: "user_ada", email: "ada@example.com" }, true],
+])("recordAction starts and ends one span (%s)", (_, account, signedIn) => {
+  saveAccount(account);
   const end = vi.fn();
   const startSpan = vi.fn(() => ({ end }));
   vi.spyOn(trace, "getTracer").mockReturnValue({
@@ -61,8 +66,13 @@ test("recordAction starts and ends one span, with prefixed attributes", () => {
 
   recordAction("quiz.finish", { "quiz.id": "a", "quiz.correct_count": 8 });
 
+  // Exactly these: nothing says who it is.
   expect(startSpan).toHaveBeenCalledExactlyOnceWith("quiz.finish", {
-    attributes: { "app.quiz.id": "a", "app.quiz.correct_count": 8 },
+    attributes: {
+      "app.quiz.id": "a",
+      "app.quiz.correct_count": 8,
+      "app.user.signed_in": signedIn,
+    },
   });
   expect(end).toHaveBeenCalledOnce();
 });

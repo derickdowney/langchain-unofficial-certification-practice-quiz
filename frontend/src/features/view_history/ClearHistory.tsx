@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { useAccount } from "@/shared/account/useAccount";
 import type { Attempt } from "@/shared/attempts/attempt";
 
 interface ClearHistoryProps {
@@ -6,11 +7,18 @@ interface ClearHistoryProps {
   attempts: readonly Attempt[];
   /** Deletes them. */
   onClear: () => void;
+  /** They're being deleted right now. In an account, that takes a moment. */
+  clearing: boolean;
 }
 
 /** A button that deletes every finished quiz, but asks first. */
-export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
+export function ClearHistory({
+  attempts,
+  onClear,
+  clearing,
+}: ClearHistoryProps) {
   const count = attempts.length;
+  const isInAccount = useAccount() !== null;
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -25,16 +33,20 @@ export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
         type="button"
         className="small-button clear-history"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        // Not `disabled`, which would take the focus away.
+        aria-disabled={clearing}
+        onClick={() => {
+          if (!clearing) dialog.current?.showModal();
+        }}
       >
-        Clear history
+        {clearing ? "Clearing…" : "Clear history"}
       </button>
 
       {/* The same question as before an unfinished quiz is deleted. The first choice gets the focus, so
           Enter keeps the history, and so does Escape. */}
       <dialog
         ref={dialog}
-        className="delete-dialog"
+        className="question-dialog"
         aria-labelledby={`${id}-question`}
         aria-describedby={`${id}-content`}
       >
@@ -45,6 +57,7 @@ export function ClearHistory({ attempts, onClear }: ClearHistoryProps) {
           It has {count} {count === 1 ? "quiz" : "quizzes"}
           {attempts.some(({ mode }) => mode === "exam") && ", your stars"}, and
           the questions you got wrong.
+          {isInAccount && " It will be gone on all your devices."}
         </p>
         <button
           type="button"

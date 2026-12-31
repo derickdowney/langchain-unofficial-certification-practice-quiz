@@ -1,0 +1,49 @@
+# The link below each question opens this form, and fills in the title and `question_id` (frontend/src/shared/feedback.ts).
+# GitHub sets the label only if the repository has it.
+name: Suggest a change to a question
+description: It's wrong or unclear, or you know a better one
+labels: ["quiz question"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you! What you write here is public, and may become part of the quiz. Please don't write anything that comes from the real exam.
+  - type: input
+    id: question_id
+    attributes:
+      label: Question ID
+      description: The link below the question fills this in. Please leave it as it is.
+    validations:
+      required: true
+  - type: dropdown
+    id: matter
+    attributes:
+      label: What's the matter?
+      options:
+        - The answer is wrong
+        - Another answer is right too
+        - It's unclear
+        - It's out of date
+        - The explanation is wrong or unclear
+        - I have a better idea
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What about this question is wrong or unclear?
+      description: Say which part you mean (the question, an answer, or the explanation), and why.
+    validations:
+      required: true
+      min_length: 30
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources relevant to this question, answer, or explanation
+      placeholder: https://docs.langchain.com/…
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggestion
+      description: A better wording, other answers, another explanation, or a new question
+    validations:
+      required: true

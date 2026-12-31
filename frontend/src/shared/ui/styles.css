@@ -142,7 +142,7 @@
   color: var(--faint);
 }
 
-/* A choice of a question: to pick it, or in the results. The answers in a delete dialog look the same. */
+/* A choice of a question: to pick it, or in the results. The answers in a dialog that asks something look the same. */
 .choice {
   display: flex;
   flex-wrap: wrap;
@@ -315,6 +315,19 @@ fieldset:disabled .choice {
   flex-wrap: wrap;
 }
 
+/* The last line of a question (FeedbackLink). It's quiet, because nobody needs it to take a quiz. */
+.feedback-link {
+  display: block;
+  width: fit-content; /* Or a tap next to the words would open it too. */
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--faint);
+}
+
+.explanation[open] + .feedback-link {
+  margin-top: 0.75rem;
+}
+
 /* Before the triangle. */
 summary .key {
   float: left;
@@ -345,8 +358,18 @@ summary .key {
   border-radius: 0.25rem;
 }
 
-/* Asks before it deletes one unfinished quiz (ContinueQuiz), or the history (ClearHistory). */
-.delete-dialog {
+/* Says what has happened: at the top of the start page (SignInNotice, DeletedNotice) and of the history (FullNotice, on
+   both), and in a quiz (TakeQuizPage). Gray, because the colors show how a choice was answered. */
+.notice {
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 1.25rem;
+  background: var(--code);
+  border-left: 3px solid var(--border);
+}
+
+/* Asks something, with a choice for each answer: before an unfinished quiz (ContinueQuiz), the history (ClearHistory)
+   or an account (DeleteAccount) is deleted, and whether to move quizzes into an account (ImportDialog). */
+.question-dialog {
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2rem));
   padding: 1.5rem;
@@ -355,18 +378,38 @@ summary .key {
   border: 1px solid var(--border);
 }
 
-.delete-dialog::backdrop {
+.question-dialog::backdrop {
   background: rgb(0 0 0 / 50%);
 }
 
-.delete-dialog h2 {
+.question-dialog h2 {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.25;
   text-wrap: balance;
 }
 
-.delete-dialog .choice {
+.question-dialog .choice {
   width: 100%;
   margin-top: 0.5rem;
+}
+
+/* The site's name on the start page, and on the one right after signing in (SigningIn). */
+.site-title {
+  margin: 1.25rem 0 0;
+
+  /* As large as two lines allow, down to a window of 320 px. */
+  font-size: clamp(1.0625rem, (100vw - 2rem) / 12.7, 1.75rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* Task 8L removes this label. */
+.site-status {
+  width: fit-content;
+  padding: 0 0.5rem;
+  margin: 0.25rem 0 1.75rem;
+  font-size: 0.875rem;
+  color: var(--on-notice);
+  background: var(--notice);
 }

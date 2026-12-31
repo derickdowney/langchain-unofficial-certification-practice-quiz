@@ -12,6 +12,7 @@ When visitors can't load the questions, the owner is paged within a few minutes.
 - `docs/runbooks/roll-back.md` shows the style of a runbook here.
 - A new visitor's browser gets a `500` four times, and about 7 seconds later the page says "The questions couldn't be loaded." Tried with the real frontend and `FAULT_INJECTION` (4G).
 - With the database unreachable, `/api/health` can take up to 10 seconds to answer `503`.
+- **Since 4O, the questions are a file in the image,** so this alert stays quiet when the database stops or nothing was imported. Only the accounts notice that. So those causes drop out of step 2, and whoever goes on with this decides whether the accounts need the first alert.
 - A trace is easy to find if the request has a `traceparent` header with a trace ID that you chose.
 
 ## The alert

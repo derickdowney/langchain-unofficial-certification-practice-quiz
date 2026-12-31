@@ -75,7 +75,11 @@ export const minigame = {
 };
 
 /** `alongside` is shown next to the page. Gives the `onStart` it was given. */
-export function renderPage(alongside?: ReactNode, game = minigame) {
+export function renderPage(
+  alongside?: ReactNode,
+  game = minigame,
+  accountControl?: ReactNode,
+) {
   // retry: false, because the default retries would outlast the test's timeout.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -86,6 +90,7 @@ export function renderPage(alongside?: ReactNode, game = minigame) {
     <ConfigureQuizPage
       onStart={onStart}
       minigame={game}
+      accountControl={accountControl}
       continueQuiz={<p>Continue the quiz</p>}
     />
   );

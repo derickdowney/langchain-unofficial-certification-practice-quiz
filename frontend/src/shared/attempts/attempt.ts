@@ -1,5 +1,5 @@
 /**
- * A finished quiz, as the browser keeps it and as phase 6 sends it to the server. The names are in
+ * A finished quiz, as the browser keeps it, and as an account's go to the server and back. The names are in
  * snake_case because this is that JSON. Only the visitor ever deletes attempts: add only optional
  * fields, and if an old field must change, convert the stored attempts in `upgrade` in `database.ts`.
  */
@@ -32,4 +32,26 @@ export interface AttemptAnswer {
   selected: number[];
   /** The browser's own grading. The server grades again and ignores this. */
   correct: boolean;
+}
+
+/** A quiz on its way to an account, or back. It can be unfinished: the open questions come last. */
+export interface AccountQuiz extends Omit<Attempt, "finished_at" | "answers"> {
+  finished_at: string | null;
+  answers: (AttemptAnswer | OpenQuestion)[];
+}
+
+type OpenQuestion = Omit<AttemptAnswer, "selected" | "correct"> & {
+  selected: null;
+  correct: null;
+};
+
+export function isAttempt(quiz: AccountQuiz): quiz is Attempt {
+  return quiz.finished_at !== null;
+}
+
+/** The ids of the chosen choices, for each question that has an answer. */
+export function givenAnswers({ answers }: AccountQuiz): number[][] {
+  return answers
+    .map(({ selected }) => selected)
+    .filter((selected) => selected !== null);
 }

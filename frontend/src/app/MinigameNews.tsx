@@ -9,13 +9,13 @@ import { bestExams, hasEveryStar } from "@/shared/ranks";
  * page is out of sight until the visitor opens the topics, so nobody would find it otherwise.
  */
 export function MinigameNews({ quiz }: { quiz: Quiz }) {
-  const attempts = useAttempts();
+  const history = useAttempts();
   const state = useQuestionBank();
-  if (!attempts || state.status !== "ready") {
+  if (history?.status !== "ready" || state.status !== "ready") {
     return null;
   }
   // The browser may still be saving this quiz. After a refresh, it's among the others.
-  const others = attempts.filter(({ id }) => id !== quiz.id);
+  const others = history.data.filter(({ id }) => id !== quiz.id);
   const all = [...others, toAttempt(quiz, quiz.startedAt)]; // No matter when it ended.
   const isComplete = (exams: readonly Attempt[]) =>
     hasEveryStar(bestExams(state.bank, exams));

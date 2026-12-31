@@ -3,7 +3,7 @@
 
 # Building and Deploying Managed Agents
 
-## Module 1: Building the Agent
+## Building the Agent
 
 ### Managed Agents Overview
 
@@ -24,12 +24,12 @@ A: It has no plan to work through step by step
 A: It has nowhere to keep track of its work
 W: It can't reason about text that wasn't in its training data
 W: It can't answer until it has been fine-tuned on the topic
-E: An LLM alone, the bare AI model, can only write answers. Tools, plans and notes come from the *harness*, the software around it. The model can still reason about any text you give it, without extra training.
+E: An LLM alone, the bare AI model, can only write answers. Tools, plans, and notes come from the *harness*, the software around it. The model can still reason about any text you give it, without extra training.
 id: plain-llm-long-research-task
 type: multiple_select
 section: build
 tags: context-engineering, harness
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: You change your agent's `model` from `anthropic:claude-sonnet-4-6` to `openai:gpt-5.5`. What else does the agent need before it can run?
@@ -89,7 +89,7 @@ id: agent-equals-model-plus-harness
 section: build
 tags: harness, terminology
 source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: You bring the business logic of a managed agent. What does Managed Agents bring?
 A: The harness and the runtime
@@ -147,7 +147,7 @@ A: Its skills
 W: Its agent loop
 W: Its API
 W: Its server
-E: *Business logic* is what makes your agent different: the model it uses, what it should do and what it can do. The loop, API and server are the same for every agent, so they come ready-made.
+E: *Business logic* is what makes your agent different: the model it uses, what it should do, and what it can do. The loop, API, and server are the same for every agent, so they come ready-made.
 id: managed-agent-business-logic
 type: multiple_select
 section: build
@@ -161,13 +161,13 @@ A: Letting the agent read and write files
 W: Offering an API that clients can call
 W: Saving a run so that it can resume later
 W: Keeping the identities of users separate
-E: The *harness* shapes how the agent works: it plans, loads *skills* (instructions for special tasks) and uses files. The *runtime* is the server around it, so whatever concerns other programs, interruptions or users is its job.
+E: The *harness* shapes how the agent works: it plans, loads *skills* (instructions for special tasks), and uses files. The *runtime* is the server around it, so whatever concerns other programs, interruptions, or users is its job.
 id: harness-jobs-not-runtime
 type: multiple_select
 section: build
 tags: harness, terminology
 source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: Which of these does the managed **runtime** give your agent?
 A: Runs that can resume after an interruption
@@ -341,7 +341,7 @@ A: The most tokens it can read at once
 W: The most tokens it can write in one answer
 W: The most messages it can store in one thread
 W: The longest time it can work on one task
-E: Models read text in *tokens*, which are pieces of words. The context window is the maximum that fits into one request, shared by the instructions, the conversation and the tool results. What doesn't fit, the model can't see.
+E: Models read text in *tokens*, which are pieces of words. The context window is the maximum that fits into one request, shared by the instructions, the conversation, and the tool results. What doesn't fit, the model can't see.
 id: context-window-definition
 section: build
 tags: context-engineering, terminology
@@ -367,7 +367,7 @@ A: What is left to do
 A: The most recent messages in full
 W: The older messages in full
 W: The full text of the files it created
-E: When a conversation gets too long for the model, a summary replaces the older messages, and only the newest stay. It says what the goal is, which files exist and what's next. The full text is saved in a file.
+E: When a conversation gets too long for the model, a summary replaces the older messages, and only the newest stay. It says what the goal is, which files exist, and what's next. The full text is saved in a file.
 id: what-a-summary-keeps
 type: multiple_select
 section: build
@@ -375,7 +375,7 @@ tags: context-engineering, harness
 source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: Which description fits `instructions.md`?
-A: It defines the agent's role, rules and style, and is loaded on every run
+A: It defines the agent's role, rules, and style, and is loaded on every run
 W: It explains how to do one repeatable task, and is loaded when a task needs it
 W: It lists the tools the agent can call, and is loaded when a tool is called
 W: It describes the project to developers, and is not loaded by the agent
@@ -622,7 +622,7 @@ description: Use when writing anything for customers, like emails.
 - Primary color: #0066CC
 - Speak to the customer as "you".
 ```
-E: The header must stand between two lines of `---` and have both a `name` and a `description`. A name has only lowercase letters, numbers and hyphens, and matches the skill's folder, so `Brand Guidelines` isn't valid.
+E: The header must stand between two lines of `---` and have both a `name` and a `description`. A name has only lowercase letters, numbers, and hyphens, and matches the skill's folder, so `Brand Guidelines` isn't valid.
 id: valid-skill-md
 section: build
 tags: skills
@@ -683,7 +683,7 @@ A: `description`
 W: `version`
 W: `license`
 W: `allowed-tools`
-E: The `name` says which skill it is, and the `description` when to use it. Without them, the agent couldn't choose it. A version, a license and pre-approved tools (`allowed-tools`) are optional.
+E: The `name` says which skill it is, and the `description` when to use it. Without them, the agent couldn't choose it. A version, a license, and pre-approved tools (`allowed-tools`) are optional.
 id: skill-metadata-required-fields
 type: multiple_select
 section: build
@@ -854,7 +854,7 @@ A: The agent's skills
 W: The agent's tools
 W: The agent's middleware
 W: The agent's MCP servers
-E: Context Hub holds the texts that guide an agent, so that a team can change them in LangSmith without touching code. Tools, middleware and MCP servers belong to the agent's program, and change only with a new deploy.
+E: Context Hub holds the texts that guide an agent, so that a team can change them in LangSmith without touching code. Tools, middleware, and MCP servers belong to the agent's program, and change only with a new deploy.
 id: context-hub-contents
 type: multiple_select
 section: build
@@ -984,7 +984,7 @@ A: `task`
 W: `web_search`
 W: `call_api`
 W: `send_email`
-E: The *harness*, the software around the model, brings tools for files, such as reading, changing and searching them, and `task`, which starts a helper agent. Anything that reaches the outside world, such as email, you add yourself.
+E: The *harness*, the software around the model, brings tools for files, such as reading, changing, and searching them, and `task`, which starts a helper agent. Anything that reaches the outside world, such as email, you add yourself.
 id: harness-built-in-tools
 type: multiple_select
 section: build
@@ -1047,7 +1047,7 @@ A: Its docstring
 W: Its body
 W: Its imports
 W: Its file name
-E: The *schema* is what the model learns about a tool: its name, what it does and what input it takes. The *docstring*, the text right under the function's first line, becomes the description. The code itself stays hidden.
+E: The *schema* is what the model learns about a tool: its name, what it does, and what input it takes. The *docstring*, the text right under the function's first line, becomes the description. The code itself stays hidden.
 id: tool-schema-parts
 type: multiple_select
 section: build
@@ -1056,7 +1056,7 @@ source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools
 
 Q: Before a model calls a tool, it reads the tool's Python code to learn what the tool does.
 A: False
-E: The model sees only a tool's *schema*: its name, its description and the input it takes. That's why the description matters so much. The code inside stays with the agent, which runs it.
+E: The model sees only a tool's *schema*: its name, its description, and the input it takes. That's why the description matters so much. The code inside stays with the agent, which runs it.
 id: model-does-not-see-tool-code
 section: build
 tags: context-engineering, tool-calling
@@ -1166,7 +1166,7 @@ A: Which arguments they take
 W: Which code they run
 W: Which results they returned before
 W: Which agents use them
-E: The list tells the agent what it needs to call a tool: its name, what it does and what input it takes. How the tool works inside stays on the server, and it doesn't report who else uses it.
+E: The list tells the agent what it needs to call a tool: its name, what it does, and what input it takes. How the tool works inside stays on the server, and it doesn't report who else uses it.
 id: mcp-server-lists-tool-schemas
 type: multiple_select
 section: build
@@ -1210,7 +1210,7 @@ source: [Managed Agents: web search](https://docs.langchain.com/langsmith/python
 
 Q: After you declare an MCP server in `tools/mcp.py`, you still have to add it to `tools` in `agent.py`.
 A: False
-E: Managed Agents reads `tools/mcp.py` by itself, connects to the servers in it and gives their tools to the agent. Only the tools that you write yourself must be imported and listed in `agent.py`.
+E: Managed Agents reads `tools/mcp.py` by itself, connects to the servers in it, and gives their tools to the agent. Only the tools that you write yourself must be imported and listed in `agent.py`.
 id: mcp-needs-no-agent-py-change
 section: build
 tags: agent-definition, tool-calling
@@ -1444,7 +1444,7 @@ A: Pre-built middleware
 W: The middleware of your project
 W: The tools built into the harness
 W: The hooks that LangSmith runs
-E: LangChain comes with finished middleware for common needs, such as limits, retries and hiding personal data. You import it from this module. The middleware that you write yourself is in your project's own `middleware/` folder.
+E: LangChain comes with finished middleware for common needs, such as limits, retries, and hiding personal data. You import it from this module. The middleware that you write yourself is in your project's own `middleware/` folder.
 id: langchain-middleware-module
 section: build
 tags: harness
@@ -1497,7 +1497,7 @@ A: `FilesystemMiddleware`
 W: `PIIMiddleware`
 W: `ModelCallLimitMiddleware`
 W: `ToolRetryMiddleware`
-E: The *harness*, the software around the model, already lets an agent work with files and sums up old messages when space runs out. Hiding personal data, limits and retries are extras, which you add if you want them.
+E: The *harness*, the software around the model, already lets an agent work with files and sums up old messages when space runs out. Hiding personal data, limits, and retries are extras, which you add if you want them.
 id: harness-included-middleware
 type: multiple_select
 section: build
@@ -1523,7 +1523,7 @@ A: Middleware around each tool call
 W: A `log` tool that the model calls
 W: A rule about logging in `instructions.md`
 W: A skill about logging in `skills/`
-E: Middleware around a tool call runs every single time, whatever the model does, so the record has no gaps. With a tool, a rule or a skill, the model would have to remember to write things down.
+E: Middleware around a tool call runs every single time, whatever the model does, so the record has no gaps. With a tool, a rule, or a skill, the model would have to remember to write things down.
 id: record-tool-calls-with-middleware
 section: build
 tags: guardrails, tool-calling
@@ -1556,7 +1556,7 @@ A: A specialized agent that the main agent hands work to
 W: A second main agent that takes over the conversation
 W: A skill that the main agent runs in its own sandbox
 W: A tool that asks a person for a decision
-E: A *subagent* is a helper: it gets a task from the main agent, works on it alone and hands back the result. The main agent stays in charge of the conversation. A *skill* is a guide, not an agent.
+E: A *subagent* is a helper: it gets a task from the main agent, works on it alone, and hands back the result. The main agent stays in charge of the conversation. A *skill* is a guide, not an agent.
 id: subagent-definition
 section: build
 tags: terminology
@@ -1570,7 +1570,7 @@ A: A model
 A: A set of tools
 W: A sandbox
 W: A `.env` file
-E: A subagent can have its own prompt, model and tools. It always has its own *context window*, the space for what it reads. But it works in the main agent's sandbox, and the project has only one `.env`.
+E: A subagent can have its own prompt, model, and tools. It always has its own *context window*, the space for what it reads. But it works in the main agent's sandbox, and the project has only one `.env`.
 id: what-a-subagent-has-of-its-own
 type: multiple_select
 section: build
@@ -1656,7 +1656,7 @@ source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/
 
 Q: The main agent has the custom tools `search_web` and `send_email`. A subagent sets `tools=[run_sql]`. Which of the three can the subagent call?
 A: Only `run_sql`
-W: `run_sql`, `search_web` and `send_email`
+W: `run_sql`, `search_web`, and `send_email`
 W: Only `search_web` and `send_email`
 W: None, because the main agent doesn't have `run_sql`
 E: Without a `tools` setting, a subagent gets the main agent's tools. With one, your list replaces them instead of adding to them. That's useful: a subagent for the database can't send an email by mistake.
@@ -1705,7 +1705,7 @@ A: Match its model to its job
 W: Give it all of the main agent's tools, so that it never lacks one
 W: Keep its description broad, so that it is chosen more often
 W: Tell it to return each step it took, so that nothing is lost
-E: The main agent has to read whatever comes back, so ask for the result, not for each step. One `researcher` can do many similar tasks. The right model, few tools and a precise description make a subagent good at them.
+E: The main agent has to read whatever comes back, so ask for the result, not for each step. One `researcher` can do many similar tasks. The right model, few tools, and a precise description make a subagent good at them.
 id: subagent-good-practices
 type: multiple_select
 section: build
@@ -1766,7 +1766,7 @@ A: The built-in `general-purpose` subagent
 W: The custom subagent that comes first in the list
 W: A subagent that it adds to `agent.py` during the run
 W: A second copy of itself with the same conversation
-E: Every agent has this helper built in, with the same model, tools and skills as the main agent. It can take on any task that's described well. It isn't a full copy, though, because it doesn't see the conversation.
+E: Every agent has this helper built in, with the same model, tools, and skills as the main agent. It can take on any task that's described well. It isn't a full copy, though, because it doesn't see the conversation.
 id: general-purpose-subagent-fallback
 section: build
 tags: defaults, harness
@@ -1790,7 +1790,7 @@ W: `instructions.md`
 W: Skills
 W: Middleware
 W: Memory
-E: Without settings of its own, a subagent uses the main agent's model, tools, approval rules (`interrupt_on`) and file access (`permissions`). But it's a different agent, so the main agent's instructions, skills, middleware and memory don't carry over.
+E: Without settings of its own, a subagent uses the main agent's model, tools, approval rules (`interrupt_on`), and file access (`permissions`). But it's a different agent, so the main agent's instructions, skills, middleware, and memory don't carry over.
 id: subagent-inherited-settings
 type: multiple_select
 section: build
@@ -2076,7 +2076,7 @@ tags: agent-definition, deployment
 source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 source: [Deep Agents: subagents](https://docs.langchain.com/oss/python/deepagents/subagents)
 
-## Module 2: Running the Agent
+## Running the Agent
 
 ### LangSmith Agent Server
 
@@ -2176,7 +2176,7 @@ A: MCP
 W: Skills
 W: Middleware
 W: Instructions
-E: An *endpoint* is a web address where programs can ask for something. Agent Server offers them for what it runs: threads, runs, schedules, and *MCP*, a door for other AI apps. Skills, middleware and instructions are inside the agent.
+E: An *endpoint* is a web address where programs can ask for something. Agent Server offers them for what it runs: threads, runs, schedules, and *MCP*, a door for other AI apps. Skills, middleware, and instructions are inside the agent.
 id: agent-server-api-endpoints
 type: multiple_select
 section: deploy
@@ -2184,7 +2184,7 @@ tags: deployment
 source: [Agent Server: API reference](https://docs.langchain.com/langsmith/server-api-ref)
 source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: Before apps, MCP clients and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
+Q: Before apps, MCP clients, and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
 A: False
 E: An *endpoint* is a web address where programs can reach your agent. Each deployed agent gets them ready-made: an API for apps, one for *MCP*, the common plug for AI tools, and one for other agents.
 id: agent-server-comes-with-its-endpoints
@@ -2349,7 +2349,7 @@ section: deploy
 tags: defaults, deployment
 source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
-Q: Which database holds Agent Server's threads, runs, checkpoints and task queue by default?
+Q: Which database holds Agent Server's threads, runs, checkpoints, and task queue by default?
 A: PostgreSQL
 W: Redis
 W: MongoDB
@@ -2363,10 +2363,10 @@ source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/de
 
 Q: What does Agent Server use Redis for?
 A: Passing signals between its API servers and its workers
-W: Storing the threads, runs and checkpoints of its agents
+W: Storing the threads, runs, and checkpoints of its agents
 W: Keeping what an agent remembers from one thread to the next
 W: Holding the files that an agent writes while it works
-E: *Redis* is a very fast place for short-lived data. Agent Server uses it like a doorbell: "there's a new run", "stop this one". Whatever has to last, such as threads, memories and files, is kept elsewhere.
+E: *Redis* is a very fast place for short-lived data. Agent Server uses it like a doorbell: "there's a new run", "stop this one". Whatever has to last, such as threads, memories, and files, is kept elsewhere.
 id: agent-server-signals-through-redis
 section: deploy
 tags: deployment
@@ -2409,61 +2409,182 @@ source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/de
 
 ### Sandboxes
 
-Q: Using a sandbox requires developers to define a separate custom tool for every task an agent needs to perform.
+Q: To use a sandbox, you have to define a separate custom tool for each task that the agent should perform.
 A: False
-E: When an agent has a sandbox, it can write its own scripts to accomplish whatever task it needs to.
+E: A *sandbox* is an isolated computer for the agent. There it can write its own scripts and run them, so it can do many tasks that nobody built a tool for.
+id: sandbox-needs-no-tool-per-task
+section: build
+tags: tool-calling
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
 
-Q: What is a sandbox?
-A: An isolated computer your agent can use
+Q: What is a **sandbox**?
+A: An isolated computer that your agent can use
+W: A test copy of your agent that users can't see
+W: A long-term memory that all threads can read
+W: A list of the commands that your agent may run
+E: In a *sandbox*, the agent can create files and run code without touching your own servers. It isn't a place for trying out the agent: a live agent uses it for its everyday work.
+id: sandbox-definition
+section: build
+tags: terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandboxes](https://docs.langchain.com/langsmith/sandboxes)
 
-Q: Which of the following comes with every sandbox?
+Q: Which of these does every sandbox come with?
 A: A filesystem where the agent can create and edit files
 A: A shell where the agent can run commands
+W: A model that decides what the agent does next
+W: A database that holds the agent's long-term memory
+W: A chat window where users can talk to the agent
+E: A sandbox is an isolated computer for the agent. Like any computer, it has a *filesystem*, where files are kept, and a *shell*, which runs commands. The model, the memory, and the chat are outside it.
+id: what-every-sandbox-has
+type: multiple_select
+section: build
+tags: terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
 
-Q: Code executed in a sandbox can never access or modify your host servers.
+Q: Code that runs in a sandbox can't read or change the files on your own servers.
 A: True
+E: A *sandbox* is a computer of its own, separate from yours. If the agent runs bad code there, your files, your keys, and your other programs are out of reach.
+id: sandbox-protects-your-servers
+section: build
+tags: guardrails
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
+source: [LangSmith: sandboxes](https://docs.langchain.com/langsmith/sandboxes)
 
 Q: What is the name of the built-in tool that runs shell commands?
 A: `execute`
+W: `bash`
+W: `run_command`
+W: `terminal`
+E: A *shell* runs commands that you type, such as `pip install`. With `execute`, the agent can run them in its sandbox and read what they print. The Deep Agents harness has no tools with the other names.
+id: execute-runs-shell-commands
+section: build
+tags: harness, tool-calling
+source: [Deep Agents: tools](https://docs.langchain.com/oss/python/deepagents/tools)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What three built-in tools enable an agent to work within a sandbox?
-A: read_file
-A: write_file
-A: execute
-
-Q: What built-in tool enables an agent to run `git` within a sandbox?
+Q: Which tools of the Deep Agents harness let an agent work with files and commands in its sandbox?
+A: `read_file`
+A: `write_file`
 A: `execute`
+W: `task`
+W: `write_todos`
+E: With `read_file` and `write_file`, the agent handles files, and with `execute`, it runs commands. `task` hands work to a *subagent*, a helper agent, and `write_todos` only keeps a to-do list.
+id: built-in-tools-for-the-sandbox
+type: multiple_select
+section: build
+tags: harness, tool-calling
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Deep Agents: tools](https://docs.langchain.com/oss/python/deepagents/tools)
+source: [Deep Agents: overview](https://docs.langchain.com/oss/python/deepagents/overview)
 
-Q: Which of the following agents would benefit most from having a sandbox?
-A: A data analyst agent
-A: A report-writing agent
-A: A coding agent
-W: A support-bot agent
-E: A data agent can write whatever scripts it needs to analyze the data. A report-writing agent can generate as many files as it needs to complete the report. A coding agent can execute whatever tests it needs to ensure the code it wrote is good. A support bot shouldn't need a sandbox since it's just answering questions.
+Q: Your agent should run `git clone` in its sandbox. Which built-in tool does it use?
+A: `execute`
+W: `write_file`
+W: `grep`
+W: `task`
+E: `git` is a program that you start with a command, and `execute` runs any command in the sandbox's *shell*. `write_file` only creates files, `grep` only searches them, and `task` hands work to a subagent.
+id: git-runs-through-execute
+section: build
+tags: harness, tool-calling
+source: [Deep Agents: tools](https://docs.langchain.com/oss/python/deepagents/tools)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: An agent cannot install packages in its sandbox.
+Q: Which of these agents benefit most from a sandbox?
+A: A data analyst agent that calculates statistics
+A: A report-writing agent that creates documents
+A: A coding agent that tests its own code
+W: A support agent that answers simple questions
+W: A translation agent that replies in the chat
+E: A sandbox is an isolated computer for the agent. That helps when it works with files or runs code: analyzing data, creating documents, testing programs. Agents that only write chat messages don't need one.
+id: agents-that-benefit-from-a-sandbox
+type: multiple_select
+section: build
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+
+Q: An agent can't install packages in its sandbox by itself.
 A: False
-E: An agent has total control over its own sandbox environment, so it can install whatever it wants, including Python packages used by the Python scripts it writes.
+E: The agent can run any command in its sandbox. So if a script needs a *package*, ready-made code from other people, it can get that with `pip install`. You don't have to prepare everything beforehand.
+id: agent-installs-packages-in-its-sandbox
+section: build
+tags: tool-calling
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
+source: [LangSmith: sandboxes](https://docs.langchain.com/langsmith/sandboxes)
 
-Q: What sandbox provider do Managed Agents use?
+Q: Which sandbox provider does Managed Agents use?
 A: LangSmith Sandboxes
+W: Daytona Sandboxes
+W: E2B Sandboxes
+W: Modal Sandboxes
+E: LangSmith has sandboxes of its own, and Managed Agents uses those, so you need no account elsewhere. Daytona, E2B, and Modal are other providers. They work with agents that you build with the Deep Agents library.
+id: managed-agents-use-langsmith-sandboxes
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
 
-Q: When does Managed Agents create a sandbox?
+Q: When does Managed Agents create a sandbox for an agent?
 A: When the agent needs one for the first time
 W: When the user starts a new thread
+W: When you deploy the agent with `mda deploy`
+W: When the main agent calls a subagent
+E: Managed Agents opens a sandbox only when the agent first works with a file or runs a command. A *thread* is one conversation, and many of them, like a short chat, need no sandbox at all.
+id: sandbox-is-created-on-first-use
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: How does Managed Agents decide when to clean up existing sandboxes?
-A: Using the `idle_ttl_seconds` check
+Q: Which option of `define_sandbox` tells Managed Agents when to clean up an unused sandbox?
+A: `idle_ttl_seconds`
+W: `default_timeout`
+W: `snapshot_name`
+W: `proxy_config`
+E: *Idle* means unused, and *TTL* is short for "time to live": after that many seconds without use, the sandbox is deleted. `default_timeout` limits one command, `snapshot_name` picks the starting point, and `proxy_config` is about web requests.
+id: idle-ttl-decides-the-clean-up
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: How does Managed Agents allow you to customize the environment that sandboxes start from?
-A: Using a `setup.sh` script
-A: Using a `docker_image`
+Q: Which of these change the environment that new sandboxes start from?
+A: A `setup.sh` script in the `sandbox/` folder
+A: The `docker_image` argument of `define_sandbox`
+W: The `default_timeout` argument of `define_sandbox`
+W: The packages listed in `pyproject.toml`
+W: The rules written in `instructions.md`
+E: `docker_image` sets the *base image*, a system such as Linux with Python, and `setup.sh` can add packages to it. New sandboxes start from the result. Packages in `pyproject.toml` are for your agent's code, which runs outside the sandbox.
+id: ways-to-customize-a-sandbox
+type: multiple_select
+section: build
+tags: project-structure
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: What does a "sandbox proxy" do?
-A: Helps keep secrets and credentials out of sandboxes
+Q: What does a **sandbox proxy** do?
+A: It helps keep keys and other secrets out of the sandbox
+W: It saves a copy of the sandbox's files before they're deleted
+W: It lets several agents work in the same sandbox
+W: It prepares the sandbox, so that new ones start faster
+E: The proxy stands outside the sandbox and passes on its web requests. That's where it adds an API key, so code in the sandbox never gets to see it. A fast start is the job of a *snapshot*.
+id: what-the-sandbox-proxy-does
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: What must a developer do to declare a sandbox for an agent?
-A: Create a `sandbox/` directory with an `__init__.py` that calls out `define_sandbox`
+Q: What do you have to do to declare a sandbox for your agent?
+A: Create a `sandbox/__init__.py` that calls `define_sandbox`
+W: Create a `sandbox.py` next to `agent.py` that calls `define_sandbox`
+W: Create a `sandbox/SANDBOX.md` that describes the sandbox
+W: Run `mda sandbox create`, and then deploy your project again
+E: Managed Agents looks for the file `sandbox/__init__.py`. If it's there, the agent gets a *sandbox*, an isolated computer. A `sandbox.py` or a `SANDBOX.md` would go unnoticed, and there's no `mda sandbox create`.
+id: declare-a-sandbox
+section: build
+tags: project-structure
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
 Q: Which `sandbox/__init__.py` defines a valid sandbox while adhering to runtime conventions?
 A:
@@ -2475,125 +2596,403 @@ sandbox = define_sandbox(
     default_timeout=600,
 )
 ```
+W:
+```python
+from managed_deepagents import define_sandbox
 
-Q: What is `idle_ttl_seconds` in relation to a Managed Agents sandbox?
-A: How long a sandbox can sit unused before it is deleted
+my_sandbox = define_sandbox(
+    idle_ttl_seconds=600,
+    default_timeout=600,
+)
+```
+W:
+```python
+from deepagents import define_sandbox
 
-Q: When a sandbox is deleted, all files within that sandbox are stored in the LangSmith Agent Server.
+sandbox = define_sandbox(
+    idle_ttl_seconds=600,
+    default_timeout=600,
+)
+```
+W:
+```python
+sandbox = {
+    "idle_ttl_seconds": 600,
+    "default_timeout": 600,
+}
+```
+E: Three things must be right: `define_sandbox` comes from `managed_deepagents`, the file calls it, and the result is named `sandbox`, because that's the variable Managed Agents looks for. Each wrong file misses one of them.
+id: valid-sandbox-init-py
+section: build
+tags: project-structure
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+
+Q: What does `idle_ttl_seconds` set for a sandbox in Managed Agents?
+A: How long it can sit unused before it's deleted
+W: How long one command can run before it's stopped
+W: How long it can exist in total before it's deleted
+W: How long the agent waits for it before giving up
+E: It counts only the time in which nothing happens: with `idle_ttl_seconds=1800`, a sandbox is deleted after half an hour without use. One that's in use can live much longer. The limit for a single command is `default_timeout`.
+id: idle-ttl-seconds-definition
+section: build
+tags: deployment, terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+
+Q: When a sandbox is deleted, Agent Server keeps a copy of its files.
 A: False
+E: Deleting a sandbox deletes everything in it, and there's no way to get it back. *Agent Server*, the software that runs the agent, keeps the conversation itself, but not the files in the sandbox.
+id: deleted-sandbox-files-are-not-kept
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Agent Server: threads](https://docs.langchain.com/langsmith/use-threads)
 
-Q: What is `default_timeout` in relation to a Managed Agents sandbox?
-A: How long a single command can run in a sandbox before it is stopped
+Q: What does `default_timeout` set for a sandbox in Managed Agents?
+A: How long one command can run before it's stopped
+W: How long the sandbox can sit unused before it's deleted
+W: How long the agent can work on a message before it's stopped
+W: How long the proxy waits for a website before giving up
+E: A command can hang and never finish. With `default_timeout=60`, it's stopped after a minute, so the agent can go on. How long a sandbox may sit unused is up to `idle_ttl_seconds`.
+id: default-timeout-definition
+section: build
+tags: guardrails, terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: `mda init` creates a `sandbox/__init__.py` file by default.
+Q: `mda init` creates a `sandbox/__init__.py` by default.
 A: True
+E: `mda init` makes the files for a new project, and this one gives the agent a *sandbox*, an isolated computer. If your agent needs none, add `--no-sandbox`, or delete the `sandbox/` folder later.
+id: mda-init-adds-a-sandbox
+section: build
+tags: cli, defaults
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: Sandboxes are shared between threads.
+Q: An agent uses one sandbox for all of its threads.
 A: False
+E: A *thread* is one conversation, and each one gets a sandbox of its own. So files from one user's conversation don't turn up in another's. Within the thread, the agent keeps using the same sandbox.
+id: each-thread-has-its-own-sandbox
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: Sandboxes are shared between agents.
+Q: Two agents that you deploy separately work in the same sandbox.
 A: False
+E: A sandbox belongs to one *thread*, a conversation with one agent. So each agent works in its own, and can't read, change, or delete the other's files.
+id: separate-agents-have-separate-sandboxes
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: Sandboxes are shared between an agent and its subagents.
+Q: An agent and its subagents share one sandbox.
 A: True
+E: A *subagent* is a helper agent that does part of the work. Both see the same files, so the main agent can save its data once and let several helpers read it. They can also overwrite each other's files.
+id: agent-and-subagents-share-a-sandbox
+section: build
+tags: harness
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What should you do with things inside a sandbox that you want to persist or share between agents?
+Q: What should you do with things in a sandbox that you want to keep, or share with other agents?
 A: Move them out of the sandbox
+W: Save them in the sandbox's `/workspace` folder
+W: Let a subagent save them in the sandbox
+W: Raise the sandbox's `idle_ttl_seconds`
+E: A sandbox is deleted once nobody has used it for a while. A higher `idle_ttl_seconds` only puts that off, and a subagent works in the same sandbox. Download files, and save knowledge in the agent's *memory*.
+id: keep-results-outside-the-sandbox
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/managed-agents-subagents)
 
-Q: After a sandbox is deleted, it is gone permanently.
+Q: After a sandbox is deleted, it's gone permanently.
 A: True
+E: Deleting a sandbox can't be undone, and its conversation doesn't get a new one. To work with files and commands again, you start a new *thread*, which is a new conversation.
+id: deleted-sandbox-is-gone-for-good
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What is the default value for a sandbox's `default_timeout` and `idle_ttl_seconds`?
-A: 600
+Q: What is the default of both `default_timeout` and `idle_ttl_seconds`?
+A: 600 seconds (10 minutes)
+W: 60 seconds (1 minute)
+W: 1,800 seconds (30 minutes)
+W: 3,600 seconds (1 hour)
+E: After 10 minutes, a command that's still running is stopped, and a sandbox that nobody uses is deleted. Both options count in seconds, and you can set them to other values in `define_sandbox`.
+id: sandbox-time-limits-default-to-600
+section: build
+tags: defaults
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What's a good reason to raise the `default_timeout` value?
+Q: What's a good reason to raise `default_timeout`?
 A: Your agent runs a big test suite that takes longer than 10 minutes
+W: Your agent runs hundreds of short commands, one after another
+W: Your users often come back to a conversation after more than an hour
+W: Your agent calls a website that only answers with an API key
+E: The limit counts for each command on its own, and it's 10 minutes by default. One long test run would be cut off, but many short commands wouldn't. For users who come back later, raise `idle_ttl_seconds`.
+id: when-to-raise-default-timeout
+section: build
+tags: defaults, guardrails
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: Sandboxes are considered "managed configuration."
+Q: In a Managed Agents project, `sandbox/__init__.py` is **managed configuration**.
 A: True
-E: This is because you don't need to manually declare the sandbox in your `agent.py` file. As long as a valid `sandbox/__init__.py` file exists, the sandbox is detected and created automatically by the Managed Agents framework.
+E: Managed Agents finds the file by itself and turns on the sandbox, so you don't import it in `agent.py`. *Application code*, such as your own tools, only takes effect when `agent.py` imports it.
+id: sandbox-is-managed-configuration
+section: build
+tags: project-structure, terminology
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: Every sandbox starts from a:
-A: Base image
+Q: What does LangChain call the environment that a sandbox's `setup.sh` runs on?
+A: The base image
+W: The snapshot
+W: The registry
+W: The proxy
+E: The *base image* is a frozen copy of a whole system, such as Linux with Python. `setup.sh` runs on it once, and the result is saved as the *snapshot*. A *registry* is the place where images are stored.
+id: base-image-definition
+section: build
+tags: terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandbox snapshots](https://docs.langchain.com/langsmith/sandbox-snapshots)
 
 Q: What is LangSmith's default base image for sandboxes?
-A: An Ubuntu OS with Python, git, and curl installed
+A: Ubuntu with Python, Git, and curl
+W: Ubuntu with nothing but a shell
+W: Alpine Linux with Python and Git
+W: The image that your deployment runs on
+E: *Ubuntu* is a common version of Linux. LangSmith adds programs that agents often need: Python runs scripts, Git manages code, and curl calls web addresses. So the agent can start working without installing them first.
+id: default-sandbox-base-image
+section: build
+tags: defaults
+source: [LangSmith: sandbox snapshots](https://docs.langchain.com/langsmith/sandbox-snapshots)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: When does the `setup.sh` script run?
-A: After `mda deploy` is called
-A: After `mda dev` is called
-W: At the start of each thread
-W: After a sandbox is created
-E: The `setup.sh` is run only once per deployment. After it is run, the Managed Agents system saves the result as a "snapshot."
+Q: When can a sandbox's `setup.sh` run?
+A: When you run `mda deploy`
+A: When you run `mda dev`
+W: When you run `mda init`
+W: When a user starts a new thread
+W: When the agent gets a new sandbox
+E: `setup.sh` prepares the environment once, and the result is saved as a *snapshot*. New sandboxes are copied from it, so they skip the script. Deploying again reuses the snapshot, too, until you change `setup.sh`.
+id: when-setup-sh-runs
+type: multiple_select
+section: build
+tags: cli, deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What is a "snapshot" in relation to sandboxes?
-A: The cached result of the `setup.sh` running in the sandbox's base image
+Q: What is a sandbox **snapshot** in Managed Agents?
+A: The saved result of running `setup.sh` on the base image
+W: An automatic backup of a sandbox, made before it's deleted
+W: A picture of the sandbox's screen that the agent can look at
+W: A record of the agent's progress, saved after each step
+E: `setup.sh` installs packages once, and the finished environment is saved as a snapshot, ready to be copied. It isn't a backup: files that an agent creates later don't get into it. The agent's saved progress is a *checkpoint*.
+id: sandbox-snapshot-definition
+section: build
+tags: terminology
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangGraph: checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
 
-Q: When an agent needs a new sandbox, it copies what?
-A: Your sandbox's snapshot
-W: Your sandbox's base image
-W: Your `script.sh` file
+Q: Your project has a `sandbox/setup.sh`. What is each new sandbox a copy of?
+A: The snapshot
+W: The base image
+W: The `setup.sh` file
+W: The last sandbox that the agent used
+E: The *snapshot* is the base image plus everything that `setup.sh` installed, saved once. A copy of it is ready at once. The base image alone would lack those packages, and running `setup.sh` again each time would be slow.
+id: new-sandboxes-copy-the-snapshot
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What are benefits of sandbox snapshots?
-A: Agents run faster because nothing gets installed at run time
-A: Agents behave more consistently since the same tools are installed all of them
+Q: What are the benefits of sandbox snapshots?
+A: Agents start working sooner, because nothing has to be installed first
+A: Agents behave more consistently, because all sandboxes start with the same packages
+W: API keys are safer, because code in the sandbox never sees them
+W: Results last longer, because deleted sandboxes can be restored
+W: Agents work together more easily, because they share one sandbox
+E: The packages are installed once, and each new sandbox is a copy of the result. That saves time and gives every sandbox the same start. A snapshot holds no later work, and keys are the job of the *proxy*.
+id: snapshot-benefits
+type: multiple_select
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandbox snapshots](https://docs.langchain.com/langsmith/sandbox-snapshots)
 
-Q: Values in your `.env` file are accessible within sandboxes.
+Q: From its sandbox, an agent can read the values in your `.env` file.
 A: False
+E: `.env` holds keys, and a key in the sandbox could leak, so Managed Agents doesn't pass them on. If a request from the sandbox needs a key, the sandbox *proxy* can add it on the way out.
+id: env-values-stay-out-of-the-sandbox
+section: deploy
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes)
 
-Q: Values in your `.env` file are accessible while `setup.sh` is running.
+Q: While `setup.sh` runs, it can use the values in your `.env` file.
 A: True
+E: For example, the script can use a *token*, a kind of password, to fetch private code. But it must not write a secret to a file: everything on disk ends up in the *snapshot*, and so in each new sandbox.
+id: setup-sh-can-use-env-values
+section: deploy
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What does the `docker_image` argument do in the `define_sandbox` function?
-A: Allows you to use a base image different than the one LangSmith provides
+Q: What does the `docker_image` argument of `define_sandbox` do?
+A: It replaces LangSmith's default base image with another one
+W: It sets the image that your agent is deployed with
+W: It lets the agent start Docker containers in its sandbox
+W: It saves the finished sandbox as a new Docker image
+E: The *base image* is a frozen copy of a whole system, such as Linux with Python. With `docker_image`, you pick your own. The agent itself runs on a server outside the sandbox, so its deployment doesn't change.
+id: docker-image-sets-the-base-image
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
-Q: What does the `registry` argument do in the `define_sandbox` function?
-A: Allows your sandbox to use a Docker image from a private registry as its base image
+Q: What is the `registry` argument of `define_sandbox` for?
+A: It lets a sandbox use a base image from a private registry
+W: It lists the websites that the sandbox is allowed to reach
+W: It lists the packages that are installed in each new sandbox
+W: It publishes the sandbox's snapshot, so that others can use it
+E: A *registry* is a store for Docker images. A private one asks for a login, so `registry` says where it is, which username to use, and where the password is kept. The password itself stays out of the file.
+id: registry-is-for-private-images
+section: build
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
 Q: Where does the sandbox proxy sit?
 A: Between the sandbox and the internet
+W: Between the user and the agent
+W: Between the agent and its model
+W: Between the agent and its subagents
+E: A *proxy* is a go-between that passes on requests. This one stands outside the sandbox, on the way to the web. There it can add an API key to a request, or block a website that isn't allowed.
+id: where-the-sandbox-proxy-sits
+section: build
+tags: deployment
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 
 Q: What goes through the sandbox proxy?
-A: All web requests
+A: All web requests that leave the sandbox
+W: All shell commands that run in the sandbox
+W: All messages that users send to the agent
+W: All files that the agent writes in the sandbox
+E: The proxy is the sandbox's way out to the web, so it can add keys to requests and block websites. Commands and files stay inside the sandbox, and users' messages go straight to the agent.
+id: what-goes-through-the-sandbox-proxy
+section: build
+tags: deployment
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: What does the sandbox proxy allow a developer to safely add to outgoing web requests?
+Q: What can the sandbox proxy add to outgoing web requests, so that a key stays out of the sandbox?
 A: Headers
+W: Query parameters
+W: Form fields
+W: File attachments
+E: A *header* is a line of extra information that travels with a web request, such as `Authorization` with an API key. The proxy adds it outside the sandbox, so code in the sandbox never sees the key.
+id: sandbox-proxy-adds-headers
+section: deploy
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: The sandbox proxy controls which websites a sandbox can reach.
+Q: The sandbox proxy can control which websites a sandbox reaches.
 A: True
-E: The sandbox proxy has an "allow list".
+E: You give the proxy either an *allow list*, so that the sandbox reaches only the addresses on it, or a *deny list*, which blocks the ones on it. Using both at once isn't possible.
+id: sandbox-proxy-controls-websites
+section: build
+tags: guardrails
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: LangSmith workspace secrets are stored directly inside your project's `.env` file.
+Q: LangSmith **workspace secrets** are the keys in your project's `.env` file.
 A: False
+E: Workspace secrets are saved in LangSmith's settings, for everyone in one *workspace*, a team's own area there. `.env` is a file in your project, and its values go only to that project's deployment.
+id: workspace-secrets-are-not-env-values
+section: deploy
+tags: deployment, terminology
+source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: What can you use instead of workspace secrets?
-A: Connections
+Q: What can you use in the sandbox proxy's headers instead of a workspace secret?
+A: A connection
+W: A snapshot
+W: An allow list
+W: A private registry
+E: A *connection* is a saved login to another service, such as GitHub. It can belong to the user who's asking, so that the agent acts in their name. A workspace secret is the same for everyone.
+id: connection-instead-of-workspace-secret
+section: deploy
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Which of the following is a valid configuration of a sandbox proxy?
+Q: Which of these is a valid configuration of the sandbox proxy?
 A:
 ```python
-# sandbox/__init__.py
-from managed_deepagents import define_sandbox
-
-sandbox = define_sandbox(
-    proxy_config={
-        "rules": [
-            {
-                "name": "openai-api",
-                "match_hosts": ["api.openai.com"],
-                "headers": [
-                    {
-                        "name": "Authorization",
-                        "type": "workspace_secret",
-                        "value": "Bearer {OPENAI_API_KEY}",
-                    },
-                ],
-            },
-        ],
-        "access_control": {"allow_list": ["api.openai.com"]},
+proxy_config = {
+    "rules": [{
+        "name": "openai-api",
+        "match_hosts": ["api.openai.com"],
+        "headers": [{
+            "name": "Authorization",
+            "type": "workspace_secret",
+            "value": "Bearer {OPENAI_API_KEY}",
+        }],
+    }],
+    "access_control": {
+        "allow_list": ["api.openai.com"],
     },
-)
+}
 ```
+W:
+```python
+proxy_config = {
+    "rules": [{
+        "name": "openai-api",
+        "match_hosts": ["https://api.openai.com"],
+        "headers": [{
+            "name": "Authorization",
+            "type": "workspace_secret",
+            "value": "Bearer {OPENAI_API_KEY}",
+        }],
+    }],
+    "access_control": {
+        "allow_list": ["api.openai.com"],
+    },
+}
+```
+W:
+```python
+proxy_config = {
+    "rules": [{
+        "name": "openai-api",
+        "match_hosts": ["api.openai.com"],
+        "headers": {
+            "Authorization": "Bearer {OPENAI_API_KEY}",
+        },
+    }],
+    "access_control": {
+        "allow_list": ["api.openai.com"],
+    },
+}
+```
+W:
+```python
+proxy_config = {
+    "rules": [{
+        "name": "openai-api",
+        "match_hosts": ["api.openai.com"],
+        "headers": [{
+            "name": "Authorization",
+            "type": "workspace_secret",
+            "value": "Bearer {OPENAI_API_KEY}",
+        }],
+    }],
+    "access_control": {
+        "allow_list": ["api.openai.com"],
+        "deny_list": ["example.com"],
+    },
+}
+```
+E: A rule lists `match_hosts` as bare names, without `https://`, and each header has a `name`, a `type`, and a `value`. `access_control` takes an allow list or a deny list, not both. Each wrong configuration breaks one of these rules.
+id: valid-sandbox-proxy-config
+section: deploy
+tags: deployment
+source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
 #### Connections
 

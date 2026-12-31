@@ -6,11 +6,12 @@ Only bootstrap configures telemetry. Slices only ever call `set_attributes`.
 from collections.abc import Mapping
 from typing import Any
 
+import httpx2
 from fastapi import FastAPI
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+from opentelemetry.instrumentation.httpx import HTTPX2ClientInstrumentor, HTTPXClientInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
@@ -23,6 +24,11 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 # Where the instrumentation records the caller's IP address, which is personal data:
 # the current attribute name, then the names in the newer semantic conventions.
 CLIENT_IP_ATTRIBUTES = ("net.peer.ip", "client.address", "network.peer.address")
+
+# Where it records the request's address with its query, again with the newer names. WorkOS sends
+# a visitor back to an address below SIGN_IN_PATH that holds a one-time code.
+ADDRESS_ATTRIBUTES = ("http.url", "http.target", "url.full", "url.query")
+SIGN_IN_PATH = "/api/sign-in"
 
 # Matches every URL without /api/ in it. The browser already traces page loads.
 NOT_THE_API = "^(?!.*/api/)"
@@ -73,11 +79,17 @@ def configure_telemetry(
     return provider
 
 
-def _redact_client_ip(span: Span, scope: dict[str, Any]) -> None:
-    """Overwrite the caller's IP address. A span's attributes can't be removed, only replaced."""
-    recorded = span.attributes if isinstance(span, ReadableSpan) else None
-    for name in CLIENT_IP_ATTRIBUTES:
-        if name in (recorded or {}):
+def _redact(span: Span, scope: dict[str, Any]) -> None:
+    """Overwrite the caller's IP address, and the query of a sign-in.
+
+    A span's attributes can't be removed, only replaced.
+    """
+    recorded = (span.attributes if isinstance(span, ReadableSpan) else None) or {}
+    hidden = CLIENT_IP_ATTRIBUTES
+    if scope["path"].startswith(SIGN_IN_PATH):
+        hidden += ADDRESS_ATTRIBUTES
+    for name in hidden:
+        if name in recorded:
             span.set_attribute(name, "redacted")
 
 
@@ -85,7 +97,7 @@ def instrument_app(app: FastAPI, provider: TracerProvider) -> None:
     FastAPIInstrumentor.instrument_app(
         app,
         tracer_provider=provider,
-        server_request_hook=_redact_client_ip,
+        server_request_hook=_redact,
         excluded_urls=NOT_THE_API,
     )
 
@@ -134,6 +146,11 @@ def instrument_engine(engine: Engine, provider: TracerProvider) -> None:
 def instrument_httpx(provider: TracerProvider) -> None:
     """Trace outgoing HTTP calls. This patches every httpx client in the process."""
     HTTPXClientInstrumentor().instrument(tracer_provider=provider)
+
+
+def instrument_httpx2_client(client: httpx2.Client, provider: TracerProvider) -> None:
+    """Trace the calls of one client. The SDK of WorkOS uses httpx2, which is another package."""
+    HTTPX2ClientInstrumentor.instrument_client(client, tracer_provider=provider)
 
 
 def set_attributes(attrs: Mapping[str, str | bool | int | float]) -> None:

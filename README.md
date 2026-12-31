@@ -1,4 +1,4 @@
-# Unofficial LangChain certification practice quiz
+# Unofficial LangChain Certification Practice Quiz
 
 This website is free to use. Its questions are based on LangChain Academy's content, not on the actual exam, and are still under construction. The website has no affiliation with LangChain or the certification exam.
 
@@ -6,7 +6,7 @@ This website is free to use. Its questions are based on LangChain Academy's cont
 
 A practice quiz for people preparing for the LangChain Academy certification exam. It is still being built, and the questions are not finished yet.
 
-It has a React frontend, a FastAPI backend and a PostgreSQL database, with every user action traced in Honeycomb.
+It has a React frontend, a FastAPI backend, and a PostgreSQL database, with every user action traced in Honeycomb.
 
 ## Run it locally
 
@@ -24,6 +24,8 @@ Then start each of these in its own terminal, and open http://localhost:5173:
 make dev-backend
 make dev-frontend
 ```
+
+Signing in works with WorkOS's emulator, without an account there. Start `make dev-workos` as well, and the backend with `make dev-backend workos=emulator`.
 
 Tracing is optional: without Honeycomb keys in the two env files, the app runs and sends nothing.
 

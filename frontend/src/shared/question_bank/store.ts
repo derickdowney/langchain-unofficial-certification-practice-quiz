@@ -2,6 +2,8 @@
 import { withDatabase } from "@/shared/database";
 import { BANK_FORMAT, type QuestionBank } from "@/shared/question_bank/bank";
 
+// `null` is the browser's own database. Every account uses the copy there, so it's downloaded only once.
+
 export interface StoredBank {
   bank: QuestionBank;
   /** Exactly as the server sent it, because a proxy may have added `W/`. */
@@ -17,7 +19,7 @@ function isReadable(stored: unknown): stored is StoredBank {
 /** Gives `null` when there is no copy this code can read, or when IndexedDB doesn't work. */
 export async function readStoredBank(): Promise<StoredBank | null> {
   try {
-    const stored = await withDatabase((db) => db.get("bank", "current"));
+    const stored = await withDatabase(null, (db) => db.get("bank", "current"));
     return isReadable(stored) ? stored : null;
   } catch {
     return null;
@@ -26,7 +28,7 @@ export async function readStoredBank(): Promise<StoredBank | null> {
 
 export async function saveBank(stored: StoredBank): Promise<void> {
   try {
-    await withDatabase((db) => db.put("bank", stored, "current"));
+    await withDatabase(null, (db) => db.put("bank", stored, "current"));
   } catch {
     // The app works without a copy. The next visit downloads the bank again.
   }

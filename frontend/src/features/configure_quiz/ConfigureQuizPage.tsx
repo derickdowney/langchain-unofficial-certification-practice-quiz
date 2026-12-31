@@ -39,6 +39,12 @@ interface ConfigureQuizPageProps {
   minigame: { bestScore: number | null; onStart: () => void };
   /** The mode that is chosen at first. */
   firstMode?: QuizMode;
+  /** The way to sign in, or to sign out. It's below "Start quiz", after the links to the history. */
+  accountControl: ReactNode;
+  /** There are quizzes that could move into the account. The history page has the button for it, so it's there then. */
+  hasQuizzesToMove?: boolean;
+  /** Shown at the top: that signing in didn't work, or that the account was deleted or is full. */
+  notice?: ReactNode;
   /**
    * Shown above the settings: each unfinished quiz, to continue or delete. The settings wait while it's
    * undefined, or "Start quiz" could replace one of them without asking.
@@ -48,6 +54,7 @@ interface ConfigureQuizPageProps {
 
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
+  notice,
   continueQuiz,
   ...setup
 }: ConfigureQuizPageProps) {
@@ -55,13 +62,14 @@ export function ConfigureQuizPage({
     <main>
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
+      {notice}
       {continueQuiz}
       <BankStatus {...setup} waiting={continueQuiz === undefined} />
     </main>
   );
 }
 
-type SetupProps = Omit<ConfigureQuizPageProps, "continueQuiz">;
+type SetupProps = Omit<ConfigureQuizPageProps, "notice" | "continueQuiz">;
 
 function BankStatus({ waiting, ...setup }: SetupProps & { waiting: boolean }) {
   const state = useQuestionBank();
@@ -90,6 +98,8 @@ function QuizSetup({
   onStart,
   minigame,
   firstMode = "practice",
+  accountControl,
+  hasQuizzesToMove = false,
 }: SetupProps & { bank: QuestionBank }) {
   const [mode, setMode] = useState(firstMode);
   // Each mode has a choice of its own, so switching back loses nothing.
@@ -102,7 +112,8 @@ function QuizSetup({
   const [closed, setClosed] = useState<readonly string[]>(SECTIONS);
   const tree = useMemo(() => topicTree(bank), [bank]);
   const tags = useMemo(() => tagsInUse(bank.questions), [bank]);
-  const attempts = useAttempts();
+  const history = useAttempts();
+  const attempts = history?.status === "ready" ? history.data : undefined;
   const missed = useMemo(
     () => missedQuestions(bank.questions, attempts ?? []),
     [bank, attempts],
@@ -111,6 +122,9 @@ function QuizSetup({
   const lastRowRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
+  // Before the first finished quiz, there would be nothing to see. But if the account's quizzes couldn't be
+  // loaded, it's there that the visitor learns of it, and can try again.
+  const hasHistory = history?.status === "error" || !!attempts?.length;
   const exam = mode === "exam";
   const startsGame = exam && playing && hasEveryStar(best);
   // An exam has only a choice of topics. All of them are saved as none, which is how the history knows an
@@ -230,11 +244,13 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
-      {/* Before the first finished quiz, there would be nothing to see. */}
-      {attempts !== undefined && attempts.length > 0 && (
+      {history && (
         <p className="history-links">
-          <Link to="/history">Your history</Link>
-          <Link to="/progress">Your progress</Link>
+          {(hasHistory || hasQuizzesToMove) && (
+            <Link to="/history">Your history</Link>
+          )}
+          {hasHistory && <Link to="/progress">Your progress</Link>}
+          {accountControl}
         </p>
       )}
     </form>

@@ -2,6 +2,7 @@
 *
 !backend
 !frontend
+!question-bank.json
 
 # Env files hold real keys, and Vite would build frontend/.env.local into the public JavaScript.
 **/.env

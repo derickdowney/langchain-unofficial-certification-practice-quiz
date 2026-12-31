@@ -5,17 +5,18 @@ import {
   answerQuestion,
   isFinished,
   nextQuestion,
-  otherTabNotice,
   quizAttributes,
+  quizNotice,
   showsNotice,
   toAttempt,
-  type OtherTabNotice,
   type Quiz,
+  type QuizNotice,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { QuizArrows } from "@/features/take_quiz/QuizArrows";
-import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
-import { saveAttempt } from "@/shared/attempts/store";
+import { useQuizPage, useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import { AccountContext, useAccount } from "@/shared/account/useAccount";
+import { useSaveAttempt } from "@/shared/attempts/useAttempts";
 import { isCorrect, percent } from "@/shared/grading";
 import type { BankQuestion } from "@/shared/question_bank/bank";
 import { withLatestExplanations } from "@/shared/question_bank/explanations";
@@ -33,11 +34,26 @@ interface TakeQuizPageProps {
  * The saved quiz, which "Start quiz" creates. It holds its own questions, so it doesn't change
  * when a newer bank arrives, and it goes on while the API is down. Only the explanations are the bank's
  * latest, once it's there.
+ *
+ * It stays with the account that the page was opened with, and so do its results. The server may say only
+ * later who is signed in, and the quiz must not vanish then.
  */
-export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
-  const { quiz, take } = useSavedQuiz(mode, { keepResults: true });
+export function TakeQuizPage(props: TakeQuizPageProps) {
+  const account = useAccount();
+  const [openedWith] = useState(account);
+  return (
+    <AccountContext value={openedWith}>
+      <SavedQuizPage {...props} />
+    </AccountContext>
+  );
+}
+
+function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
+  const { quiz, take } = useSavedQuiz(mode);
+  const saveAttempt = useSaveAttempt();
   const state = useQuestionBank();
-  const [notice, setNotice] = useState<OtherTabNotice | null>(null);
+  const [notice, setNotice] = useState<QuizNotice | null>(null);
+  useQuizPage(mode, setNotice);
   if (quiz === undefined) {
     return (
       <main>
@@ -57,7 +73,7 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     }
     const { before, after, saved } = taken;
     if (saved !== after) {
-      setNotice(otherTabNotice(saved, before));
+      setNotice(quizNotice(saved, before, "in another tab"));
       return null;
     }
     return after;
@@ -66,7 +82,10 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
   // Both record only a step that counts, so no answer is recorded twice, and no quiz is saved twice.
 
   async function answer(selected: number[]) {
-    const answered = await go((current) => answerQuestion(current, selected));
+    const now = new Date().toISOString();
+    const answered = await go((current) =>
+      answerQuestion(current, selected, now),
+    );
     if (!answered) {
       return;
     }
@@ -88,7 +107,7 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     }
     // Here, on "See results", and not in an effect, which would run again after a refresh.
     void saveAttempt(
-      toAttempt(moved, new Date().toISOString()),
+      toAttempt(moved, moved.finishedAt ?? new Date().toISOString()),
       moved.questions,
     );
     const correct = answeredQuestions(moved).filter(({ question, selected }) =>
@@ -104,7 +123,7 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     });
   }
 
-  // Each question starts afresh, also if the quiz has got there in another tab.
+  // Each question starts afresh, also if the quiz has got there in another tab or on another device.
   const place = `${quiz.id} ${quiz.position}`;
   return (
     <main>
@@ -113,7 +132,7 @@ export function TakeQuizPage({ mode, renderResults }: TakeQuizPageProps) {
           key={`notice ${place}`} // Or the next question would leave it above the window.
           ref={scrollIntoView}
           role="alert"
-          className="quiz-notice"
+          className="notice quiz-notice"
         >
           {notice.text}
         </p>
