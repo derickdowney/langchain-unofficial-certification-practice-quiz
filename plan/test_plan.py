@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import plan
@@ -156,6 +157,13 @@ def test_paths_must_exist_from_the_root_or_from_the_document(root: Path):
     assert problems(root, text, "backend/CLAUDE.md") == [
         "backend/CLAUDE.md: `shared/gone.py` doesn't exist"
     ]
+
+
+def test_what_git_ignores_may_be_missing(root: Path):
+    subprocess.run(["git", "init", "-q", root], check=True)
+    (root / ".gitignore").write_text("results/\n.env\n")
+    text = "`backend/results/` `backend/.env` `backend/gone/`"
+    assert problems(root, text) == ["CLAUDE.md: `backend/gone/` doesn't exist"]
 
 
 def test_commands_must_exist(root: Path):
