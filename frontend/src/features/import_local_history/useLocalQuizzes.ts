@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { moveQuizzes } from "@/features/import_local_history/moveQuizzes";
-import { saveAnswer } from "@/features/import_local_history/store";
+import { saveDeclinedMove } from "@/shared/account/declinedMove";
 import { useOwner } from "@/shared/account/useAccount";
 import type { AccountQuiz } from "@/shared/attempts/attempt";
 import { readAttempts } from "@/shared/attempts/store";
@@ -92,7 +92,7 @@ export function useLocalQuizzes(inProgress: QuizzesInProgress): LocalQuizzes {
       if (account === null || moving) {
         return;
       }
-      saveAnswer(account, false);
+      saveDeclinedMove(account, false);
       mutate({ account, quizzes });
     },
   };

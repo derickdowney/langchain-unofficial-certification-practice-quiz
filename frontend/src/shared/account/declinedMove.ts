@@ -1,7 +1,7 @@
 /**
  * The accounts that have left the browser's own quizzes where they are, in `localStorage`. So the app asks each of
- * them only once, also after signing out and in again. It's the only thing of an account that stays by then, and
- * just its ID.
+ * them only once, also after signing out and in again (`import_local_history`). It's the only thing of an account
+ * that stays by then, and just its ID. When the account is deleted, that goes too.
  */
 const KEY = "local-history-stays";
 
@@ -14,20 +14,20 @@ function read(): string[] {
   }
 }
 
-export function hasSaidNo(account: string): boolean {
+export function hasDeclinedMove(account: string): boolean {
   return read().includes(account);
 }
 
 /** Remembers a "No", or forgets an earlier one. */
-export function saveAnswer(account: string, saidNo: boolean): void {
-  if (saidNo === hasSaidNo(account)) {
+export function saveDeclinedMove(account: string, declined: boolean): void {
+  if (declined === hasDeclinedMove(account)) {
     return;
   }
   const others = read().filter((id) => id !== account);
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify(saidNo ? [...others, account] : others),
+      JSON.stringify(declined ? [...others, account] : others),
     );
   } catch {
     // Storage is blocked, so the app asks again.

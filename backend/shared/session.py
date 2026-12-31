@@ -172,11 +172,18 @@ class Sessions:
             self._remember(session, session.refresh_token)
 
     def forget(self, session: UserSession) -> None:
+        self._forget(lambda known: known.session_id == session.session_id)
+
+    def forget_user(self, user_id: str) -> None:
+        """Forget every session of a user who was deleted, from all of their devices."""
+        self._forget(lambda known: known.user_id == user_id)
+
+    def _forget(self, is_over: Callable[[UserSession], bool]) -> None:
         with self._lock:
             self._confirmed = {
                 token: known
                 for token, known in self._confirmed.items()
-                if known.session.session_id != session.session_id
+                if not is_over(known.session)
             }
 
     def _renew(self, session: UserSession) -> Result[UserSession, Literal["ended", "no_answer"]]:

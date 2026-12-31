@@ -25,6 +25,8 @@ export class FakeServer {
   questions: BankQuestion[] = [];
   /** Whose session the browser has. */
   signedIn: Account | null;
+  /** The IDs of the accounts that were deleted. */
+  readonly deleted = new Set<string>();
 
   constructor(signedIn: Account | null) {
     this.signedIn = signedIn;
@@ -36,8 +38,13 @@ export class FakeServer {
   ): Promise<Response> => {
     const [path, query] = url.replace("/api", "").split("?");
     this.requests.push(`${method} ${path}`);
-    if (path === "/me") {
-      return Response.json({ user: this.signedIn });
+    const user = new Headers(headers).get("X-User-Id");
+    if (path === "/me" && method === "GET") {
+      const deleted = !this.signedIn && this.deleted.has(user ?? "");
+      return Response.json({
+        user: this.signedIn,
+        ...(deleted && { deleted }),
+      });
     }
     if (path === "/question-bank") {
       return Response.json(this.bank);
@@ -51,9 +58,14 @@ export class FakeServer {
         ? new Response(null, { status: 422 })
         : Response.json({ questions });
     }
-    const user = new Headers(headers).get("X-User-Id");
     if (user === null || user !== this.signedIn?.id) {
       return new Response(null, { status: 401 });
+    }
+    if (path === "/me") {
+      this.quizzes.clear();
+      this.deleted.add(user);
+      this.signedIn = null;
+      return new Response(null, { status: 204 });
     }
     const [, id] = path.match(/^\/attempts\/([^/]+)/) ?? [];
     const sent = body ? JSON.parse(body as string) : null;

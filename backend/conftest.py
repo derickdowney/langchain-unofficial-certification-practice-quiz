@@ -91,29 +91,30 @@ class FakeWorkOS:
 
     def __init__(self) -> None:
         self.requests: list[httpx2.Request] = []
-        self.respond: Callable[[httpx2.Request], httpx2.Response] = self.give_session
+        self.respond: Callable[[httpx2.Request], httpx2.Response] = self.answer
+        # The users that it doesn't have any more, by their ID. It has any other.
+        self.deleted: set[str] = set()
         self._answers = 1
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         return self.respond(request)
 
-    def give_session(self, request: httpx2.Request) -> httpx2.Response:
-        """Sign someone in, or renew their session.
+    def answer(self, request: httpx2.Request) -> httpx2.Response:
+        _, is_user, user_id = request.url.path.partition("/users/")
+        if not is_user:
+            return self.give_session(request)
+        if user_id in self.deleted:
+            return httpx2.Response(404, json={"code": "entity_not_found"})
+        if request.method == "DELETE":
+            self.deleted.add(user_id)
+            return httpx2.Response(200)
+        return httpx2.Response(200, json=self.user(user_id))
 
-        As strict as the emulator: a renewed session has a new refresh token (`refresh_2`, then
-        `refresh_3`), and the old one doesn't count any more.
-        """
-        asked = json.loads(request.content)
-        if asked["grant_type"] == "refresh_token":
-            if asked["refresh_token"] != f"refresh_{self._answers}":
-                return httpx2.Response(400, json={"error": "invalid_grant"})
-            self._answers += 1
-
-        claims = {"sub": "user_1", "sid": "session_1"}
-        user = {
+    def user(self, user_id: str) -> dict[str, Any]:
+        return {
             "object": "user",
-            "id": "user_1",
+            "id": user_id,
             "email": "you@example.com",
             "email_verified": True,
             "first_name": None,
@@ -124,10 +125,24 @@ class FakeWorkOS:
             "created_at": "2026-12-30T00:00:00.000Z",
             "updated_at": "2026-12-30T00:00:00.000Z",
         }
+
+    def give_session(self, request: httpx2.Request) -> httpx2.Response:
+        """Sign someone in, or renew their session. It's always `user_1`.
+
+        As strict as the emulator: a renewed session has a new refresh token (`refresh_2`, then
+        `refresh_3`), and the old one doesn't count any more. Nor does any of a deleted user.
+        """
+        asked = json.loads(request.content)
+        if asked["grant_type"] == "refresh_token":
+            if asked["refresh_token"] != f"refresh_{self._answers}" or "user_1" in self.deleted:
+                return httpx2.Response(400, json={"error": "invalid_grant"})
+            self._answers += 1
+
+        claims = {"sub": "user_1", "sid": "session_1"}
         return httpx2.Response(
             200,
             json={
-                "user": user,
+                "user": self.user("user_1"),
                 "access_token": jwt.encode(claims, "a key that nobody checks, 32 bytes"),
                 "refresh_token": f"refresh_{self._answers}",
             },
@@ -233,13 +248,14 @@ def open_api(
     user_id: str = "user_1",
     provider: TracerProvider | None = None,
     just_checked: bool = True,
+    sign_in: SignInDeps | None = None,
 ) -> TestClient:
     """The API, with a client that is signed in as this user.
 
     With `just_checked=False`, the first request asks WorkOS and brings a new cookie. Then the user
     can only be `user_1`.
     """
-    sign_in = workos.make_deps(provider)
+    sign_in = sign_in or workos.make_deps(provider)
     session = UserSession(
         user_id=user_id, session_id="session_1", email="you@example.com", refresh_token="refresh_1"
     )

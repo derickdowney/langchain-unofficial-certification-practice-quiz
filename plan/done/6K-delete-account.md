@@ -45,3 +45,12 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 - The owner has read the text on the page and approved it, in both themes and on a phone.
 - On the live site, the owner signs in with a second email, takes a quiz and deletes the account. WorkOS no longer lists that user, and this shows 0: `SELECT count(*) FROM attempts WHERE user_id = '…'`, in Neon's console.
 - WorkOS's sign-in page has the link, and it leads to the text.
+
+## Outcome
+- **The other devices ask.** Each page load names the account that the browser remembers. If nobody is signed in, the server asks WorkOS whether that user still exists. If not, the page deletes its copy too, and says why (`leaveDeletedAccount.ts`). That also helps if only the answer to the deletion got lost.
+- **If the session is over before the "Yes",** the page says that the account was not deleted.
+- **`https://langchain-quiz.com/about#sign-in` leads straight to the text,** so WorkOS gets this address, and not only `/about`. Of the three browsers, only Firefox jumps there by itself.
+- **Tried with the real WorkOS,** in Staging: deleting takes less than a second, every session of the user ends, and the next sign-in shows WorkOS's normal page. The same email address gets a new ID.
+- **`import_local_history/store.ts` is now `shared/account/declinedMove.ts`,** because `shared/` has to forget the "No" as well. The three notices share the class `.notice`.
+- **A test of 6M** read a question before the page had marked its answer, and failed once. It waits now.
+- **Left for the owner, after the release:** the link at WorkOS, and deleting an account on the live site.

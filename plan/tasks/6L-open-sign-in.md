@@ -13,6 +13,7 @@ Visitors find the way to sign in. Everything behind it has been live for a while
 - **The row below "Start quiz"** is only there with a finished quiz or an account (6D). With this task, everybody has it. `SetupRoute.tsx` decides what it has for the account (`accountControl`).
 - **`frontend/src/app/keys.test.tsx`** checks that the start page has no new keys.
 - **A first visit should stay as simple as it is.** So the link is small, and nothing explains it there.
+- **The About page says what an account keeps,** below "If you sign in" (6K). It doesn't say where to sign in.
 
 ## Decisions
 The owner agreed on 2026-12-29 to the place, and to opening sign-in only at the end.

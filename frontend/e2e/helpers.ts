@@ -63,8 +63,10 @@ export async function acceptDisclaimer(page: Page) {
 const WORKOS_URL = "http://localhost:8002";
 
 /** Makes a new user, because WorkOS's page only lets in someone it knows. It gives back their email. */
-export async function createUser(page: Page): Promise<string> {
-  const email = `${randomUUID()}@example.com`;
+export async function createUser(
+  page: Page,
+  email = `${randomUUID()}@example.com`,
+): Promise<string> {
   const response = await page.request.post(
     `${WORKOS_URL}/user_management/users`,
     {

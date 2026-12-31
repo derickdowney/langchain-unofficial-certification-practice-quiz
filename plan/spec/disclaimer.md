@@ -22,7 +22,7 @@ Keep all of them in one place in the frontend, so that every page shows the same
 - **No other page has that dialog by itself.** Its link, "Learn more", leads to the About page, for who makes the site and why. Back on the start page, the dialog is there again.
 - **On every page:** a banner at the top shows the short form, with a "Details" link that opens the full form again. It can't be dismissed, and it takes one line on a phone.
 - **The browser tab's title and the main heading** are the site's name.
-- **The About page** starts with it, in the owner's own words (`AboutPage.tsx`).
+- **The About page** starts with it, in the owner's own words (`AboutPage.tsx`). What an account keeps is at its end ([sign-in.md](sign-in.md#deleting-an-account)).
 - **Search results and link previews:** the page's description and its Open Graph tags include the site's name and the full form.
 - **The repository:** a `README.md` at the root starts with the site's name and the full form. The API's title says "unofficial" too.
 - **Where visitors sign in** (from task 6A): the title of WorkOS's page is "Sign in to Unofficial LangChain Certification Practice Quiz". The emails with the code, and GitHub's page, have the site's name too.

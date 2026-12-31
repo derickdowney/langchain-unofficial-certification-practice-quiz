@@ -4,8 +4,11 @@ import {
   itOrThem,
   movingText,
 } from "@/features/import_local_history/logic";
-import { hasSaidNo, saveAnswer } from "@/features/import_local_history/store";
 import type { LocalQuizzes } from "@/features/import_local_history/useLocalQuizzes";
+import {
+  hasDeclinedMove,
+  saveDeclinedMove,
+} from "@/shared/account/declinedMove";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 
 interface ImportDialogProps {
@@ -22,7 +25,9 @@ export function ImportDialog({ account, local }: ImportDialogProps) {
   const { quizzes, left, isMoving, hasFailed, move } = local;
   const state = useQuestionBank(); // For the stars.
   // While they move, only the page where the visitor has said "Yes" shows it.
-  const [isClosed, setIsClosed] = useState(isMoving || hasSaidNo(account));
+  const [isClosed, setIsClosed] = useState(
+    isMoving || hasDeclinedMove(account),
+  );
   const id = useId();
   if (isClosed || quizzes.length === 0 || state.status !== "ready") {
     return null;
@@ -30,7 +35,7 @@ export function ImportDialog({ account, local }: ImportDialogProps) {
 
   /** Whatever is still here stays here, also if they are moving already. */
   function keepHere() {
-    saveAnswer(account, true);
+    saveDeclinedMove(account, true);
     setIsClosed(true);
   }
 

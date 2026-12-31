@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import { moveQuizzes } from "@/features/import_local_history/moveQuizzes";
-import { saveAnswer } from "@/features/import_local_history/store";
+import { saveDeclinedMove } from "@/shared/account/declinedMove";
 import { inTurn } from "@/shared/account/send";
 import { FakeServer } from "@/shared/account/test-helpers";
 import { isAttempt, type AccountQuiz } from "@/shared/attempts/attempt";
@@ -182,7 +182,7 @@ test("the same quizzes a second time change nothing in the account", async () =>
 });
 
 test("after a No in the meantime, the rest stays here", async () => {
-  onMoved.mockImplementationOnce(() => saveAnswer(ADA, true));
+  onMoved.mockImplementationOnce(() => saveDeclinedMove(ADA, true));
   await move(a, b, c);
 
   expect([...server.quizzes.keys()]).toEqual(["a"]);
@@ -190,7 +190,7 @@ test("after a No in the meantime, the rest stays here", async () => {
 });
 
 test("the No of another account doesn't count", async () => {
-  saveAnswer("user_bob", true);
+  saveDeclinedMove("user_bob", true);
   await move(a);
 
   expect(await here()).toEqual([]);

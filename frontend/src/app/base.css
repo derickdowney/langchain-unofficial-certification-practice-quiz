@@ -88,8 +88,8 @@ main {
   padding-bottom: 1.75rem;
 }
 
-/* It only gets the focus so that screen readers announce the new page. */
-h1:focus {
+/* They only get the focus so that screen readers announce the new page, or the part of it that a link leads to. */
+:is(h1, h2):focus {
   outline: none;
 }
 

@@ -20,13 +20,9 @@
   font-weight: bold;
 }
 
-/* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). Gray,
-   because the colors show how a choice was answered. */
+/* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). */
 .quiz-notice {
-  padding: 0.5rem 0.75rem;
   margin: 1rem 0 0;
-  background: var(--code);
-  border-left: 3px solid var(--border);
 }
 
 /* The arrows of a practice quiz (QuizArrows). They stay at the bottom of the window, so the page is at

@@ -83,7 +83,7 @@ def test_an_unknown_api_path_is_a_404(site: TestClient) -> None:
     assert "cache-control" not in response.headers
 
 
-def test_an_account_from_signing_in_to_signing_out(db_engine: Engine, workos: FakeWorkOS) -> None:
+def test_an_account_from_signing_in_to_deleting_it(db_engine: Engine, workos: FakeWorkOS) -> None:
     deps = replace(make_deps(db_engine), sign_in=workos.make_deps())
     # https, because the client keeps a Secure cookie back otherwise, as a browser does.
     with TestClient(create_app(deps), "https://testserver", follow_redirects=False) as client:
@@ -106,3 +106,13 @@ def test_an_account_from_signing_in_to_signing_out(db_engine: Engine, workos: Fa
         assert "session_id=session_1" in client.post("/api/sign-out").json()["url"]
         assert list(client.cookies) == []
         assert client.get("/api/me").json() == {"user": None}
+        remembered = {"X-User-Id": "user_1"}
+        assert client.get("/api/me", headers=remembered).json() == {"user": None}
+
+        page = client.get("/api/sign-in").headers["location"]
+        [state] = parse_qs(urlsplit(page).query)["state"]
+        client.get("/api/sign-in/callback", params={"state": state, "code": "code"})
+        assert client.delete("/api/me", headers=remembered).status_code == 204
+        assert list(client.cookies) == []
+        deleted = {"user": None, "deleted": True}
+        assert client.get("/api/me", headers=remembered).json() == deleted

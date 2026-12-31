@@ -11,10 +11,12 @@ const ADA = { id: "user_ada", email: "ada@example.com" };
 const BOB = { id: "user_bob", email: "bob@example.com" };
 
 const reload = vi.fn<() => void>();
+const replace = vi.fn<(address: string) => void>();
 
 beforeEach(() => {
   localStorage.clear();
   reload.mockReset();
+  replace.mockReset();
 });
 
 /** TanStack Query tells React only after this what has changed. */
@@ -33,7 +35,8 @@ function account(): Account | null | undefined {
 /** Opens the site at this address. The server answers once the test says so. */
 function openSite(search = "") {
   // jsdom can't load a page again, so `location` is a copy.
-  vi.stubGlobal("location", { ...window.location, search, reload });
+  const location = { ...window.location, search, reload, replace };
+  vi.stubGlobal("location", location);
   let respond: (response: Response | Promise<Response>) => void = () => {};
   const fetchMock = vi.fn(
     () => new Promise<Response>((resolve) => (respond = resolve)),
@@ -57,7 +60,13 @@ function openSite(search = "") {
     await moment();
   }
   const answerUser = (user: Account | null) => answer(Response.json({ user }));
-  return { answer, answerUser, fetchMock };
+  /** It was the account that the page has asked for. */
+  async function answerDeleted() {
+    respond(Response.json({ user: null, deleted: true }));
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    await moment();
+  }
+  return { answer, answerUser, answerDeleted, fetchMock };
 }
 
 /** What another tab does. This one only gets an event. */
@@ -85,7 +94,8 @@ test.each([
     const { answerUser, fetchMock } = openSite();
     expect(account()).toEqual(remembered);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/me", {
-      headers: {},
+      headers: remembered ? { "X-User-Id": remembered.id } : {},
+      signal: remembered ? expect.any(AbortSignal) : undefined,
     });
 
     await answerUser(user);
@@ -124,6 +134,47 @@ test.each(NO_ANSWER)(
     expect(readAccount()).toEqual(ADA);
   },
 );
+
+/** An account with a quiz in this browser. A page can't open its database any more once it was deleted. */
+async function saveQuizOf(id: string): Promise<Account> {
+  await withDatabase(id, (db) => db.put("attempts", {}, "quiz"));
+  return { id, email: "eve@example.com" };
+}
+const databases = async () =>
+  (await indexedDB.databases()).map(({ name }) => name);
+
+test.each([
+  ["when the page opens", "", "user_eve"],
+  ["right after signing in, if that didn't work", "?sign-in=done", "user_kim"],
+])(
+  "if the remembered account was deleted elsewhere, it's deleted here too (%s)",
+  async (_, search, id) => {
+    const deleted = await saveQuizOf(id);
+    saveAccount(deleted);
+    const { answerDeleted } = openSite(search);
+    const before = account();
+
+    await answerDeleted();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/?account=deleted");
+    expect(readAccount()).toBeNull();
+    expect(await databases()).not.toContain(`langchain-quiz ${id}`);
+    // Until that page is there, this one doesn't change any more.
+    expect(account()).toEqual(before);
+  },
+);
+
+test("somebody else who has signed in in the meantime stays signed in when the old account is gone", async () => {
+  saveAccount(ADA);
+  const { answer } = openSite();
+
+  saveAccount(BOB);
+  await answer(Response.json({ user: null, deleted: true }));
+
+  expect(account()).toEqual(BOB);
+  expect(readAccount()).toEqual(BOB);
+  expect(replace).not.toHaveBeenCalled();
+});
 
 test("right after signing in, no page is there until the server has said who it is", async () => {
   saveAccount(BOB); // From an earlier session.

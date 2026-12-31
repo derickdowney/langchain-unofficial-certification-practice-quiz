@@ -52,7 +52,7 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - `src/test-setup.ts` fakes what jsdom lacks, such as `showModal`. Only a real browser shows layout, scrolling, and whether a dialog holds the focus.
 - **A test that presses keys** first calls `renderHook(useShortcuts)`, as `App` does.
 - **Nobody is signed in,** unless `<AccountContext value={…}>` is around what a test renders. `openSite` in `src/app/test-helpers.tsx` opens the whole site, with a fake server behind it.
-- **After signing out, a test file can't open that account's database any more,** so the next test needs another one.
+- **Once an account is signed out or deleted, a test file can't open its database,** so the next test needs another.
 - **IndexedDB** exists only with `import "fake-indexeddb/auto"`. Without it, the app works from memory.
 - **Shuffles:** with `Math.random` faked as 0, the first item moves to the end.
 - A bank in a test has `format: BANK_FORMAT`. With another number, the test runs into its timeout.

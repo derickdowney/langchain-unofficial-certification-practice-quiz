@@ -345,8 +345,17 @@ summary .key {
   border-radius: 0.25rem;
 }
 
-/* Asks something, with a choice for each answer: before an unfinished quiz (ContinueQuiz) or the history
-   (ClearHistory) is deleted, and whether to move quizzes into an account (ImportDialog). */
+/* Says what has happened: at the top of the start page (SignInNotice, DeletedNotice), and in a quiz
+   (TakeQuizPage). Gray, because the colors show how a choice was answered. */
+.notice {
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 1.25rem;
+  background: var(--code);
+  border-left: 3px solid var(--border);
+}
+
+/* Asks something, with a choice for each answer: before an unfinished quiz (ContinueQuiz), the history (ClearHistory)
+   or an account (DeleteAccount) is deleted, and whether to move quizzes into an account (ImportDialog). */
 .question-dialog {
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2rem));

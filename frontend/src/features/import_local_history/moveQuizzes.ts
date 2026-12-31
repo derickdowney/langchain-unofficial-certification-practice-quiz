@@ -1,4 +1,4 @@
-import { hasSaidNo } from "@/features/import_local_history/store";
+import { hasDeclinedMove } from "@/shared/account/declinedMove";
 import { inTurn, isRefused } from "@/shared/account/send";
 import { apiSend } from "@/shared/api";
 import type { AccountQuiz } from "@/shared/attempts/attempt";
@@ -29,7 +29,7 @@ export async function moveQuizzes(
   { remove, onMoved }: MoveOptions,
 ): Promise<void> {
   for (const quiz of quizzes) {
-    if (hasSaidNo(account)) {
+    if (hasDeclinedMove(account)) {
       return;
     }
     try {

@@ -1,7 +1,0 @@
-/* That signing in didn't work (SignInNotice). It looks like the notice in a quiz. */
-.sign-in-notice {
-  padding: 0.5rem 0.75rem;
-  margin: 0 0 1.25rem;
-  background: var(--code);
-  border-left: 3px solid var(--border);
-}

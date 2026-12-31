@@ -12,7 +12,7 @@ What people have saved in their accounts survives a mistake of ours, such as a m
 - **Nothing keeps a copy today.** Until phase 6, the database held only the questions, and an import brings those back from `content/`. An account's quizzes are only in the database: signing out deletes the browser's copy.
 - **Neon's Free plan can go back by 6 hours at most,** and keeps one snapshot, made by hand. The pay-as-you-go plan can go back by 7 days, for $0.20 a month for each GB. It also makes snapshots by itself and keeps them for up to 35 days, for $0.09 a month for each GB (Neon's documentation, December 2026).
 - **The repository is public, and so are the files that its workflows keep.** A copy has WorkOS's user IDs and what people answered. So it can't be there.
-- **Whoever deletes their account** (6K) must also disappear from the copies, at the latest after some weeks.
+- **Whoever deletes their account** (6K) must also disappear from the copies, at the latest after some weeks. The About page promises "You can delete all of it here at any time." So once there are copies, it has to say how long they last.
 
 ## To decide
 - **How much may be lost?** A suggestion: one day.

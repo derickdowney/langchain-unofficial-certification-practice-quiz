@@ -132,7 +132,7 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
           key={`notice ${place}`} // Or the next question would leave it above the window.
           ref={scrollIntoView}
           role="alert"
-          className="quiz-notice"
+          className="notice quiz-notice"
         >
           {notice.text}
         </p>

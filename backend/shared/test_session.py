@@ -29,6 +29,8 @@ KEY = Fernet(Fernet.generate_key())
 SESSION = UserSession(
     user_id="user_1", session_id="session_1", email="you@example.com", refresh_token="refresh_1"
 )
+# The same user on another device.
+LAPTOP = SESSION.model_copy(update={"session_id": "session_2", "refresh_token": "laptop"})
 
 
 def seal(data: object) -> str:
@@ -216,10 +218,23 @@ def test_a_forgotten_session_counts_with_none_of_its_tokens(
     workos: FakeWorkOS, sessions: Sessions
 ) -> None:
     sessions.check(SESSION)
+    sessions.remember(LAPTOP)
     sessions.forget(SESSION)
     workos.respond = end
     assert sessions.check(SESSION) == Err("ended")
     assert sessions.check(with_token("refresh_2")) == Err("ended")
+    assert sessions.check(LAPTOP) == Ok(LAPTOP)
+
+
+def test_a_deleted_user_is_forgotten_on_all_devices(workos: FakeWorkOS, sessions: Sessions) -> None:
+    somebody_else = LAPTOP.model_copy(update={"user_id": "user_2", "refresh_token": "other"})
+    for session in (SESSION, LAPTOP, somebody_else):
+        sessions.remember(session)
+    sessions.forget_user("user_1")
+    workos.respond = end
+    assert sessions.check(SESSION) == Err("ended")
+    assert sessions.check(LAPTOP) == Err("ended")
+    assert sessions.check(somebody_else) == Ok(somebody_else)
 
 
 def test_the_oldest_answer_is_forgotten_first(

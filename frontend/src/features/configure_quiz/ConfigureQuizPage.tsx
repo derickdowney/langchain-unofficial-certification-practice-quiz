@@ -43,8 +43,8 @@ interface ConfigureQuizPageProps {
   accountControl?: ReactNode;
   /** There are quizzes that could move into the account. The history page has the button for it, so it's there then. */
   hasQuizzesToMove?: boolean;
-  /** Shown at the top: that signing in didn't work. */
-  signInNotice?: ReactNode;
+  /** Shown at the top: that signing in didn't work, or that the account was deleted. */
+  notice?: ReactNode;
   /**
    * Shown above the settings: each unfinished quiz, to continue or delete. The settings wait while it's
    * undefined, or "Start quiz" could replace one of them without asking.
@@ -54,7 +54,7 @@ interface ConfigureQuizPageProps {
 
 /** The start page: the mode, which topics to ask about, and in Practice Mode also in which order and how many. */
 export function ConfigureQuizPage({
-  signInNotice,
+  notice,
   continueQuiz,
   ...setup
 }: ConfigureQuizPageProps) {
@@ -62,14 +62,14 @@ export function ConfigureQuizPage({
     <main>
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
-      {signInNotice}
+      {notice}
       {continueQuiz}
       <BankStatus {...setup} waiting={continueQuiz === undefined} />
     </main>
   );
 }
 
-type SetupProps = Omit<ConfigureQuizPageProps, "signInNotice" | "continueQuiz">;
+type SetupProps = Omit<ConfigureQuizPageProps, "notice" | "continueQuiz">;
 
 function BankStatus({ waiting, ...setup }: SetupProps & { waiting: boolean }) {
   const state = useQuestionBank();

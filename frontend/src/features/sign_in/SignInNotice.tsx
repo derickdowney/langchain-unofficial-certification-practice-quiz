@@ -23,7 +23,7 @@ export function SignInNotice() {
   return (
     signingIn &&
     account === null && (
-      <p role="alert" className="sign-in-notice">
+      <p role="alert" className="notice">
         Signing in didn't work. Please try again.
       </p>
     )

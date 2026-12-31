@@ -35,6 +35,14 @@ const getSaved = (page: Page) =>
     }));
   });
 
+/** What this browser keeps. These tests are type-checked without the DOM's types. */
+const getDatabases = (page: Page) =>
+  page.evaluate(
+    "indexedDB.databases().then((all) => all.map(({ name }) => name))",
+  );
+const getStorage = (page: Page) =>
+  page.evaluate("JSON.stringify(localStorage)");
+
 /** From the start page, and back to it by way of WorkOS's page. */
 async function signOut(page: Page) {
   const backAgain = page.waitForEvent("load");
@@ -314,14 +322,8 @@ test("a signed-in visitor has only their own quizzes, and leaves none of them be
   await expect(history).toBeVisible();
   await expect(unfinished).toBeHidden();
   expect(await getHistory(page)).toEqual(before);
-  expect(
-    await page.evaluate(
-      "indexedDB.databases().then((all) => all.map(({ name }) => name))",
-    ),
-  ).toEqual(["langchain-quiz"]);
-  expect(await page.evaluate("JSON.stringify(localStorage)")).not.toContain(
-    email,
-  );
+  expect(await getDatabases(page)).toEqual(["langchain-quiz"]);
+  expect(await getStorage(page)).not.toContain(email);
 
   // It asks only once. After that, the history page still has the button.
   await signIn(page, email);
@@ -502,9 +504,11 @@ deviceTest(
     await expect(heading(laptop, "Question 3 of 10")).toBeVisible();
     expect(await readQuestion(laptop)).toBe(question);
     await answerWithKeys(laptop);
+    const next = laptop.getByRole("button", { name: "Next question" });
+    await expect(next).toBeVisible(); // Only then does the page show the answer.
     const answered = await readQuestion(laptop);
     expect(answered).not.toBe(question);
-    await pressKeyOf(laptop.getByRole("button", { name: "Next question" }));
+    await pressKeyOf(next);
     await answerUpTo(laptop, 4);
     await inAccount(laptop, 4);
 
@@ -638,5 +642,70 @@ deviceTest(
     release();
     await expect(unfinished(laptop)).toHaveCount(2);
     expect(await start.boundingBox()).toEqual(before);
+  },
+);
+
+deviceTest(
+  "an account that is deleted on one device is gone on both, and the same email address starts anew",
+  async ({ page: phone, laptop }) => {
+    const { id, email } = (await getUser(phone)) as {
+      id: string;
+      email: string;
+    };
+    await startQuiz(phone);
+    await answerUpTo(phone, 10);
+    await inAccount(phone, 10);
+    await laptop.reload();
+    expect(await getHistory(laptop)).toHaveLength(1);
+    const deleteButton = phone.getByRole("button", { name: "Delete account" });
+    const question = phone.getByRole("dialog");
+    await phone.getByRole("link", { name: "About" }).click();
+
+    // A "No" changes nothing, and nor does a failure.
+    await deleteButton.click();
+    await expect(question).toContainText(
+      "Your quiz and your progress will be gone on all of your devices.",
+    );
+    await phone.keyboard.press("Enter");
+    await expect(question).toBeHidden();
+    await phone.route("**/api/me", (route) => route.abort());
+    await deleteButton.click();
+    await phone.getByRole("button", { name: "Yes, delete it" }).click();
+    await expect(phone.getByRole("alert")).toHaveText(
+      "Deleting your account didn't work. Please try again.",
+    );
+    await phone.unroute("**/api/me");
+    await inAccount(phone, 10);
+
+    await deleteButton.click();
+    await phone.getByRole("button", { name: "Yes, delete it" }).click();
+    const expectGone = async (device: Page) => {
+      await expect(device.getByRole("alert")).toHaveText(
+        "Your account was deleted.",
+      );
+      await expect(device).toHaveURL("/");
+      await expect(signOutButton(device)).toBeHidden();
+      expect(await getUser(device)).toBeNull();
+      expect(await getDatabases(device)).toEqual(["langchain-quiz"]);
+      expect(await getStorage(device)).not.toContain(id);
+      await device.reload();
+      await expect(
+        device.getByRole("button", { name: "Start quiz" }),
+      ).toBeVisible();
+      await expect(device.getByRole("alert")).toBeHidden();
+    };
+    await expectGone(phone);
+    // The laptop still shows its page. It learns of it when it opens the next one.
+    await laptop.goto("/history");
+    await expectGone(laptop);
+
+    await createUser(phone, email);
+    await signIn(phone, email);
+    expect(await getUser(phone)).toEqual({
+      id: expect.not.stringMatching(id),
+      email,
+    });
+    await phone.goto("/history");
+    await expect(phone.getByText("Your history is empty.")).toBeVisible();
   },
 );

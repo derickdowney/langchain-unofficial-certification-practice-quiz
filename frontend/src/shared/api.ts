@@ -11,8 +11,8 @@ export class ApiError extends Error {
 
 interface AccountOptions {
   /**
-   * The ID of the account whose quizzes this is about. If somebody else is signed in by now, for example in
-   * another tab, the server answers 401. So the quizzes of two people never mix.
+   * The ID of the account that this is about. If somebody else is signed in by now, for example in another tab,
+   * the server answers 401. So the quizzes of two people never mix.
    */
   account?: string;
 }

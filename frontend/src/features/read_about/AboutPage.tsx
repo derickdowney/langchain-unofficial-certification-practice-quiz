@@ -1,13 +1,27 @@
-import { useEffect, useRef } from "react";
-import { Link } from "react-router";
+import { type ReactNode, useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router";
 import meme from "@/features/read_about/meme.webp";
 
-/** What the site is and why it exists, in the owner's own words. */
-export function AboutPage() {
-  const headingRef = useRef<HTMLHeadingElement>(null);
+interface AboutPageProps {
+  /** The button that deletes the account. Empty if nobody is signed in. */
+  deleteAccount?: ReactNode;
+}
 
-  // So that screen readers notice the new page.
-  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
+/**
+ * What the site is and why it exists, in the owner's own words. And what it keeps of somebody who signs in: WorkOS's
+ * page has a link to that part, `/about#sign-in`.
+ */
+export function AboutPage({ deleteAccount }: AboutPageProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    // Most browsers look for this part before React has drawn the page, and then stay at the top.
+    const part = document.getElementById(hash.slice(1));
+    // So that screen readers notice the new page.
+    (part ?? headingRef.current)?.focus({ preventScroll: true });
+    part?.scrollIntoView();
+  }, [hash]);
 
   return (
     <main className="about">
@@ -59,6 +73,18 @@ export function AboutPage() {
         </a>
         . Thank you!
       </p>
+      <h2 id="sign-in" tabIndex={-1}>
+        If you sign in
+      </h2>
+      <p>
+        Signing in is optional. It keeps your quizzes and your answers on this
+        site's server, so that you have them on all of your devices. I only use
+        them to show them to you, and to see whether the site works. WorkOS, the
+        company that runs the sign-in for me, keeps your email address, and also
+        your name and picture if you sign in with GitHub. You can delete all of
+        it here at any time.
+      </p>
+      {deleteAccount}
     </main>
   );
 }

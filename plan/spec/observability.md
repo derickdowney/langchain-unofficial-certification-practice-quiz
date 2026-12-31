@@ -72,6 +72,8 @@ The main span of `GET /api/sign-in/callback` has `app.sign_in.outcome`:
 
 **After that, `app.user.id` is on the main span of every request that needs to know the user,** and of `POST /api/sign-out`. About every five minutes, such a request asks WorkOS whether the session still counts, and that call has a span of its own. If its status is 400, the session is usually over, and the visitor is signed out. After any other failure the request answers 503, and they stay signed in.
 
+**When a session is over, `GET /api/me` also asks WorkOS for the user,** to find out whether the account was deleted. If it was, that call has the status 404, which is no fault. So has a second try to delete it.
+
 ### The quizzes in an account
 The main span of `POST /api/attempts` and of `POST /api/attempts/{id}/answers` has:
 - `app.quiz.id`, the same ID as on the quiz's spans from the browser
