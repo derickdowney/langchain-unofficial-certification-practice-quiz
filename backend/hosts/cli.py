@@ -3,6 +3,7 @@
 import argparse
 from collections.abc import Sequence
 
+from features.get_question_bank import cli as get_question_bank_cli
 from features.import_questions import cli as import_questions_cli
 from shared.deps import AppDeps
 
@@ -11,6 +12,7 @@ def build_parser(deps: AppDeps) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m bootstrap.cli")
     subparsers = parser.add_subparsers(required=True, metavar="COMMAND")
     import_questions_cli.register(subparsers, deps)
+    get_question_bank_cli.register(subparsers, deps)
     return parser
 
 

@@ -106,3 +106,11 @@ def test_refuses_a_wrong_list(api: TestClient, ids: list[Any]) -> None:
 def test_takes_a_hundred_at_once(api: TestClient, bank: dict[str, int]) -> None:
     first = bank["sky-color"]
     assert len(ask(api, *range(first, first + 100))) == 3
+
+
+def test_the_server_keeps_what_it_has_loaded(
+    api: TestClient, bank: dict[str, int], db_session: Session
+) -> None:
+    before = ask(api, *bank.values())
+    db_session.execute(update(QuestionRevision).values(prompt="It never changes in real life."))
+    assert ask(api, *bank.values()) == before

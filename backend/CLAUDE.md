@@ -1,6 +1,6 @@
 # Backend
 
-The API and the `import-questions` command: Python 3.14, FastAPI, SQLAlchemy 2, managed by uv.
+The API and two commands for the questions: Python 3.14, FastAPI, SQLAlchemy 2, managed by uv.
 
 - **Tests of one slice:** `uv run --directory backend pytest features/get_health`. **Everything:** `make check-backend`. Both need Postgres (`make db-up`).
 - **A new package:** `uv add <name>`, or `uv add --dev <name>` for a tool. Commit `uv.lock` with it.

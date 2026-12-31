@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     content_dir: Path = BACKEND_DIR.parent / "content"
     # The built frontend. Set only in the production image: in development, Vite serves it.
     frontend_dir: Path | None = None
+    # The question bank, as the command `get-question-bank` prints it. Also set only there, and for
+    # the end-to-end tests.
+    bank_file: Path | None = None
     # Telemetry is sent only when the endpoint is set. These aren't copied into os.environ,
     # so bootstrap passes them to the exporter.
     otel_exporter_otlp_endpoint: str | None = None

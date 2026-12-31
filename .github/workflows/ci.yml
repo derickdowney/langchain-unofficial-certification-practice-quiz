@@ -138,7 +138,7 @@ jobs:
 
       # A run that was slow, or that is run again later, can get here after a newer commit has gone
       # live. It would put the old app and the old questions back. Every step below needs this
-      # answer in its `if`, directly or through steps.app. It isn't a job of its own, because
+      # answer in its `if`, directly or through another step. It isn't a job of its own, because
       # "Re-run failed jobs" would reuse that job's old answer. If git can't tell, the deploy fails:
       # skipping it could go unnoticed.
       - name: Find out whether this is the newest commit
@@ -185,20 +185,16 @@ jobs:
             echo "Released by hand."
             echo "changed=true" >> "$GITHUB_OUTPUT"
           elif git diff --quiet "${live##*:}" HEAD -- backend frontend Dockerfile .dockerignore ':(exclude,glob)**/CLAUDE.md'; then
-            echo "The live version already runs this code, so no new version is released."
+            echo "The live version already runs this code."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Sign in to ECR
-        id: ecr
-        if: steps.app.outputs.changed == 'true'
-        uses: aws-actions/amazon-ecr-login@v2
       # ECR's tags can't be replaced, so a second run for the same commit reuses its image.
       - name: Find out whether this commit's image exists
         id: image
-        if: steps.app.outputs.changed == 'true'
+        if: steps.commit.outputs.newest == 'true'
         run: |
           if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -206,19 +202,17 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: docker/setup-buildx-action@v4
-        if: steps.app.outputs.changed == 'true' && steps.image.outputs.exists == 'false'
-      # Before the migrations, so that a failed build changes nothing.
-      - name: Build and push the image
+        if: steps.image.outputs.exists == 'false'
+      # Before the migrations, so that a failed build changes nothing. The questions are still
+      # missing: the second build adds them, and reuses everything from this one.
+      - name: Build the image
         if: steps.app.outputs.changed == 'true' && steps.image.outputs.exists == 'false'
         uses: docker/build-push-action@v7
         with:
           context: .
+          target: app
           platforms: linux/arm64
-          # Without these two, Docker adds records to the image that Lambda refuses.
-          provenance: false
-          sbom: false
-          push: true
-          tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
+          outputs: type=cacheonly
           # The browser's key is write-only and ends up in the public JavaScript anyway. It's a
           # secret only so that the logs mask it.
           build-args: |
@@ -248,8 +242,73 @@ jobs:
             sleep 10
           done
 
+      # On every deploy: it compares content/ with the database, so without changes it does nothing.
+      # CI's content check has already passed. Visitors don't get new questions from this step,
+      # because the live version has its own in a file. It writes that file for the next version.
+      - name: Import questions
+        id: questions
+        if: steps.commit.outputs.newest == 'true'
+        working-directory: backend
+        run: |
+          DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$DATABASE_URL"
+          password=${DATABASE_URL#*://*:}
+          echo "::add-mask::${password%%@*}"
+          export DATABASE_URL
+          # Three tries, for the same reason as the migrations. An import saves all or nothing.
+          for try in 1 2 3; do
+            summary=$(uv run --locked --no-dev python -m bootstrap.cli import-questions) && break
+            if [ "$try" = 3 ]; then exit 1; fi
+            echo "Try $try failed. Trying again in 10 seconds."
+            sleep 10
+          done
+          echo "$summary"
+          imported=$(echo "$summary" | sed -n 's/.*bank version \([0-9a-f]*\).*/\1/p')
+          uv run --locked --no-dev python -m bootstrap.cli get-question-bank > ../question-bank.json
+          written=$(jq -r .version ../question-bank.json)
+          if [ "$written" != "$imported" ]; then
+            echo "::error::The import saved bank version '$imported', but the file has '$written'."
+            exit 1
+          fi
+          # If the site gives no answer, it gets a new version too, which may repair it.
+          served=$(curl --fail --silent --show-error --retry 3 --retry-all-errors https://langchain-quiz.com/api/question-bank | jq -r .version) || served=""
+          echo "The database has bank version $imported, and the site serves '$served'."
+          echo "version=$imported" >> "$GITHUB_OUTPUT"
+          if [ "$served" = "$imported" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Find out whether to release a new version
+        id: release
+        if: steps.app.outputs.changed == 'true' || steps.questions.outputs.changed == 'true'
+        run: echo "needed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to ECR
+        id: ecr
+        if: steps.release.outputs.needed == 'true'
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push the image
+        if: steps.release.outputs.needed == 'true' && steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: release
+          platforms: linux/arm64
+          # Without these two, Docker adds records to the image that Lambda refuses.
+          provenance: false
+          sbom: false
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
+          # The same as above, or everything is built again.
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+            VITE_HONEYCOMB_API_KEY=${{ secrets.VITE_HONEYCOMB_API_KEY }}
+          cache-from: type=gha
+
       - name: Release the new version
-        if: steps.app.outputs.changed == 'true'
+        if: steps.release.outputs.needed == 'true'
         env:
           IMAGE_URI: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORY }}:${{ github.sha }}
         run: |
@@ -276,7 +335,7 @@ jobs:
       # deploy. Visitors already have the new version, so a marker that can't be sent is a warning,
       # and never fails the deploy.
       - name: Mark the deploy in Honeycomb
-        if: steps.app.outputs.changed == 'true'
+        if: steps.release.outputs.needed == 'true'
         run: |
           # The commit's title comes from git, not from GitHub's event: pasted in from there, its text
           # could run as a command. It would also be missing when the workflow is started by hand.
@@ -293,36 +352,20 @@ jobs:
             echo "::warning::Honeycomb has no marker for this deploy, because it couldn't be sent. The site isn't affected."
           fi
 
+      # The old version can still answer for a moment, so the questions get a few tries.
       - name: Check the site
         if: steps.commit.outputs.newest == 'true'
-        run: curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health
-
-      # On every deploy, and last: content that needs new code never arrives before that code. It
-      # compares content/ with the database, so without changes it does nothing. CI's content
-      # check has already passed. Rolling back the app doesn't roll back the questions: revert
-      # the content's commit instead.
-      - name: Import questions
-        if: steps.commit.outputs.newest == 'true'
-        working-directory: backend
+        env:
+          IMPORTED: ${{ steps.questions.outputs.version }}
         run: |
-          DATABASE_URL=$(aws ssm get-parameter --name /langchain-quiz/deploy/DATABASE_URL --with-decryption --query Parameter.Value --output text)
-          echo "::add-mask::$DATABASE_URL"
-          password=${DATABASE_URL#*://*:}
-          echo "::add-mask::${password%%@*}"
-          export DATABASE_URL
-          # Three tries, for the same reason as the migrations. An import saves all or nothing.
-          for try in 1 2 3; do
-            summary=$(uv run --locked --no-dev python -m bootstrap.cli import-questions) && break
-            if [ "$try" = 3 ]; then exit 1; fi
-            echo "Try $try failed. Trying again in 10 seconds."
-            sleep 10
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/health
+          for _ in 1 2 3 4 5; do
+            served=$(curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/question-bank | jq -r .version)
+            if [ "$served" = "$IMPORTED" ]; then
+              echo "The site serves bank version $served."
+              exit 0
+            fi
+            sleep 3
           done
-          echo "$summary"
-          imported=$(echo "$summary" | sed -n 's/.*bank version \([0-9a-f]*\).*/\1/p')
-          # The site must serve what was just imported.
-          served=$(curl --fail --silent --show-error --retry 5 --retry-all-errors https://langchain-quiz.com/api/question-bank | jq -r .version)
-          if [ -z "$imported" ] || [ "$served" != "$imported" ]; then
-            echo "::error::The import saved bank version '$imported', but the site serves '$served'."
-            exit 1
-          fi
-          echo "The site serves bank version $served."
+          echo "::error::The import saved bank version '$IMPORTED', but the site serves '$served'."
+          exit 1

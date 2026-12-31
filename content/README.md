@@ -56,7 +56,7 @@ Each message starts with the file and the line number.
 
 `make import-questions` loads the finished questions into your local database. It checks the files first, and saves nothing if there is an error.
 
-**To put a change on the live site, push it to `main`.** Once CI passes, its deploy imports the files into production, and the site has the change on the next reload. No new version of the app is needed. Removing a finished question from the files retires it on the live site too. To undo a change, revert its commit and push that.
+**To put a change on the live site, push it to `main`.** Once CI passes, its deploy imports the files into production and releases a new version of the site with them. Visitors have the change on their next reload. Removing a finished question from the files retires it on the live site too. To undo a change, revert its commit and push that.
 
 ## Finished questions
 

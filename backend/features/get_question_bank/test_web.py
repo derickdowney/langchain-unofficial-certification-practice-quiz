@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy.orm import Session, sessionmaker
 
 from hosts.web import create_app
@@ -21,6 +22,18 @@ def client(db_session: Session) -> Iterator[TestClient]:
     )
     with TestClient(create_app(deps)) as client:
         yield client
+
+
+def open_with_file(file: Path) -> TestClient:
+    """The app as in production: it has the bank in a file. Here, it has no database at all."""
+    deps = AppDeps(
+        session_factory=sessionmaker(),
+        app_env="test",
+        app_version="test",
+        content_dir=Path("unused"),
+        bank_file=file,
+    )
+    return TestClient(create_app(deps))
 
 
 @pytest.fixture
@@ -110,3 +123,29 @@ def test_nothing_published_is_unavailable(client: TestClient) -> None:
 
     assert response.status_code == 503
     assert response.json() == {"detail": "No question bank has been published yet"}
+
+
+@pytest.mark.usefixtures("revision")
+def test_a_file_in_place_of_the_database_gives_the_same_answers(
+    client: TestClient, tmp_path: Path
+) -> None:
+    file = tmp_path / "question-bank.json"
+    file.write_text(client.get(URL).text)
+    with_file = open_with_file(file)
+
+    for header in ("", '"2-old"', '"2-abc"'):
+        expected = client.get(URL, headers={"If-None-Match": header})
+        response = with_file.get(URL, headers={"If-None-Match": header})
+        assert response.status_code == expected.status_code
+        assert response.headers == expected.headers
+        assert response.content == expected.content
+
+
+def test_without_a_readable_file_the_app_does_not_start(tmp_path: Path) -> None:
+    file = tmp_path / "question-bank.json"
+    with pytest.raises(FileNotFoundError):
+        open_with_file(file)
+    for content in ("", '{"format":2,"version":"abc","topics":[]', "{}"):
+        file.write_text(content)
+        with pytest.raises(ValidationError):
+            open_with_file(file)

@@ -101,8 +101,8 @@ e2e: ## The end-to-end tests, in a real browser. Needs Postgres. For one: make e
 	cd frontend && npx playwright test --project=$(browser) $(args)
 
 # The current commit is its version, even with uncommitted changes.
-image: ## Builds the production image, langchain-quiz:latest
-	docker build --platform linux/arm64 --build-arg APP_VERSION=$$(git rev-parse HEAD) -t langchain-quiz:latest .
+image: ## Builds the production image, langchain-quiz:latest, without the questions
+	docker build --platform linux/arm64 --target app --build-arg APP_VERSION=$$(git rev-parse HEAD) -t langchain-quiz:latest .
 
 # --read-only, because Lambda's disk is read-only too. `docker stop langchain-quiz-image` stops it.
 run-image: ## That image on http://localhost:8080, with the development database. Start it in the background

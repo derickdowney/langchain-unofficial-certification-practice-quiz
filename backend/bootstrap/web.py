@@ -41,6 +41,7 @@ deps = AppDeps(
     app_version=settings.app_version,
     content_dir=settings.content_dir,
     sign_in=make_sign_in(settings, tracer_provider),
+    bank_file=settings.bank_file,
 )
 app = create_app(
     deps,

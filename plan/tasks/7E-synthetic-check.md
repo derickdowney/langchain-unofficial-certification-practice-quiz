@@ -10,6 +10,6 @@ The main journeys run against production on a schedule, so that alerts have stea
 
 ## Good to know
 - It settles an open question in scope.md.
-- **Each run wakes the database,** which has about 400 free hours a month. So run it every 30 minutes at most.
+- **A run without an account doesn't use the database** (4O), as long as it doesn't ask for `/api/health`. One with an account wakes it, and there are only about 400 free hours a month: then every 30 minutes at most.
 - It starts in a clean browser, so it must click "I understand" first.
 - **It can't sign in as the end-to-end tests do:** they use WorkOS's emulator, which the live site doesn't talk to. WorkOS's API can create a sign-in code for a user (Magic Auth) without sending an email, but that needs the production API key. So whoever plans this decides whether the check signs in at all.

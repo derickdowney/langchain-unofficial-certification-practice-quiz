@@ -34,13 +34,13 @@
 - Questions live in text files under `content/questions/`, as `Q:`, `A:`, `W:` and `E:` lines under headings. The headings are the course outline. The files are tracked in git, so every change has a history and can be reviewed. [content/README.md](../../content/README.md) describes the format.
 - **Drafts and finished questions share a file.** The owner writes a draft in a few seconds, without leaving the course. Claude finishes it in place: it checks the answer, improves the wording, and adds wrong answers, an explanation, an ID, an exam section, tags and sources. The owner reviews the result.
 - **A question is finished once.** Claude only works on drafts. It leaves a question that has an ID as it is, however often the file changes, unless the owner asks for that one again.
-- An **import command** checks every finished question and syncs them into the database. The app serves whatever is in the database. Drafts stay out of it, and a mistake in a draft never stops an import or a deploy.
-- To change questions, edit the file and run the import. No code change or redeploy is needed.
+- An **import command** checks every finished question and syncs them into the database. Drafts stay out of it, and a mistake in a draft never stops an import or a deploy.
+- **To change questions, edit the file and push it.** The deploy runs the import, and releases a version of the site that has the new questions ([bank-loading.md](bank-loading.md)).
 - Only topics with finished questions are published, together with the topics above them.
 - Each question has a permanent ID:
   - Editing a question creates a new revision. Changing only its tags doesn't.
   - Removing it from the files retires it. A retired question is left out of new quizzes but kept for history.
-- A web screen for editing questions may come later. It would write to the same tables.
+- A web screen for editing questions may come later. It would write to the same tables, and then start a deploy.
 
 Example (illustrative only), with a draft below a finished question:
 
