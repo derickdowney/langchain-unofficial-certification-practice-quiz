@@ -241,6 +241,14 @@ tags: cli, deployment
 source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
+Q: The contents of your `.env` file are strictly local and never reach production.
+A: False
+E: When you run `mda deploy`, the contents of your `.env` file are deployed to your remote LangSmith workspace as "deployment secrets" specific to your Agent Server. On the other hand, when you run `mda dev`, your `.env` file contents stay on your local machine.
+
+Q: "Deployment secret" and "workspace secret" are two ways of describing the same thing.
+A: False
+E: "Deployment secrets" and "workspace secrets" are totally separate concepts. Deployment secrets are deployed to an Agent Server when you run `mda deploy` and are scoped to that single deployment's runtime. On the other hand, workspace secrets are shared at the workspace level, potentially accessible across all runtimes.
+
 Q: You import a middleware function in `agent.py` and pass it to `define_deep_agent`. What does the LangChain Academy course call this step?
 A: Wiring it in
 W: Mounting it
@@ -2555,7 +2563,7 @@ Q: The sandbox proxy controls which websites a sandbox can reach.
 A: True
 E: The sandbox proxy has an "allow list".
 
-Q: "LangSmith workspace secrets" are the keys stored in your `.env` file.
+Q: LangSmith workspace secrets are stored directly inside your project's `.env` file.
 A: False
 
 Q: What can you use instead of workspace secrets?
@@ -2587,3 +2595,192 @@ sandbox = define_sandbox(
 )
 ```
 
+#### Connections
+
+Q: What is a **connection** in the Managed Agents system?
+A: A link between your managed agent and an external service
+
+Q: The "LangSmith workspace" and the "Agent Server's runtime" are two different ways to say the same thing.
+A: False
+E: These are two totally separate environments, and knowing that is important to understanding the relationship between environment variables, deployment secrets, workspace secrets, and connections.
+
+Q: "Connection" secrets are stored as environment variables within the runtime.
+A: False
+E: Agents always fetch connection secrets directly from the LangSmith workspace. This means they will always return the appropriate credential based on the requested owner and caller identity.
+
+Q: LangSmith "workspace secrets" can return a different value to the agent depending on current conditions.
+A: False
+E: While workspace secrets remove the value from the runtime, they store static key-value pairs, which means they will always return the same value (until someone manually updates the secret in LangSmith Studio). This is why "connections" are so powerful; they allow your workspace to return different values depending on the requested owner and caller identity.
+
+Q: Which of the following is valid code for fetching a credential using Managed Agents "connections" feature?
+A:
+```python
+tavily_key = await connections.get("organization-tavily", {"type": "agent"})
+```
+
+Q: Which of the following are benefits of the using Managed Agents "connections" feature?
+A: It stores credentials in your workspace instead of your project's `.env` file
+A: It prevents shipping your secrets with your code
+A: It allows you to rotate keys without redeploying
+A: It can store a separate credential for each person who uses your agent
+A: It automatically handles the OAuth plumbing between users and external services
+
+Q: Anything in your `.env` file is used by every instance of your agent, regardless of the user.
+A: True
+E: The contents of your `.env` file are deployed to your Agent Server runtime as "deployment secrets", but these secrets are static key-value pairs shared across all users. By contrast, connections live in your workspace and can resolve per-user.
+
+Q: The only add to create a "deployment secret" is to include it in your `.env` file when you call `mda deploy`.
+A: False
+E: Including a secret in your `.env` file is one way to create a deployment secret. However, you can also add environment variables and secrets through LangSmith Studio in the "Agent Server" section.
+
+Q: Every change to a "deployment secret" requires you to re-deploy your agent.
+A: True
+
+Q: Every change to a "workspace secret" requires you to re-deploy your agent.
+A: False
+
+Q: The only way to re-deploy your agent is to run `mda deploy`.
+A: False
+E: While running `mda deploy` is one way to re-deploy your agent, the LangSmith Studio "Agent Server" section allows you to deploy a new "revision" of your agent.
+
+Q: What does `{"type": "agent"}` mean relative to the Managed Agents "connections" feature?
+A: The agent will fetch and use the same credential no matter which user it is talking to right now
+
+Q: What does `{"type": "user"}` mean relative to the Managed Agents "connections" feature?
+A: The agent will fetch and use a unique credential specific to the user it is talking to right now
+
+Q: Where are you most likely to use Managed Agents "connections" feature?
+A: Within your tool code
+
+Q: A Managed Agents "connection" credentials automatically deploy with your code.
+A: False
+E: While an agent can fetch a connection's credential at runtime, the credential itself always lives within the LangSmith workspace. It is never in the code deployed to the Agent Server.
+
+Q: What does it mean for a connection's credential to be "agent-owned"?
+A: One credential belongs to the whole deployment.
+W: One credential belongs to the whole workspace.
+
+Q: What's the difference between an agent-owned connection and a workspace secret?
+A: The connection can return a different credential to each agent, whereas the secret returns the same credenential to all agents
+
+Q: Who executes the "credential gate" and when?
+A: The Agent Server, before the agent's run
+W: The harness, at the start of the agent's run
+W: The Agent Server, anytime a credential is needed (a.k.a. "lazily")
+
+Q: A runtime authorization interrupt can only happen during the "credential gate".
+A: False
+E: While a runtime authorization interrupt can happen during the "credential gate" if an agent has dependencies that require certain credentials, custom tools can also lazily do a runtime authorization interrupt at the time of the tool call.
+
+Q: If an agent calls a custom tool, but that tool requires a user's credential that the agent does not have yet, then the agent triggers a "credential gate" which asks the user to complete the OAuth flow that provides the credential.
+A: False
+E: The "credential gate" is specifically the step that happens before the Agent Server tells a worker to start a run. In this question's scenario, the agent triggers a "runtime authorization interrupt" -- not a "credential gate."
+
+Q: When working with the Managed Agents "connections" feature, an "agent-owned" credential can return a different value depending on the deployment's revision.
+A: False
+E: An agent-owned credential belongs to the deployment as a whole, not a specific revision of the deployment. An agent-owned credential is shared by all callers, and used across all revisions.
+
+Q: When working with the Managed Agents "connections" feature, a "user-owned" credential passes the `user_id` of the current user through your code.
+A: False
+E: The runtime determines who is starting the run through the Managed Agents "identity" feature.
+
+Q: What is a "grant"?
+A: A stored credential
+
+Q: Which connection create mode should you use if the external services uses the same fixed API key across all users?
+A: Opaque secret
+W: MCP OAuth
+W: General OAuth
+W: Client credentials
+W: OAuth, `--authorize`
+
+Q: Which connection create mode should you use if the external service needs to act as each caller and is an MCP server?
+A: MCP OAuth
+W: Opaque secret
+W: General OAuth
+W: Client credentials
+W: OAuth, `--authorize`
+
+Q: Which connection create mode should you use if the external service needs to act as each caller but is not an MCP server?
+A: General OAuth
+W: MCP OAuth
+W: Opaque secret
+W: Client credentials
+W: OAuth, `--authorize`
+
+Q: Which connection create mode should you use if the external service does not need to act as each caller, but the service must provide credentials to your app?
+A: Client credentials
+W: General OAuth
+W: MCP OAuth
+W: Opaque secret
+W: OAuth, `--authorize`
+
+Q: Which connection create mode should you use if the external service does not need to act as each caller, and does not give your app its own credentials?
+A: OAuth, `--authorize`
+W: Client credentials
+W: General OAuth
+W: MCP OAuth
+W: Opaque secret
+
+Q: By default, OAuth connections are what?
+A: User-owned
+W: Agent-owned
+
+Q: What are the three most-common connection create modes?
+A: Opaque secret
+A: General OAuth
+A: MCP OAuth
+W: Client credentials
+W: OAuth, `--authorize`
+
+Q: What do you call your custom name for a connection, which your code passes into `connection.get()`?
+A: The connection's slug
+
+Q: Which of the following is a valid CLI command for creating an opaque secret?
+A:
+```bash
+mda connections create organization-tavily --secret-from-env TAVILY_API_KEY
+```
+
+Q: For agent-owned credentials, you must always run the `mda connections create` CLI command **before** running the `mda deploy` command.
+A: False
+E: An agent-owned credential belongs to a specific deployment, so you cannot create it until after your first successful mda deploy. After that, any `mda connections create` command will automatically update the connections in your LangSmith workspace, so no additional `mda deploy` commands are required to update connections.
+
+Q: For agent-owned credentials, you must always run the `mda connections create` CLI command from within that agent's project folder.
+A: True
+E: Since multiple agents use the same connection slug, Managed Agents determines which agent owns the credentials by the current working directory.
+
+Q: Which of the following a valid CLI command for creating a "general OAuth" connection?
+A:
+```bash
+mda connections create frontend-github \
+  --oauth github \
+  --client-id "<your-client-id>" \
+  --secret-from-env GITHUB_CLIENT_SECRET
+```
+
+Q: Before creating a "general OAuth" connection, you will always need to register an OAuth app with the external service in order to get your client id and secret.
+A: True
+
+Q: What is Managed Agents built-in OAuth catalog?
+A: A collection of OAuth settings for common services
+
+Q: How do you see all services included in the Managed Agents built-in OAuth catalog?
+A: Run the CLI command `mda connections catalog`
+
+Q: Before creating an "MCP OAuth" connection, you will always need to register an OAuth app with the external service in order to get the client id and secret.
+A: False
+E: Many MCP servers publish their OAuth details, so Managed Agents can discover them on its own.
+
+Q: How do you create an "MCP OAuth" connection?
+A: Add a "connection" key-value pair to the server in `tools/mcp.py`, then run `mda connections create <slug>`
+
+Q: How do you see every connection in your workspace?
+A: Run the CLI command `mda connections list`
+
+Q: Some services run separate OAuth setups for their regular API and their MCP server.
+A: True
+E: Notion requires separate OAuth setups for their regular API and their MCP server.
+
+Q: What happens if a tool call asks for an agent-owned credential, but your connection only holds a user-owned credential?
+A: The run fails
