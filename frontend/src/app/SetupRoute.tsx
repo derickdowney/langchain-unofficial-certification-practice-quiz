@@ -4,7 +4,7 @@ import { ConfigureQuizPage } from "@/features/configure_quiz/ConfigureQuizPage";
 import { readBestScore } from "@/features/play_minigame/store";
 import { SignInNotice } from "@/features/sign_in/SignInNotice";
 import { SignOut } from "@/features/sign_out/SignOut";
-import { ContinueQuiz } from "@/features/take_quiz/ContinueQuiz";
+import { ContinueQuizzes } from "@/features/take_quiz/ContinueQuiz";
 import { useUnfinishedQuizzes } from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
 import { useAccount } from "@/shared/account/useAccount";
@@ -25,10 +25,7 @@ export function SetupRoute() {
       firstMode={state?.mode}
       signInNotice={<SignInNotice />}
       accountControl={account && <SignOut account={account} />}
-      // By its ID, so that the question whether to delete it closes if another quiz takes its place.
-      continueQuiz={unfinished?.map((quiz) => (
-        <ContinueQuiz key={quiz.id} quiz={quiz} />
-      ))}
+      continueQuiz={unfinished && <ContinueQuizzes quizzes={unfinished} />}
     />
   );
 }

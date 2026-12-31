@@ -190,7 +190,7 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   await dialog.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(links).toHaveText([/practice quiz/]);
   const withOne = await top();
-  expect(withOne).toBeLessThan(withBoth);
+  expect(withOne).toBe(withBoth); // There's always room for both.
   await page.getByRole("button", { name: "Delete the practice quiz" }).click();
   await dialog.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(links).toHaveCount(0);

@@ -4,7 +4,12 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Note } from "@/shared/account/send";
 import { FakeServer } from "@/shared/account/test-helpers";
-import { clearHistory, loadHistory } from "@/shared/attempts/accountHistory";
+import {
+  clearHistory,
+  loadHistory,
+  type LoadedQuizzes,
+  type OnLoad,
+} from "@/shared/attempts/accountHistory";
 import type { AccountQuiz, Attempt } from "@/shared/attempts/attempt";
 import {
   readAttempt,
@@ -56,10 +61,15 @@ const attempt = (id: string, ...revisions: number[]): Attempt => ({
   })),
 });
 
-const unfinished = (id: string): AccountQuiz => {
-  const quiz = attempt(id, 1);
-  const open = { ...quiz.answers[0], selected: null, correct: null };
-  return { ...quiz, finished_at: null, answers: [open] };
+/** Its last question has no answer. */
+const unfinished = (id: string, ...revisions: number[]): AccountQuiz => {
+  const { answers, ...quiz } = attempt(id, ...revisions);
+  const open = { ...answers.at(-1)!, selected: null, correct: null };
+  return {
+    ...quiz,
+    finished_at: null,
+    answers: [...answers.slice(0, -1), open],
+  };
 };
 
 /** What the account has already. */
@@ -77,15 +87,19 @@ const note = (id: string, value: Note) =>
   withDatabase(ADA, (db) => db.put("unsent", value, id));
 const history = async () => (await readAttempts(ADA))?.map(({ id }) => id);
 
+/** Loads the account. `onLoaded` gets what is there for the quizzes in progress. */
+const load = (onLoaded: Awaited<ReturnType<OnLoad>> = async () => {}) =>
+  loadHistory(ADA, async () => onLoaded);
+
 test("a new device gets every finished quiz, with its questions", async () => {
-  inAccount(attempt("a", 1, 2), unfinished("b"), attempt("c", 2, 3));
+  inAccount(attempt("a", 1, 2), unfinished("b", 1), attempt("c", 2, 3));
   const questions = [question(1), question(2)];
   const bank = { format: BANK_FORMAT, version: "a", topics: [], questions };
   await saveBank({ bank, etag: null });
   server.questions = [question(3)]; // It's not in the bank any more.
   expect(await history()).toBeUndefined(); // The browser can't know yet.
 
-  await loadHistory(ADA);
+  await load();
 
   expect(await readAttempts(ADA)).toEqual([
     attempt("c", 2, 3),
@@ -99,8 +113,58 @@ test("a new device gets every finished quiz, with its questions", async () => {
   expect(server.requests).toEqual(["GET /attempts", "GET /question-revisions"]);
 
   // The next time, the questions are here already.
-  await loadHistory(ADA);
+  await load();
   expect(server.requests.slice(2)).toEqual(["GET /attempts"]);
+});
+
+test("the quizzes in progress come with their questions, even if one of them isn't in the bank any more", async () => {
+  await note("a", { attempt: attempt("a", 1), isNew: true });
+  inAccount(unfinished("b", 1, 4), unfinished("c", 1));
+  const questions = [question(1)];
+  const bank = { format: BANK_FORMAT, version: "a", topics: [], questions };
+  await saveBank({ bank, etag: null });
+  server.questions = [question(4)];
+  const onLoaded = vi.fn<(loaded: LoadedQuizzes) => Promise<void>>(async () => {
+    expect(await history()).toEqual(["a"]); // It's saved already.
+  });
+
+  await loadHistory(ADA, async () => {
+    server.requests.push("Now");
+    return onLoaded;
+  });
+
+  expect(server.requests).toEqual([
+    "POST /attempts",
+    "Now",
+    "GET /attempts",
+    "GET /question-revisions",
+  ]);
+  expect(onLoaded).toHaveBeenCalledOnce();
+  const [{ quizzes, questions: asked }] = onLoaded.mock.calls[0];
+  expect(quizzes.map(({ id }) => id).toSorted()).toEqual(["a", "b", "c"]);
+  // Only for those in progress, and with the choices in the order that they had in the quiz.
+  const shown = (id: number) => ({
+    ...question(id),
+    choices: question(id).choices.toReversed(),
+  });
+  expect(asked).toEqual(
+    new Map([
+      ["b", [shown(1), shown(4)]],
+      ["c", [shown(1)]],
+    ]),
+  );
+});
+
+test("a quiz in progress without all of its questions is left out", async () => {
+  inAccount(unfinished("b", 1, 4), unfinished("c", 1));
+  server.questions = [question(1)];
+  let asked: string[] = [];
+
+  await load(async ({ questions }) => {
+    asked = [...questions.keys()];
+  });
+
+  expect(asked).toEqual(["c"]);
 });
 
 test("without the question bank, all questions come from the server, 100 at a time", async () => {
@@ -108,7 +172,7 @@ test("without the question bank, all questions come from the server, 100 at a ti
   inAccount(attempt("a", ...revisions));
   server.questions = revisions.map(question);
 
-  await loadHistory(ADA);
+  await load();
 
   expect((await readAttempt(ADA, "a"))?.questions).toHaveLength(201);
   expect(server.requests).toEqual([
@@ -123,7 +187,7 @@ test("a quiz from before its choices had an order comes back in the bank's", asy
   inAccount(quiz);
   server.questions = [question(1)];
 
-  await loadHistory(ADA);
+  await load();
 
   const details = await readAttempt(ADA, "a");
   expect(details?.attempt).toEqual(quiz);
@@ -136,7 +200,7 @@ test("what another device has deleted goes, and what this one hasn't sent yet is
   await note("b", { attempt: attempt("b", 1), isNew: true });
   inAccount(attempt("c", 1));
 
-  await loadHistory(ADA);
+  await load();
 
   expect(await history()).toEqual(["c", "b"]);
   expect([...server.quizzes.keys()]).toEqual(["c", "b"]);
@@ -152,7 +216,7 @@ test("the account's own grading replaces the browser's", async () => {
   };
   inAccount(graded);
 
-  await loadHistory(ADA);
+  await load();
 
   expect(await readAttempts(ADA)).toEqual([graded]);
 });
@@ -172,13 +236,13 @@ test("a quiz that ends while the history is loading stays, in this tab and in an
     return response;
   });
 
-  await loadHistory(ADA);
+  await load();
 
   expect(await history()).toEqual(["c", "b", "a"]);
 });
 
 test("a quiz that ends while its start is still on its way stays, even if another tab sends the rest", async () => {
-  await note("a", { attempt: unfinished("a"), isNew: true });
+  await note("a", { attempt: unfinished("a", 1), isNew: true });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const response = await server.fetch(url, init);
     if (init?.method === "POST") {
@@ -191,7 +255,7 @@ test("a quiz that ends while its start is still on its way stays, even if anothe
     return response;
   });
 
-  await loadHistory(ADA);
+  await load();
 
   expect(server.requests).toEqual(["POST /attempts", "GET /attempts"]);
   expect(await history()).toEqual(["a"]);
@@ -205,7 +269,7 @@ test("if something can't be sent, nothing is loaded, and the copy stays", async 
   const fetchMock = vi.fn(down);
   vi.stubGlobal("fetch", fetchMock);
 
-  await expect(loadHistory(ADA)).rejects.toThrow();
+  await expect(load()).rejects.toThrow();
 
   expect(fetchMock).toHaveBeenCalledOnce();
   expect(await history()).toBeUndefined();
@@ -222,11 +286,11 @@ test.each(["/api/attempts", "/api/question-revisions?id=1"])(
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
       url === broken ? down() : server.fetch(url, init),
     );
-    await expect(loadHistory(ADA)).rejects.toThrow();
+    await expect(load()).rejects.toThrow();
     expect(await history()).toBeUndefined();
 
     vi.stubGlobal("fetch", server.fetch);
-    await loadHistory(ADA);
+    await load();
     expect(await history()).toEqual(["a"]);
     expect((await readAttempt(ADA, "a"))?.questions).toHaveLength(1);
   },
@@ -234,8 +298,8 @@ test.each(["/api/attempts", "/api/question-revisions?id=1"])(
 
 test("clearing the history sends what is left, and then deletes it in the account and here", async () => {
   server.questions = [question(1)];
-  inAccount(attempt("a", 1), unfinished("b"));
-  await loadHistory(ADA);
+  inAccount(attempt("a", 1), unfinished("b", 1));
+  await load();
   await save(attempt("c", 1));
   await note("c", { attempt: attempt("c", 1), isNew: true });
   server.requests.length = 0;
@@ -253,7 +317,7 @@ test.each([
 ])("if %s, the whole history stays", async (_, broken) => {
   server.questions = [question(1)];
   inAccount(attempt("a", 1));
-  await loadHistory(ADA);
+  await load();
   await note("b", { attempt: attempt("b", 1), isNew: true });
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
     init?.method === broken ? down() : server.fetch(url, init),

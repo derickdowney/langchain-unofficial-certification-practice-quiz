@@ -1,5 +1,5 @@
 import type { Account } from "@/shared/account/store";
-import type { AccountQuiz } from "@/shared/attempts/attempt";
+import { givenAnswers, type AccountQuiz } from "@/shared/attempts/attempt";
 import {
   BANK_FORMAT,
   type BankQuestion,
@@ -58,12 +58,18 @@ export class FakeServer {
     const [, id] = path.match(/^\/attempts\/([^/]+)/) ?? [];
     const sent = body ? JSON.parse(body as string) : null;
     if (method === "GET") {
-      return Response.json({ attempts: [...this.quizzes.values()] });
+      const time = (quiz: AccountQuiz) => quiz.finished_at ?? quiz.started_at;
+      const attempts = [...this.quizzes.values()].toSorted((a, b) =>
+        time(b).localeCompare(time(a)),
+      );
+      return Response.json({ attempts });
     }
     if (method === "DELETE") {
+      const ifUnanswered = query === "if_unanswered=true";
       for (const quiz of [...this.quizzes.values()]) {
         const isFinished = quiz.finished_at !== null;
-        if (id ? quiz.id === id && !isFinished : isFinished) {
+        const isKept = ifUnanswered && givenAnswers(quiz).length > 0;
+        if (id ? quiz.id === id && !isFinished && !isKept : isFinished) {
           this.quizzes.delete(quiz.id);
         }
       }
@@ -84,10 +90,7 @@ export class FakeServer {
         answers: quiz.answers.map((answer) => ({ ...answer, ...open })),
       });
     }
-    const answers = quiz.answers
-      .map(({ selected }) => selected)
-      .filter((selected) => selected !== null);
-    return this.#fill(quiz.id, answers, quiz.finished_at);
+    return this.#fill(quiz.id, givenAnswers(quiz), quiz.finished_at);
   };
 
   /** The first answer to a question counts. */
@@ -103,7 +106,7 @@ export class FakeServer {
       quiz.finished_at ??= finished_at ?? new Date().toISOString();
     }
     return Response.json({
-      answers: quiz.answers.map(({ selected }) => selected).filter(Boolean),
+      answers: givenAnswers(quiz),
       finished_at: quiz.finished_at,
     });
   }

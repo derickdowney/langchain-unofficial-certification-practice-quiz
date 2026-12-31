@@ -5,12 +5,13 @@ import {
   isAhead,
   isFinished,
   nextQuestion,
-  otherTabNotice,
   quizAttributes,
+  quizNotice,
   showsNotice,
   startQuiz,
   toAccountQuiz,
   toAttempt,
+  toQuiz,
   type Quiz,
 } from "@/features/take_quiz/logic";
 import {
@@ -188,15 +189,15 @@ test.each<{ name: string; saved: Quiz; ahead: boolean; notice?: string }>([
   },
 ])("the saved quiz is $name", ({ saved, ahead, notice }) => {
   expect(isAhead(saved, mine)).toBe(ahead);
-  expect(otherTabNotice(saved, mine)?.text.slice(0, notice?.length)).toBe(
-    notice,
-  );
+  expect(
+    quizNotice(saved, mine, "in another tab")?.text.slice(0, notice?.length),
+  ).toBe(notice);
 });
 
 test("the notice stays up to the first question that has no answer yet", () => {
   // The other tab has also answered question 2, but not gone on from it.
   const saved = { ...mine, answers: [[0], [1]] };
-  const notice = otherTabNotice(saved, mine)!;
+  const notice = quizNotice(saved, mine, "in another tab")!;
   const at = (position: number) => ({ ...saved, position });
   expect([1, 2, 3].map((place) => showsNotice(at(place), notice))).toEqual([
     true,
@@ -345,6 +346,31 @@ test("an account gets a quiz before it's finished, with its open questions at th
   quiz = nextQuestion(answerQuestion(quiz, [1], NOW));
   quiz = answerQuestion(quiz, [0], NOW);
   expect(toAccountQuiz(quiz)).toEqual(toAttempt(quiz, NOW));
+});
+
+test("a quiz comes back from an account just as it was, at its first question without an answer", () => {
+  const quiz = startQuiz("quiz-1", STARTED_AT, request);
+  const back = (current: Quiz) =>
+    toQuiz(toAccountQuiz(current), current.questions, current.topics);
+  expect(back(quiz)).toEqual(quiz);
+
+  const answered = answerQuestion(quiz, [1], NOW);
+  expect(back(answered)).toEqual(nextQuestion(answered));
+
+  const old = { ...quiz, mode: "exam" as const, settings: null };
+  expect(back(old)).toEqual(old); // From before the choice of topics.
+});
+
+test("the notice says where it was", () => {
+  const where = "on another device";
+  const further = { ...mine, answers: [[0], [0, 2]] };
+  expect(quizNotice(further, mine, where)?.text).toBe(
+    "An answer was already submitted for question 2 on another device.",
+  );
+  const other = { ...mine, id: "quiz-2" };
+  expect(quizNotice(other, mine, where)?.text).toBe(
+    "You started this quiz on another device. It replaced the one that was open here.",
+  );
 });
 
 test("answeredQuestions pairs each question with its answer", () => {

@@ -48,3 +48,10 @@ type OpenQuestion = Omit<AttemptAnswer, "selected" | "correct"> & {
 export function isAttempt(quiz: AccountQuiz): quiz is Attempt {
   return quiz.finished_at !== null;
 }
+
+/** The ids of the chosen choices, for each question that has an answer. */
+export function givenAnswers({ answers }: AccountQuiz): number[][] {
+  return answers
+    .map(({ selected }) => selected)
+    .filter((selected) => selected !== null);
+}

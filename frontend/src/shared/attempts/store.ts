@@ -1,5 +1,5 @@
 /** Finished attempts, and the questions they asked, in the database of their owner. */
-import type { Attempt } from "@/shared/attempts/attempt";
+import type { AccountQuiz, Attempt } from "@/shared/attempts/attempt";
 import { withDatabase, type Owner } from "@/shared/database";
 import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
 
@@ -34,6 +34,33 @@ export async function readAttempts(owner: Owner): Promise<Attempt[] | null> {
   }
 }
 
+/**
+ * The questions of a quiz as the visitor saw them, from the store `revisions`. `null` if any of them isn't
+ * there.
+ */
+export async function readQuestions(
+  revisions: { get: (id: number) => Promise<unknown> },
+  { answers }: AccountQuiz,
+): Promise<BankQuestion[] | null> {
+  const questions: BankQuestion[] = [];
+  const found = await Promise.all(
+    answers.map(({ revision_id }) => revisions.get(revision_id)),
+  );
+  for (const [i, { choice_order = [] }] of answers.entries()) {
+    const question = found[i] as BankQuestion | undefined;
+    if (!question) {
+      return null;
+    }
+    const place = (choice: BankChoice) => choice_order.indexOf(choice.id);
+    questions.push({
+      ...question,
+      // toSorted is stable, so without an order they stay in the bank's.
+      choices: question.choices.toSorted((a, b) => place(a) - place(b)),
+    });
+  }
+  return questions;
+}
+
 /** Never throws: `null` means that there is no such attempt, or that IndexedDB doesn't work. */
 export async function readAttempt(
   owner: Owner,
@@ -46,20 +73,11 @@ export async function readAttempt(
       if (attempt === undefined) {
         return null;
       }
-      const { answers } = attempt as Attempt;
-      const revisions = tx.objectStore("revisions");
-      const questions = await Promise.all(
-        answers.map(async ({ revision_id, choice_order = [] }) => {
-          const question = (await revisions.get(revision_id)) as BankQuestion;
-          const place = (choice: BankChoice) => choice_order.indexOf(choice.id);
-          return {
-            ...question,
-            // toSorted is stable, so without an order they stay in the bank's.
-            choices: question.choices.toSorted((a, b) => place(a) - place(b)),
-          };
-        }),
+      const questions = await readQuestions(
+        tx.objectStore("revisions"),
+        attempt as Attempt,
       );
-      return { attempt: attempt as Attempt, questions };
+      return questions && { attempt: attempt as Attempt, questions };
     });
   } catch {
     return null;

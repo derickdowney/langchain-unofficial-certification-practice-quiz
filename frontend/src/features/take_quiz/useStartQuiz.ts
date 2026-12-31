@@ -46,7 +46,7 @@ export function useStartQuiz(): (request: QuizRequest) => void {
       new Date().toISOString(),
       request,
     );
-    start(quiz);
+    start(quiz, earlier ?? null);
     recordAction("quiz.start", quizAttributes(quiz));
     void navigate(QUIZ_PATHS[quiz.mode]);
   };

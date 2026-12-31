@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   answerQuestion,
   nextQuestion,
@@ -13,7 +13,11 @@ import {
   request,
   startEachTestAfresh,
 } from "@/features/take_quiz/test-helpers";
-import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import {
+  pageOf,
+  useQuizPage,
+  useSavedQuiz,
+} from "@/features/take_quiz/useSavedQuiz";
 import type { QuizMode } from "@/shared/quiz_settings";
 
 startEachTestAfresh();
@@ -78,4 +82,16 @@ test("one mode never shows the quiz of the other, not even while its own is read
 
   expect(result.current.quiz).toBeUndefined();
   await waitFor(() => expect(result.current.quiz).toBeNull());
+});
+
+test("what another device has changed is told only on the page of that quiz, as long as it's open", () => {
+  const tell = vi.fn();
+  const { unmount } = renderHook(() => useQuizPage("practice", tell));
+
+  expect(pageOf(null, "practice")?.tell).toBe(tell);
+  expect(pageOf(null, "exam")).toBeNull();
+  expect(pageOf("user_ada", "practice")).toBeNull();
+
+  unmount();
+  expect(pageOf(null, "practice")).toBeNull();
 });

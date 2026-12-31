@@ -26,12 +26,12 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - **The question bank** comes from `useQuestionBank()`. A newer one can arrive while a page is open. A running quiz keeps the questions that it started with.
 - **Only `shared/database.ts` opens IndexedDB.** It says how to add a store. Never change or remove one, because older code still opens the database after a rollback, and in a tab from before a deploy.
 - **Check what comes out of a store,** and ignore a format you don't know. Quizzes and attempts only ever gain optional fields: a higher `QUIZ_FORMAT` would throw away every visitor's unfinished quiz.
-- **Each step in a quiz goes through `take`** in `useSavedQuiz`. It compares the quiz with the saved one first, because another tab may be ahead. In an account, `noteChange` (`take_quiz/store.ts`) also notes what is new, and `send` (`shared/account/send.ts`) sends it in the background. A step that changes more than the answers needs a note there.
+- **Each step in a quiz goes through `take`** in `useSavedQuiz`. It compares the quiz with the saved one first, because another tab may be ahead. In an account, `store.ts` also notes what is new, and `shared/account/send.ts` sends it in the background. A step that changes more than the answers needs a note there. If another device was faster, the account loads again, and `chooseQuiz` decides.
 - **Calls to our API** go through `shared/api.ts` and TanStack Query.
 - **Who is signed in** comes from `useAccount()`: an account, or `null`. Right after signing in, there is no page at all until the server has said who it is (`AccountProvider`).
 - **Each account has a database of its own in this browser,** and so have visitors without one (`null`). So every function of a store takes the owner first, and a query key has it second: `["attempts", owner]`. A hook gets it from `useOwner()`.
-- **Any other request that changes an account** goes through `inTurn` in `send.ts`, so that none overtakes another.
-- **On a new device, an account's history has to load first** (`LoadHistory`, once for each page load). So `useAttempts()` can also say `loading` or `error`.
+- **Any other request that changes an account** goes through `inTurn` in `send.ts`, so none overtakes another.
+- **On a new device, an account's history has to load first** (`LoadHistory`). So `useAttempts()` can also say `loading` or `error`.
 
 ## Keys, focus and scrolling
 

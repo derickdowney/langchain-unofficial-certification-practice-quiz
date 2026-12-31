@@ -3,10 +3,16 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import { accountQuery } from "@/shared/account/accountQuery";
 import { useOwner } from "@/shared/account/useAccount";
-import { clearHistory, loadHistory } from "@/shared/attempts/accountHistory";
+import {
+  clearHistory,
+  loadHistory,
+  type OnLoad,
+} from "@/shared/attempts/accountHistory";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
   clearAttempts,
@@ -25,16 +31,28 @@ export type HistoryState<T> = HistoryNotReady | { status: "ready"; data: T };
 export type HistoryNotReady =
   { status: "loading" } | { status: "error"; retry: () => void };
 
-/** `LoadHistory` runs it once for each page load. After that, only "Try again" does. */
-export const historyQuery = (owner: Owner) =>
-  queryOptions({
+/** The part of a load that is about the quizzes in progress. */
+export type FollowAccount = (
+  client: QueryClient,
+  account: string,
+) => ReturnType<OnLoad>;
+
+/** `LoadHistory` gets it from the app, and "Try again" on a page needs it too. */
+export const FollowContext = createContext<FollowAccount>(
+  async () => async () => {},
+);
+
+/** `LoadHistory` runs it once for each page load. After that, only "Try again" and `loadAgain` do. */
+export function useHistoryQuery(owner: Owner) {
+  const follow = useContext(FollowContext);
+  return queryOptions({
     queryKey: ["history", owner],
     queryFn: async ({ client }) => {
       const user = await client.fetchQuery(accountQuery);
       if (owner === null || user?.id !== owner) {
         throw new Error("Somebody else is signed in");
       }
-      await loadHistory(owner);
+      await loadHistory(owner, () => follow(client, owner));
       await client.invalidateQueries({ queryKey: ["attempts", owner] });
       return true; // A query has to give something.
     },
@@ -43,11 +61,18 @@ export const historyQuery = (owner: Owner) =>
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+}
+
+/** For when another device has changed something. If a load has just begun, it's soon enough: it asks in its turn. */
+export function loadAgain(client: QueryClient, owner: Owner): Promise<void> {
+  const filters = { queryKey: ["history", owner] };
+  return client.refetchQueries(filters, { cancelRefetch: false });
+}
 
 /** Where `LoadHistory` is. `null` when it's done, or if nobody is signed in. */
 function useLoad(owner: Owner): HistoryNotReady | null {
   const { isSuccess, isError, refetch } = useQuery({
-    ...historyQuery(owner),
+    ...useHistoryQuery(owner),
     enabled: false,
   });
   if (owner === null || isSuccess) {

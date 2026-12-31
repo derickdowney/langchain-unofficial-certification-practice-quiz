@@ -1,5 +1,6 @@
 /** The quizzes in progress, one for each mode, saved in the database of their owner so that they survive a refresh. */
 import type { IDBPDatabase, IDBPObjectStore } from "idb";
+import type { BeforeLoad } from "@/features/take_quiz/chooseQuiz";
 import {
   isAhead,
   isFinished,
@@ -52,24 +53,37 @@ export async function readQuiz(
   owner: Owner,
   mode: QuizMode,
 ): Promise<Quiz | null> {
-  await lastWrite; // A quiz saved on this page counts, even while it's still being written.
+  const written = lastWrite;
+  await written; // A quiz saved on this page counts, even while it's still being written.
+  let quiz: Quiz | null = null;
   try {
     const stored = await withDatabase(owner, (db) => db.get("quizzes", mode));
-    return isReadable(stored) && stored.quiz.mode === mode ? stored.quiz : null;
+    quiz = isReadable(stored) && stored.quiz.mode === mode ? stored.quiz : null;
   } catch {
-    return null;
+    // As if there were none.
   }
+  // Something may have been saved since the read began.
+  return lastWrite === written ? quiz : readQuiz(owner, mode);
 }
 
+type UnsentStore = IDBPObjectStore<
+  QuizDatabase,
+  ("quizzes" | "unsent")[],
+  "unsent",
+  "readwrite"
+>;
+
 /**
- * Replaces the saved quiz of a mode with what `decide` makes of it: a quiz, or `null` for none. That's a single
- * transaction, so no other tab can write in between. In an account, it also notes what has to be sent.
+ * Replaces the saved quiz of a mode with what `decide` makes of it: a quiz, or `null` for none. If that changes
+ * something in an account, `note` says what has to be sent. It's a single transaction, so no other tab can
+ * write in between.
  */
 async function replace(
   owner: Owner,
   db: IDBPDatabase<QuizDatabase>,
   mode: QuizMode,
   decide: (saved: Quiz | null) => Quiz | null,
+  note?: (unsent: UnsentStore, saved: Quiz | null) => Promise<unknown>,
 ): Promise<void> {
   const tx = db.transaction(["quizzes", "unsent"], "readwrite");
   async function change() {
@@ -86,29 +100,18 @@ async function replace(
       await quizzes.delete(mode);
     }
     if (owner !== null) {
-      await noteChange(tx.objectStore("unsent"), saved, quiz);
+      await note?.(tx.objectStore("unsent"), saved);
     }
   }
   await Promise.all([change(), tx.done]);
 }
 
-/** Notes what is new for the account (`shared/account/send.ts`). Going on to the next question is not. */
-async function noteChange(
-  unsent: IDBPObjectStore<
-    QuizDatabase,
-    ("quizzes" | "unsent")[],
-    "unsent",
-    "readwrite"
-  >,
-  saved: Quiz | null,
-  quiz: Quiz | null,
-): Promise<void> {
-  const isOther = saved?.id !== quiz?.id;
-  // Also if the account doesn't have it yet, because it may be on its way right now.
-  if (saved && isOther && !isFinished(saved)) {
-    await unsent.put({ deleted: true } satisfies Note, saved.id);
-  }
-  if (quiz && (isOther || quiz.answers.length > saved!.answers.length)) {
+// The notes for the account (`shared/account/send.ts`).
+
+/** A new quiz, or a new answer. Going on to the next question is nothing new for the account. */
+async function noteQuiz(unsent: UnsentStore, quiz: Quiz, saved: Quiz | null) {
+  const isOther = saved?.id !== quiz.id;
+  if (isOther || quiz.answers.length > saved.answers.length) {
     const note = (await unsent.get(quiz.id)) as Note | undefined;
     const isNew = isOther || (!!note && "attempt" in note && note.isNew);
     const attempt = toAccountQuiz(quiz);
@@ -116,9 +119,37 @@ async function noteChange(
   }
 }
 
-/** Saves a new quiz, in place of the one before. */
-export function writeQuiz(owner: Owner, quiz: Quiz): Promise<void> {
-  return write(owner, (db) => replace(owner, db, quiz.mode, () => quiz));
+/** Also if the account doesn't have the quiz yet, because it may be on its way right now. */
+async function noteDeletion(unsent: UnsentStore, quiz: Quiz) {
+  if (isFinished(quiz)) {
+    return; // It belongs to the history.
+  }
+  // Without an answer here, nobody has told the visitor that there are some to lose.
+  const ifUnanswered = quiz.answers.length === 0;
+  await unsent.put({ deleted: true, ifUnanswered } satisfies Note, quiz.id);
+}
+
+/**
+ * Saves a new quiz, in place of the one before. `replaced` is the quiz that the visitor agreed to lose. Any
+ * other one stays in the account: it has come from there in the meantime.
+ */
+export function writeQuiz(
+  owner: Owner,
+  quiz: Quiz,
+  replaced: Quiz | null = null,
+): Promise<void> {
+  return write(owner, (db) =>
+    replace(
+      owner,
+      db,
+      quiz.mode,
+      () => quiz,
+      async (unsent, saved) => {
+        await noteQuiz(unsent, quiz, saved);
+        if (replaced) await noteDeletion(unsent, replaced);
+      },
+    ),
+  );
 }
 
 /**
@@ -132,12 +163,48 @@ export async function changeQuiz<T extends Quiz | null>(
 ): Promise<T | Quiz> {
   let result: T | Quiz = after;
   await write(owner, (db) =>
-    replace(owner, db, before.mode, (saved) => {
-      if (saved && isAhead(saved, before)) {
-        result = saved;
-      }
-      return result;
-    }),
+    replace(
+      owner,
+      db,
+      before.mode,
+      (saved) => {
+        // An older one can also be there. It has come from the account, and nobody has asked to delete it.
+        const isAnother = after === null && saved?.id !== before.id;
+        if (saved && (isAnother || isAhead(saved, before))) {
+          result = saved;
+        }
+        return result;
+      },
+      (unsent, saved) =>
+        after ? noteQuiz(unsent, after, saved) : noteDeletion(unsent, before),
+    ),
   );
   return result;
+}
+
+/** What is here of an account, right before it's asked for its quizzes. */
+export async function readBeforeLoad(account: string): Promise<BeforeLoad> {
+  await lastWrite;
+  return withDatabase(account, async (db) => {
+    const tx = db.transaction(["quizzes", "unsent"]);
+    const [stored, unsent] = await Promise.all([
+      tx.objectStore("quizzes").getAll(),
+      tx.objectStore("unsent").getAllKeys(),
+      tx.done,
+    ]);
+    const quizzes = stored.filter(isReadable).map(({ quiz }) => quiz);
+    return {
+      settled: quizzes.filter(({ id }) => !unsent.includes(id)),
+      known: [...quizzes.map(({ id }) => id), ...unsent],
+    };
+  });
+}
+
+/** Saves what `choose` makes of the quiz of a mode, once the account's are here. So it leaves no note. */
+export function takeFromAccount(
+  account: string,
+  mode: QuizMode,
+  choose: (saved: Quiz | null) => Quiz | null,
+): Promise<void> {
+  return write(account, (db) => replace(account, db, mode, choose));
 }

@@ -5,16 +5,16 @@ import {
   answerQuestion,
   isFinished,
   nextQuestion,
-  otherTabNotice,
   quizAttributes,
+  quizNotice,
   showsNotice,
   toAttempt,
-  type OtherTabNotice,
   type Quiz,
+  type QuizNotice,
 } from "@/features/take_quiz/logic";
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { QuizArrows } from "@/features/take_quiz/QuizArrows";
-import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
+import { useQuizPage, useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
 import { AccountContext, useAccount } from "@/shared/account/useAccount";
 import { useSaveAttempt } from "@/shared/attempts/useAttempts";
 import { isCorrect, percent } from "@/shared/grading";
@@ -49,10 +49,11 @@ export function TakeQuizPage(props: TakeQuizPageProps) {
 }
 
 function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
-  const { quiz, take } = useSavedQuiz(mode, { keepResults: true });
+  const { quiz, take } = useSavedQuiz(mode);
   const saveAttempt = useSaveAttempt();
   const state = useQuestionBank();
-  const [notice, setNotice] = useState<OtherTabNotice | null>(null);
+  const [notice, setNotice] = useState<QuizNotice | null>(null);
+  useQuizPage(mode, setNotice);
   if (quiz === undefined) {
     return (
       <main>
@@ -72,7 +73,7 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     }
     const { before, after, saved } = taken;
     if (saved !== after) {
-      setNotice(otherTabNotice(saved, before));
+      setNotice(quizNotice(saved, before, "in another tab"));
       return null;
     }
     return after;
@@ -122,7 +123,7 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     });
   }
 
-  // Each question starts afresh, also if the quiz has got there in another tab.
+  // Each question starts afresh, also if the quiz has got there in another tab or on another device.
   const place = `${quiz.id} ${quiz.position}`;
   return (
     <main>

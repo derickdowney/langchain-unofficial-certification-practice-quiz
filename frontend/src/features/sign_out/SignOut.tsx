@@ -12,7 +12,7 @@ import { deleteAccountDatabase } from "@/shared/database";
 export function SignOut({ account }: { account: Account }) {
   const { mutate, isPending, isSuccess, isError } = useMutation({
     mutationFn: async () => {
-      if (!(await send(account.id))) {
+      if (!(await send(account.id)).all) {
         throw new Error("The account doesn't have everything yet");
       }
       return apiSend<{ url: string }>("POST", "/sign-out");

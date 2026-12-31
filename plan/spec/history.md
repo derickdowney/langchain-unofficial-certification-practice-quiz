@@ -1,6 +1,6 @@
 # Attempt history
 
-Users never have to sign in. If they do, their history is in their account. **Two parts of that aren't built yet:** going on with a quiz on another device (6M), and moving the browser's own quizzes into an account (6I).
+Users never have to sign in. If they do, their history is in their account. **One part of that isn't built yet:** moving the browser's own quizzes into an account (6I).
 
 | | Not signed in | Signed in |
 |---|---|---|
@@ -27,13 +27,15 @@ Users never have to sign in. If they do, their history is in their account. **Tw
 - History stays accurate when questions change later. Each attempt is linked to the exact version (revision) of each question the user saw.
 
 ## On another device
-**Only the first point and the last three are built** (6G). The others come with 6M. A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
+A signed-in user can start a quiz on their phone, and go on with it on their laptop. The owner chose this way in December 2026:
 
 - **Each answer is saved to the account as soon as it's given,** in the background. The quiz still runs in the browser, so nobody waits for the server.
 - **Opening the site on another device brings the unfinished quiz there,** e.g. as "Continue practice quiz (101 of 194)". It goes on at the first question without an answer. The start page offers one for each mode, as in a browser: the one that was started last.
-- **The first answer to a question counts.** A page that is still open on the other device can't know about it, and may show a question that has an answer. A second answer changes nothing. The page says "An answer was already submitted for question 100 on another device.", and goes on at the first question without one. Two tabs of a browser already work like this ([quiz-modes.md](quiz-modes.md#both-modes)).
-- **A new quiz replaces an unfinished one of its mode only where the visitor said so.** Starting it asks first, as in a browser, and then deletes the older one from the account. A page that still has the older one open goes on with the new one after the next answer, and says so. But if two devices each start a quiz without knowing of the other, the account keeps both. The later one is offered first, and then the other. No answer is ever lost by itself.
-- **The page asks the server only when the site is opened and when an answer is given.** It never asks again and again whether something has changed, and it keeps no connection open. The owner wants neither, because both cost money all the time.
+- **The first answer to a question counts.** A page that is still open on the other device can't know about it, and may show a question that has an answer. A second answer changes nothing. The page says "An answer was already submitted for question 100 on another device.", and goes on at the first question without one, or with the results if there is none. Two tabs of a browser work like this too ([quiz-modes.md](quiz-modes.md#both-modes)).
+- **A new quiz replaces an unfinished one of its mode only where the visitor said so.** Starting it asks first, as in a browser, and then deletes the older one from the account. A page that still has the older one open goes on with the new one after the next answer, and says so. But if two devices each start a quiz without knowing of the other, the account keeps both. The later one is offered first, and then the other.
+- **No answer is ever lost by itself.** Without an answer in this browser, the page asks nothing before it deletes a quiz. So the account deletes it only if it has no answer from another device either. Whoever goes on with a quiz that was deleted elsewhere has all of it saved again. And a finished quiz always stays in the history.
+- **What the visitor is doing right now counts more than a load.** It never takes away a quiz that they have just started, or in which they have just given an answer. The results stay on the screen too.
+- **The page asks the server only when the site is opened and when an answer is given.** If the reply to an answer shows that another device was faster, the page loads the account's quizzes once more. It never asks again and again whether something has changed, and it keeps no connection open. The owner wants neither, because both cost money all the time.
 - **Answers that can't be sent wait in the browser,** e.g. while it's offline. They go along with the next one, or when the site is opened again, and fill only the places that are still empty.
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
@@ -48,7 +50,7 @@ Who the user is comes from the session ([sign-in.md](sign-in.md)).
 | `POST /api/attempts/{id}/answers` | Takes all answers so far. 404 if the account doesn't have the quiz |
 | `GET /api/attempts` | Every quiz of the account with its answers, finished or not, the newest first |
 | `DELETE /api/attempts` | Deletes the finished ones ("Clear history") |
-| `DELETE /api/attempts/{id}` | Deletes an unfinished one (✕ on the start page). A finished one stays |
+| `DELETE /api/attempts/{id}` | Deletes an unfinished one (✕ on the start page, or a new quiz in its place). A finished one stays. With `?if_unanswered=true`, so does one with an answer |
 | `GET /api/question-revisions?id=1&id=2` | Questions as they once were, for the results of older quizzes. At most 100 at once, and an unknown one is left out. It's public, like the question bank |
 
 - **Both `POST`s fill only the places that are still empty,** one request after the other for the same quiz, and give back every answer that the account has. So sending something twice changes nothing.
@@ -61,7 +63,7 @@ Who the user is comes from the session ([sign-in.md](sign-in.md)).
 - **A step is saved there first,** together with a note of what the account doesn't have yet. Then it's sent. What can't be sent is sent again with the next step, or when the site is opened. Only something that the server refuses as wrong is given up (`quiz.refused` in [observability.md](observability.md)).
 - **When the site is opened,** the page sends what is left. Then it loads the account's quizzes, and they replace the browser's copy, except for what has changed in the meantime.
 - **Each request says whose quizzes it's about,** in the header `X-User-Id`. If somebody else has signed in since, in another tab, the server answers 401, and what was to be sent waits for the next sign-in. So the quizzes of two people never mix.
-- **On a new device, the history and the progress wait for the first load,** instead of saying that there's nothing. If it fails, they say so, with a button to try again. The start page doesn't wait.
+- **On a new device, the history and the progress wait for the first load,** instead of saying that there's nothing. If it fails, they say so, with a button to try again. The start page doesn't wait. It says "Loading your quizzes…" where an unfinished one will be, if that takes more than half a second.
 - **Questions that the bank no longer has in the same wording** come from `GET /api/question-revisions`, and then stay in the browser.
 
 ## The progress

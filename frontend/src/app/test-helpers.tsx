@@ -7,6 +7,7 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { SigningIn } from "@/features/sign_in/SigningIn";
+import { followAccount } from "@/features/take_quiz/followAccount";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz } from "@/features/take_quiz/store";
 import { AccountProvider } from "@/shared/account/AccountProvider";
@@ -83,6 +84,19 @@ export async function everythingLoaded() {
   } while (client?.isFetching());
 }
 
+const holding: (() => void)[] = [];
+
+/**
+ * For an answer of the server that waits for `held`, until the test calls `release`. The end of the test does that
+ * too: a request that never ends would keep every later one waiting.
+ */
+export function hold() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  holding.push(release);
+  return { held, release };
+}
+
 /** Each test file calls this once, at its top. Every test then starts in an empty browser. */
 export function startEachTestAfresh() {
   beforeEach(() => {
@@ -98,6 +112,7 @@ export function startEachTestAfresh() {
     window.history.replaceState(null, "", "/");
     // What the page has begun goes on without it. In the next test, it would write to that one's database, and ask
     // its server.
+    holding.splice(0).forEach((release) => release());
     await readQuiz(null, "practice");
     await waitFor(() => expect(client?.isFetching() ?? 0).toBe(0));
     await inTurn(async () => {});
@@ -126,8 +141,9 @@ export function openSite(
   render(
     <QueryClientProvider client={client}>
       <AccountProvider fallback={<SigningIn />}>
-        <LoadHistory />
-        <RouterProvider router={router} />
+        <LoadHistory follow={followAccount}>
+          <RouterProvider router={router} />
+        </LoadHistory>
       </AccountProvider>
     </QueryClientProvider>,
   );

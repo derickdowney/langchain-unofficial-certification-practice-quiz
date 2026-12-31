@@ -8,7 +8,7 @@ Playwright runs the built app and the real API. `make e2e` runs all of it and ne
 - **They have their own ports,** 8001, 8002 and 4173, so the dev servers can run at the same time. Two runs at once can't.
 - **Every test starts in a clean browser,** so `acceptDisclaimer` comes first.
 - **`signIn(page)` signs in a new user,** and gives back their email address. It goes through the page of WorkOS's emulator, on port 8002, so no test needs the real WorkOS. `signIn(otherPage, email)` in another context is the same person on another device.
-- **Tests with a user belong in `account`,** because the tests of one file run one after the other. `breakWorkOSOnce` lets the emulator fail once, no matter who asks, so a sign-in in another file could get that answer.
+- **Tests with a user belong in `account`,** because the tests of one file run one after the other. `breakWorkOSOnce` lets the emulator fail once, no matter who asks, so a sign-in in another file could get that answer. So could one in another browser: run one after the other.
 - **Before a reload or `goBack()`, read what is on the page.** The app saves each step in the background, so a reload right after a click can lose the last one. And a new quiz opens a moment after the click, so `goBack()` could come before it. No visitor is that fast.
 - **They run in Chromium,** and so does CI. Safari and Firefox differ in focus, scrolling and what sticks to the window's edge. After a change to one of these, also run `make e2e browser=webkit` and `make e2e browser=firefox`. The first run downloads that browser.
 - **Press Tab with `pressTab`:** Safari needs ⌥Tab.

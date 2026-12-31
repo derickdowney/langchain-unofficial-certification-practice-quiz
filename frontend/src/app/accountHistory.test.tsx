@@ -7,6 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import {
   ADA,
   everythingLoaded,
+  hold,
   openSite,
   quiz,
   saveFinishedQuiz,
@@ -36,8 +37,7 @@ function takeQuizElsewhere() {
 
 /** Opens a page. Requests to this address wait, until the test calls what this gives back. */
 function openWithSlowServer(address: string, slow = "/api/attempts") {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
+  const { held, release } = hold();
   openSite(address, async (path, init) => {
     if (path.startsWith(slow)) await held;
     return server.fetch(path, init);

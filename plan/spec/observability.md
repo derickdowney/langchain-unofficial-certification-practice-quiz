@@ -44,7 +44,7 @@ The quiz runs in the browser without calling the API, so the frontend records th
 |---|---|---|
 | all three | | `app.quiz.id`, `app.quiz.mode`, `app.quiz.order`, `app.quiz.topics`, `app.quiz.tags`, `app.quiz.only`, `app.quiz.max_questions`, `app.quiz.question_count`, `app.bank.version`, `app.user.signed_in` |
 | `quiz.start` | "Start quiz" is clicked, or Enter starts it | |
-| `quiz.answer` | an answer is submitted, unless it doesn't count because another tab already had one | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
+| `quiz.answer` | an answer is submitted, unless it doesn't count because another tab already had one. If another device had one, the page doesn't know yet, and records it | `app.question.id`, `app.question.revision_id`, `app.question.type`, `app.question.section`, `app.answer.correct` |
 | `quiz.finish` | "See results", once for each quiz | `app.quiz.correct_count`, `app.quiz.score_percent` |
 
 - `app.quiz.mode` is `practice` or `exam`.
@@ -80,7 +80,7 @@ The main span of `POST /api/attempts` and of `POST /api/attempts/{id}/answers` h
 
 A request that is refused has at most the ID.
 
-The main span of `GET /api/attempts` has `app.attempts.count`: how many quizzes the account has, finished or not. A page sends it once for each page load.
+The main span of `GET /api/attempts` has `app.attempts.count`: how many quizzes the account has, finished or not. A page sends it once for each page load, and again when another device was faster.
 
 **`quiz.refused`** comes from the browser, when the server won't take a quiz, whatever happens: a 4xx other than 401, 408 and 429. Then the page gives that quiz up, so each of these spans is a bug. It has `app.quiz.id`, `app.response.status` and `app.user.signed_in`.
 

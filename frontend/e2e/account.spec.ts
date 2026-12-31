@@ -3,12 +3,16 @@ import {
   acceptDisclaimer,
   answerWithKeys,
   breakWorkOSOnce,
+  chooseWholeExam,
   createUser,
   passWorkOS,
   pressKeyOf,
+  questionOnScreen,
   QUESTIONS,
   signIn,
   signOutButton,
+  SMALL_PHONE,
+  WHOLE,
 } from "./helpers.ts";
 
 /** Who is signed in, for the server. The page asks, so it's the browser that sends the cookie. */
@@ -340,3 +344,234 @@ test("one user on two devices can sign out on one of them", async ({
   expect(await getUser(page)).toEqual(user);
   await context.close();
 });
+
+// A quiz that goes on on the user's other device.
+
+const deviceTest = test.extend<{ laptop: Page }>({
+  /** Another device of the user who is signed in on `page`, which is the phone. Both are on the start page. */
+  laptop: async ({ page, browser, baseURL }, runTest) => {
+    const email = await signIn(page);
+    await acceptDisclaimer(page);
+    const context = await browser.newContext({ baseURL });
+    const laptop = await context.newPage();
+    await signIn(laptop, email);
+    await acceptDisclaimer(laptop);
+    await runTest(laptop);
+    await context.close();
+  },
+});
+
+const heading = (device: Page, name: string | RegExp) =>
+  device.getByRole("heading", { name });
+const unfinished = (device: Page) =>
+  device.getByRole("link", { name: /^Continue/ });
+/** The question on the screen with its choices, and what became of them. */
+const readQuestion = (device: Page) =>
+  device.getByRole("group").first().innerText(); // The second one is the explanation.
+
+/** Answers the questions from here to the last of these numbers, and goes on from it. */
+async function answerUpTo(device: Page, last: number) {
+  const text = await heading(device, /^Question/).innerText();
+  for (let number = parseInt(text.split(" ")[1]); number <= last; number++) {
+    await expect(heading(device, `Question ${number} of 10`)).toBeVisible();
+    await answerWithKeys(device);
+    const next = number < QUESTIONS.length ? "Next question" : "See results";
+    await pressKeyOf(device.getByRole("button", { name: next }));
+  }
+}
+
+/** For a check that waits: how many answers each quiz in the account has, the newest quiz first. */
+const pollAnswered = (device: Page) =>
+  expect.poll(async () =>
+    (await getSaved(device)).map((quiz) => quiz.answered),
+  );
+const inAccount = (device: Page, ...answered: number[]) =>
+  pollAnswered(device).toEqual(answered);
+
+/** Opens the site again, and goes on with its unfinished quiz. */
+async function goOn(device: Page, name: string) {
+  await device.goto("/");
+  await expect(unfinished(device)).toHaveText(name);
+  await unfinished(device).click();
+}
+
+/** Gives an answer that `answerWithKeys` wouldn't give. */
+async function answerDifferently(device: Page) {
+  const { pick, multiple } = await questionOnScreen(device);
+  const choices = device
+    .getByRole("group")
+    .getByRole(multiple ? "checkbox" : "button");
+  for (const choice of await choices.all()) {
+    const isPicked = await Promise.all(
+      pick.map((name) =>
+        device
+          .getByRole(multiple ? "checkbox" : "button", { name, exact: true })
+          .and(choice)
+          .count(),
+      ),
+    );
+    if (!isPicked.includes(1)) {
+      await pressKeyOf(choice);
+      break;
+    }
+  }
+  if (multiple) {
+    await pressKeyOf(device.getByRole("button", { name: "Submit" }));
+  }
+}
+
+deviceTest(
+  "a quiz goes on on another device just where it was, and the first answer to a question counts",
+  async ({ page: phone, laptop }) => {
+    await startQuiz(phone);
+    await answerUpTo(phone, 2);
+    await expect(heading(phone, "Question 3 of 10")).toBeVisible();
+    const question = await readQuestion(phone);
+    await inAccount(phone, 2);
+
+    await goOn(laptop, "Continue practice quiz (3 of 10)");
+    await expect(heading(laptop, "Question 3 of 10")).toBeVisible();
+    expect(await readQuestion(laptop)).toBe(question);
+    await answerWithKeys(laptop);
+    const answered = await readQuestion(laptop);
+    expect(answered).not.toBe(question);
+    await pressKeyOf(laptop.getByRole("button", { name: "Next question" }));
+    await answerUpTo(laptop, 4);
+    await inAccount(laptop, 4);
+
+    // The phone still shows question 3.
+    await answerDifferently(phone);
+    await expect(phone.getByRole("alert")).toHaveText(
+      "An answer was already submitted for question 3 on another device.",
+    );
+    await expect(heading(phone, "Question 5 of 10")).toBeVisible();
+    await phone.keyboard.press("ArrowLeft");
+    await phone.keyboard.press("ArrowLeft");
+    await expect(heading(phone, "Question 3 of 10")).toBeVisible();
+    expect(await readQuestion(phone)).toBe(answered);
+
+    // From here on, it's up to date.
+    await phone.reload();
+    await answerUpTo(phone, 5);
+    await inAccount(phone, 5);
+  },
+);
+
+deviceTest(
+  "a quiz that is finished on one device is finished on the other",
+  async ({ page: phone, laptop }) => {
+    await startQuiz(phone);
+    await answerUpTo(phone, 1);
+    await inAccount(phone, 1);
+    await goOn(laptop, "Continue practice quiz (2 of 10)");
+    await answerUpTo(laptop, 10);
+    await expect(laptop.getByText("Your score: 80%")).toBeVisible();
+    await inAccount(laptop, 10);
+
+    // The phone still shows question 2.
+    await answerDifferently(phone);
+    await expect(phone.getByText("Your score: 80%")).toBeVisible();
+    await expect(phone.getByRole("alert")).toHaveText(
+      "An answer was already submitted for question 2 on another device.",
+    );
+
+    await phone.goto("/");
+    await expect(
+      phone.getByRole("button", { name: "Start quiz" }),
+    ).toBeVisible();
+    expect(await getHistory(phone)).toHaveLength(1);
+    await expect(unfinished(phone)).toBeHidden();
+  },
+);
+
+deviceTest(
+  "a new quiz on one device takes the place of the older one on the other",
+  async ({ page: phone, laptop }) => {
+    await startQuiz(phone);
+    await answerUpTo(phone, 1);
+    await inAccount(phone, 1);
+    await laptop.goto("/");
+    await expect(unfinished(laptop)).toBeVisible();
+    laptop.once("dialog", (dialog) => dialog.accept()); // It asks first.
+    await startQuiz(laptop);
+    await answerUpTo(laptop, 3);
+    await inAccount(laptop, 3);
+
+    await answerWithKeys(phone);
+
+    await expect(phone.getByRole("alert")).toHaveText(
+      "You started this quiz on another device. It replaced the one that was open here.",
+    );
+    await expect(heading(phone, "Question 4 of 10")).toBeVisible();
+    await expect(heading(laptop, "Question 4 of 10")).toBeVisible();
+    expect(await readQuestion(phone)).toBe(await readQuestion(laptop));
+    await inAccount(phone, 3);
+  },
+);
+
+deviceTest(
+  "two quizzes that began without a network are both kept, and offered one after the other",
+  async ({ page: phone, laptop }) => {
+    for (const [device, last] of [
+      [phone, 1],
+      [laptop, 2],
+    ] as const) {
+      await device.context().setOffline(true);
+      await startQuiz(device);
+      await answerUpTo(device, last);
+      await expect(heading(device, `Question ${last + 1} of 10`)).toBeVisible();
+      await device.context().setOffline(false);
+    }
+    await phone.reload();
+    // The laptop's can be there already, if its last answer was sent when it was online again.
+    await pollAnswered(phone).toContain(1);
+    await laptop.reload();
+    await inAccount(laptop, 2, 1);
+
+    // The laptop's is the later one.
+    await phone.goto("/");
+    await expect(unfinished(phone)).toHaveText(
+      "Continue practice quiz (3 of 10)",
+    );
+    await phone
+      .getByRole("button", { name: "Delete the practice quiz" })
+      .click();
+    await phone.getByRole("button", { name: "Yes, delete it" }).click();
+    await inAccount(phone, 1);
+    await goOn(phone, "Continue practice quiz (2 of 10)");
+    await expect(heading(phone, "Question 2 of 10")).toBeVisible();
+  },
+);
+
+deviceTest(
+  "nothing on the start page moves when quizzes arrive from another device",
+  async ({ page: phone, laptop }) => {
+    await startQuiz(phone);
+    await inAccount(phone, 0);
+    await phone.goto("/");
+    await chooseWholeExam(phone);
+    await phone.getByRole("button", { name: "Start quiz" }).click();
+    await inAccount(phone, 0, 0);
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await laptop.route("**/api/attempts", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await laptop.setViewportSize(SMALL_PHONE);
+    await laptop.reload();
+    const start = laptop.getByRole("button", { name: "Start quiz" });
+    await expect(start).toBeVisible();
+    await expect(unfinished(laptop)).toHaveCount(0);
+    const before = await start.boundingBox();
+
+    release();
+    await expect(unfinished(laptop)).toHaveCount(2);
+    expect(await start.boundingBox()).toEqual(before);
+    // And all of the page is still in the window.
+    await expect(
+      laptop.getByRole("link", { name: "LangChain Academy" }),
+    ).toBeInViewport(WHOLE);
+  },
+);

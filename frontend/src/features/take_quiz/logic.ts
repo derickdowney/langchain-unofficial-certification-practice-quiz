@@ -1,4 +1,8 @@
-import type { AccountQuiz, Attempt } from "@/shared/attempts/attempt";
+import {
+  givenAnswers,
+  type AccountQuiz,
+  type Attempt,
+} from "@/shared/attempts/attempt";
 import { isCorrect } from "@/shared/grading";
 import type { BankQuestion, QuestionBank } from "@/shared/question_bank/bank";
 import type { QuizSettings, QuizMode } from "@/shared/quiz_settings";
@@ -100,11 +104,9 @@ export function nextQuestion(quiz: Quiz): Quiz {
   return isAnswered(quiz) ? { ...quiz, position: quiz.position + 1 } : quiz;
 }
 
-/** The first question whose answer in `saved` isn't in `mine`, counted from 0, or -1 if there is none. */
-function firstNewAnswer(saved: Quiz, mine: Quiz): number {
-  return saved.answers.findIndex(
-    (selected, i) => selected.join() !== mine.answers[i]?.join(),
-  );
+/** The first question whose answer in `theirs` isn't in `mine`, counted from 0, or -1 if there is none. */
+export function firstNewAnswer(theirs: number[][], mine: number[][]): number {
+  return theirs.findIndex((selected, i) => selected.join() !== mine[i]?.join());
 }
 
 /**
@@ -113,12 +115,13 @@ function firstNewAnswer(saved: Quiz, mine: Quiz): number {
  */
 export function isAhead(saved: Quiz, mine: Quiz): boolean {
   return saved.id === mine.id
-    ? firstNewAnswer(saved, mine) !== -1 || saved.position > mine.position
+    ? firstNewAnswer(saved.answers, mine.answers) !== -1 ||
+        saved.position > mine.position
     : saved.startedAt > mine.startedAt;
 }
 
-/** Tells the visitor what they have already done in another tab. */
-export interface OtherTabNotice {
+/** Tells the visitor what they have already done in another tab, or on another device. */
+export interface QuizNotice {
   text: string;
   quizId: string;
   /** The first question that has no answer yet, counted from 0. The notice stays until the visitor leaves it. */
@@ -126,21 +129,24 @@ export interface OtherTabNotice {
 }
 
 /**
- * For a step that doesn't count, because the saved quiz `isAhead`. There is nothing to tell if the visitor
- * only went on to the next question in both tabs.
+ * For a page that goes on with the saved quiz instead of `mine`, because of what happened elsewhere. There is
+ * nothing to tell if the visitor only went on to the next question in both places.
  */
-export function otherTabNotice(saved: Quiz, mine: Quiz): OtherTabNotice | null {
+export function quizNotice(
+  saved: Quiz,
+  mine: Quiz,
+  where: "in another tab" | "on another device",
+): QuizNotice | null {
   const notice = { quizId: saved.id, until: saved.answers.length };
   if (saved.id !== mine.id) {
-    const text =
-      "You started this quiz in another tab. It replaced the one that was open here.";
+    const text = `You started this quiz ${where}. It replaced the one that was open here.`;
     return { ...notice, text };
   }
-  const answered = firstNewAnswer(saved, mine);
+  const answered = firstNewAnswer(saved.answers, mine.answers);
   if (answered === -1) {
     return null;
   }
-  const text = `An answer was already submitted for question ${answered + 1} in another tab.`;
+  const text = `An answer was already submitted for question ${answered + 1} ${where}.`;
   return { ...notice, text };
 }
 
@@ -148,7 +154,7 @@ export function otherTabNotice(saved: Quiz, mine: Quiz): OtherTabNotice | null {
  * Whether the notice is still on the page. Not only for the question that was on screen: an Enter right after the
  * answer would skip it.
  */
-export function showsNotice(quiz: Quiz, notice: OtherTabNotice): boolean {
+export function showsNotice(quiz: Quiz, notice: QuizNotice): boolean {
   return notice.quizId === quiz.id && quiz.position <= notice.until;
 }
 
@@ -196,6 +202,29 @@ export function toAccountQuiz(quiz: Quiz): AccountQuiz {
     ...attempt,
     finished_at: quiz.finishedAt ?? null,
     answers: [...answers, ...open],
+  };
+}
+
+/**
+ * The other way round: an unfinished quiz from an account. It goes on at its first question without an answer.
+ * `questions` are whole, in quiz order, each with its choices in the order shown.
+ */
+export function toQuiz(
+  attempt: AccountQuiz,
+  questions: BankQuestion[],
+  topics: string[][],
+): Quiz {
+  const answers = givenAnswers(attempt);
+  return {
+    id: attempt.id,
+    startedAt: attempt.started_at,
+    mode: attempt.mode,
+    bankVersion: attempt.bank_version,
+    settings: attempt.settings,
+    topics,
+    questions,
+    answers,
+    position: answers.length,
   };
 }
 

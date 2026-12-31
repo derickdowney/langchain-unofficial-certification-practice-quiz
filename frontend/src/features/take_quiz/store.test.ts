@@ -12,7 +12,9 @@ import {
 import {
   changeQuiz,
   QUIZ_FORMAT,
+  readBeforeLoad,
   readQuiz,
+  takeFromAccount,
   writeQuiz,
 } from "@/features/take_quiz/store";
 import type { Note } from "@/shared/account/send";
@@ -180,18 +182,41 @@ test("once the account knows a quiz, it needs only the answers, however many are
   expect(await unsent("user_ada")).toEqual({ "quiz-1": note(answered, false) });
 });
 
-test("an unfinished quiz goes from the account too, even if it may not have got there yet", async () => {
-  await writeQuiz("user_ada", quiz);
-  await writeQuiz("user_ada", newer);
+test("an unfinished quiz that the visitor gives up goes from the account too, even if it may not have got there yet", async () => {
+  await writeQuiz("user_ada", yes);
+  await writeQuiz("user_ada", newer, yes);
   expect(await unsent("user_ada")).toEqual({
-    "quiz-1": { deleted: true },
+    "quiz-1": { deleted: true, ifUnanswered: false },
     "quiz-2": note(newer, true),
   });
 
+  // This browser knows of no answer to this one, so nobody has said that there are some to lose.
   await changeQuiz("user_ada", newer, null);
   expect(await unsent("user_ada")).toEqual({
-    "quiz-1": { deleted: true },
-    "quiz-2": { deleted: true },
+    "quiz-1": { deleted: true, ifUnanswered: false },
+    "quiz-2": { deleted: true, ifUnanswered: true },
+  });
+});
+
+test("a quiz that nobody has asked about stays in the account", async () => {
+  // In the meantime, another tab has loaded the account, and its older quiz is here now.
+  const older = start("quiz-0", "2026-12-16T21:00:00.000Z");
+  const load = () => takeFromAccount("user_ada", "practice", () => older);
+
+  await load();
+  expect(await changeQuiz("user_ada", quiz, null)).toEqual(older);
+  expect(await readQuiz("user_ada", "practice")).toEqual(older);
+  expect(await unsent("user_ada")).toEqual({});
+
+  expect(await changeQuiz("user_ada", quiz, yes)).toEqual(yes);
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(yes, true) });
+
+  await forgetNotes();
+  await load();
+  await writeQuiz("user_ada", newer, yes);
+  expect(await unsent("user_ada")).toEqual({
+    "quiz-1": { deleted: true, ifUnanswered: false },
+    "quiz-2": note(newer, true),
   });
 });
 
@@ -205,7 +230,7 @@ test("a finished quiz stays in the account, because it's in the history", async 
 
   await writeQuiz("user_ada", finished);
   await forgetNotes();
-  await writeQuiz("user_ada", newer);
+  await writeQuiz("user_ada", newer, finished);
   expect(await unsent("user_ada")).toEqual({ "quiz-2": note(newer, true) });
 });
 
@@ -230,10 +255,61 @@ test("a quiz that goes on here after another tab has deleted it goes to the acco
   });
 });
 
+test("what comes from the account leaves no note, and only the next answer goes back there", async () => {
+  const exam = start("exam-1", quiz.startedAt, "exam");
+  await writeQuiz("user_ada", exam);
+  await forgetNotes();
+
+  await takeFromAccount("user_ada", "practice", (saved) => {
+    expect(saved).toBeNull();
+    return yes;
+  });
+  await takeFromAccount("user_ada", "exam", (saved) => {
+    expect(saved).toEqual(exam);
+    return null;
+  });
+  expect(await readQuiz("user_ada", "practice")).toEqual(yes);
+  expect(await readQuiz("user_ada", "exam")).toBeNull();
+  expect(await unsent("user_ada")).toEqual({});
+
+  const second = nextQuestion(yes);
+  await changeQuiz("user_ada", yes, second);
+  const answered = answerQuestion(second, [1], NOW);
+  await changeQuiz("user_ada", second, answered);
+  expect(await unsent("user_ada")).toEqual({ "quiz-1": note(answered, false) });
+});
+
+test("before a load, it's known what is here, and what the account doesn't have yet", async () => {
+  const exam = start("exam-1", quiz.startedAt, "exam");
+  await writeQuiz("user_ada", quiz);
+  await writeQuiz("user_ada", exam);
+  await forgetNotes();
+  expect(await readBeforeLoad("user_ada")).toEqual({
+    settled: [exam, quiz],
+    known: ["exam-1", "quiz-1"],
+  });
+
+  void changeQuiz("user_ada", exam, null);
+  void changeQuiz("user_ada", quiz, yes); // It waits for both.
+  expect(await readBeforeLoad("user_ada")).toEqual({
+    settled: [],
+    known: ["quiz-1", "exam-1", "quiz-1"],
+  });
+});
+
+test("a quiz that is saved while an older one is still being read counts", async () => {
+  await writeQuiz("user_ada", quiz);
+  const reading = readQuiz("user_ada", "practice");
+  await Promise.resolve(); // The read has begun.
+  void takeFromAccount("user_ada", "practice", () => yes);
+
+  expect(await reading).toEqual(yes);
+});
+
 test("without an account, there are no notes", async () => {
   await writeQuiz(null, quiz);
   await changeQuiz(null, quiz, yes);
-  await writeQuiz(null, newer);
+  await writeQuiz(null, newer, yes);
   await changeQuiz(null, newer, null);
 
   expect(await unsent(null)).toEqual({});

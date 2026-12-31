@@ -1,6 +1,6 @@
 /** Sends an account what it doesn't have yet. */
-import { ApiError, apiSend } from "@/shared/api";
-import type { AccountQuiz } from "@/shared/attempts/attempt";
+import { ApiError, apiGet, apiSend } from "@/shared/api";
+import { givenAnswers, type AccountQuiz } from "@/shared/attempts/attempt";
 import { withDatabase, type Owner } from "@/shared/database";
 import { recordAction } from "@/shared/telemetry";
 
@@ -14,9 +14,24 @@ export type Note =
       /** The server doesn't know this quiz yet. If it does after all, sending all of it does no harm. */
       isNew: boolean;
     }
-  | { deleted: true };
+  | {
+      deleted: true;
+      /** Only if the account has no answer to it either. The visitor couldn't know of one. */
+      ifUnanswered?: boolean;
+    };
 
 // Notes need no check when they're read: like attempts, they only ever gain optional fields.
+
+/** How it went. */
+export interface Sent {
+  /** Whether the account has everything now. What is left goes along the next time. */
+  all: boolean;
+  /**
+   * Whether another device was faster, with an answer or with a new quiz. Then the copies in this browser are
+   * out of date, and the account has to be loaded again.
+   */
+  hasNews: boolean;
+}
 
 let last: Promise<unknown> = Promise.resolve();
 
@@ -31,38 +46,34 @@ export function inTurn<T>(action: () => Promise<T>): Promise<T> {
 }
 
 /** The sending that hasn't begun yet, by account. It takes along whatever is noted until then. */
-const waiting = new Map<string, Promise<boolean>>();
+const waiting = new Map<string, Promise<Sent>>();
 
-/**
- * Sends everything that the account doesn't have yet, and gives `false` if that didn't work, for example without
- * a network. What is left goes along the next time. It never throws.
- */
-export function send(owner: Owner): Promise<boolean> {
+/** Sends everything that the account doesn't have yet. It never throws, not even without a network. */
+export function send(owner: Owner): Promise<Sent> {
   if (owner === null) {
-    return Promise.resolve(true); // The browser's own quizzes stay in the browser.
+    return Promise.resolve({ all: true, hasNews: false }); // The browser's own quizzes stay in the browser.
   }
   let next = waiting.get(owner);
   if (!next) {
     next = inTurn(() => {
       waiting.delete(owner);
       return sendNotes(owner);
-    }).catch(() => false);
+    }).catch(() => ({ all: false, hasNews: false }));
     waiting.set(owner, next);
   }
   return next;
 }
 
 /** Like `send`, for what is already in its turn. It throws if the browser's database is gone. */
-export async function sendNotes(account: string): Promise<boolean> {
-  let allSent = true;
+export async function sendNotes(account: string): Promise<Sent> {
+  const sent = { all: true, hasNews: false };
   for (const id of await readIds(account)) {
     const outcome = await sendNote(account, id);
-    if (outcome === "stop") {
-      return false;
-    }
-    allSent &&= outcome === "done";
+    if (outcome === "later" || outcome === "stop") sent.all = false;
+    if (outcome === "news") sent.hasNews = true;
+    if (outcome === "stop") break;
   }
-  return allSent;
+  return sent;
 }
 
 /** The quizzes with a note. A deleted one comes last: by then, the account has the one that replaced it. */
@@ -89,18 +100,20 @@ async function readIds(account: string): Promise<string[]> {
 async function sendNote(
   account: string,
   id: string,
-): Promise<"done" | "later" | "stop"> {
+): Promise<"done" | "news" | "later" | "stop"> {
   // Only now, because there may have been another step since `readIds`.
   const note = (await withDatabase(account, (db) => db.get("unsent", id))) as
     Note | undefined;
   if (!note) {
     return "done"; // Another tab has sent it.
   }
+  let hasNews = false;
   try {
     if ("deleted" in note) {
-      await apiSend("DELETE", `/attempts/${id}`, { account });
+      const query = note.ifUnanswered ? "?if_unanswered=true" : "";
+      await apiSend("DELETE", `/attempts/${id}${query}`, { account });
     } else {
-      await sendQuiz(account, note);
+      hasNews = await sendQuiz(account, note);
     }
   } catch (error) {
     const status = error instanceof ApiError ? error.status : null;
@@ -114,32 +127,61 @@ async function sendNote(
     recordAction("quiz.refused", { "quiz.id": id, "response.status": status });
   }
   await removeNote(account, id, note);
-  return "done";
+  return hasNews ? "news" : "done";
 }
 
+/** Gives whether another device was faster. */
 async function sendQuiz(
   account: string,
   { attempt, isNew }: Extract<Note, { attempt: unknown }>,
-): Promise<void> {
+): Promise<boolean> {
+  const answers = givenAnswers(attempt);
+  const post = async (path: string, body: unknown) => {
+    // The server gives back every answer that the account has now. The first one to a question counts.
+    const saved = await apiSend<{ answers: number[][] }>("POST", path, {
+      account,
+      body,
+    });
+    return JSON.stringify(saved.answers) !== JSON.stringify(answers);
+  };
   if (!isNew) {
-    const answers = attempt.answers
-      .map(({ selected }) => selected)
-      .filter((selected) => selected !== null);
     const body = { answers, finished_at: attempt.finished_at };
     try {
-      await apiSend("POST", `/attempts/${attempt.id}/answers`, {
-        account,
-        body,
-      });
-      return;
+      return await post(`/attempts/${attempt.id}/answers`, body);
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 404)) {
         throw error;
       }
-      // The account doesn't have the quiz, for example because it was deleted on another device.
     }
+    // The account doesn't have the quiz any more.
+    if (await isReplaced(account, attempt)) {
+      return true;
+    }
+    // It was deleted on another device. But the visitor goes on with it here, so it's saved again.
   }
-  await apiSend("POST", "/attempts", { account, body: attempt });
+  return post("/attempts", attempt);
+}
+
+/**
+ * Whether another device has started a newer quiz in place of this one. The visitor has agreed there to lose its
+ * answers. But a finished quiz is never given up, because it belongs to the history.
+ */
+async function isReplaced(
+  account: string,
+  { mode, started_at, finished_at }: AccountQuiz,
+): Promise<boolean> {
+  if (finished_at !== null) {
+    return false;
+  }
+  const { attempts } = await apiGet<{ attempts: AccountQuiz[] }>("/attempts", {
+    account,
+  });
+  return attempts.some(
+    (other) =>
+      other.mode === mode &&
+      other.finished_at === null &&
+      other.started_at > started_at,
+  );
 }
 
 /** Removes a note that was sent, unless there has been another step since. */

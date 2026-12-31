@@ -11,6 +11,7 @@ import { routes } from "@/app/routes";
 import { SiteFooter } from "@/app/SiteFooter";
 import { Disclaimer } from "@/features/show_disclaimer/Disclaimer";
 import { SigningIn } from "@/features/sign_in/SigningIn";
+import { followAccount } from "@/features/take_quiz/followAccount";
 import { AccountProvider } from "@/shared/account/AccountProvider";
 import { LoadHistory } from "@/shared/attempts/LoadHistory";
 import { useShortcuts } from "@/shared/ui/useShortcuts";
@@ -30,8 +31,9 @@ export function App() {
           inside it. */}
       <Disclaimer location={location} openPage={openPage} />
       <AccountProvider fallback={<SigningIn />}>
-        <LoadHistory />
-        <RouterProvider router={router} />
+        <LoadHistory follow={followAccount}>
+          <RouterProvider router={router} />
+        </LoadHistory>
       </AccountProvider>
       <SiteFooter openPage={openPage} />
     </QueryClientProvider>

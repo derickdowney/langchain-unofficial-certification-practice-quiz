@@ -13,6 +13,9 @@ vi.mock("@/shared/telemetry");
 const ADA = "user_ada";
 const FINISHED_AT = "2026-12-16T21:50:00.000Z";
 
+const ALL_SENT = { all: true, hasNews: false };
+const NOT_ALL = { all: false, hasNews: false };
+
 let server: FakeServer;
 
 beforeEach(() => {
@@ -42,6 +45,8 @@ function quiz(id: string, ...answers: number[][]): AccountQuiz {
   };
 }
 
+const NO_NETWORK = () => Promise.reject(new TypeError("no network"));
+
 const note = (id: string, value: Note) =>
   withDatabase(ADA, (db) => db.put("unsent", value, id));
 const left = () => withDatabase(ADA, (db) => db.getAll("unsent"));
@@ -67,12 +72,12 @@ const asked = (count: number) =>
 
 test("a new quiz goes to the account whole, and after that only its answers do", async () => {
   await note("a", { attempt: quiz("a"), isNew: true });
-  expect(await send(ADA)).toBe(true);
+  expect(await send(ADA)).toEqual(ALL_SENT);
   expect(server.quizzes.get("a")).toEqual(quiz("a"));
   expect(await left()).toEqual([]);
 
   await note("a", { attempt: quiz("a", [1], [0]), isNew: false });
-  expect(await send(ADA)).toBe(true);
+  expect(await send(ADA)).toEqual(ALL_SENT);
 
   expect(server.quizzes.get("a")).toEqual(quiz("a", [1], [0]));
   expect(server.requests).toEqual([
@@ -82,25 +87,123 @@ test("a new quiz goes to the account whole, and after that only its answers do",
   expect(await left()).toEqual([]);
 });
 
-test("a quiz that the account doesn't have any more goes there whole", async () => {
+/** What the account has already. */
+const inAccount = (...quizzes: AccountQuiz[]) => {
+  for (const other of quizzes) server.quizzes.set(other.id, other);
+};
+const EARLIER = "2026-12-16T21:00:00.000Z";
+const LATER = "2026-12-16T21:45:00.000Z";
+
+test.each<[string, AccountQuiz[]]>([
+  ["nothing else", []],
+  ["an earlier one", [{ ...quiz("b"), started_at: EARLIER }]],
+  [
+    "a later one in the other mode",
+    [{ ...quiz("b"), started_at: LATER, mode: "exam" }],
+  ],
+  [
+    "a later one that is finished",
+    [{ ...quiz("b", [1], [1]), started_at: LATER }],
+  ],
+])(
+  "a quiz that another device has deleted goes to the account again, as a whole (there is %s)",
+  async (_, quizzes) => {
+    inAccount(...quizzes);
+    await note("a", { attempt: quiz("a", [1]), isNew: false });
+
+    expect(await send(ADA)).toEqual(ALL_SENT);
+
+    expect(server.requests).toEqual([
+      "POST /attempts/a/answers",
+      "GET /attempts",
+      "POST /attempts",
+    ]);
+    expect(server.quizzes.get("a")).toEqual(quiz("a", [1]));
+    expect(await left()).toEqual([]);
+  },
+);
+
+test("a quiz that another device has replaced with a newer one is given up", async () => {
+  const newer = { ...quiz("b"), started_at: LATER };
+  inAccount(newer);
   await note("a", { attempt: quiz("a", [1]), isNew: false });
 
-  expect(await send(ADA)).toBe(true);
+  expect(await send(ADA)).toEqual({ all: true, hasNews: true });
+
+  expect(server.requests).toEqual([
+    "POST /attempts/a/answers",
+    "GET /attempts",
+  ]);
+  expect([...server.quizzes.values()]).toEqual([newer]);
+  expect(await left()).toEqual([]);
+});
+
+test("but if it was finished here, it goes to the history", async () => {
+  inAccount({ ...quiz("b"), started_at: LATER });
+  await note("a", { attempt: quiz("a", [1], [0]), isNew: false });
+
+  expect(await send(ADA)).toEqual(ALL_SENT);
 
   expect(server.requests).toEqual([
     "POST /attempts/a/answers",
     "POST /attempts",
   ]);
-  expect(server.quizzes.get("a")).toEqual(quiz("a", [1]));
+  expect(server.quizzes.get("a")).toEqual(quiz("a", [1], [0]));
+});
+
+test("if the account can't be asked whether there's a newer one, the answer stays here", async () => {
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url === "/api/attempts" ? NO_NETWORK() : server.fetch(url, init),
+  );
+  const waiting: Note = { attempt: quiz("a", [1]), isNew: false };
+  await note("a", waiting);
+
+  expect(await send(ADA)).toEqual(NOT_ALL);
+
+  expect(await left()).toEqual([waiting]);
+});
+
+test.each<{ name: string; theirs: number[][]; hasNews: boolean }>([
+  { name: "nothing of it", theirs: [], hasNews: false },
+  { name: "the same answer", theirs: [[1]], hasNews: false },
+  { name: "another answer", theirs: [[0]], hasNews: true },
+  { name: "one more", theirs: [[1], [0]], hasNews: true },
+])(
+  "it's news if another device was faster (the account has $name)",
+  async ({ theirs, hasNews }) => {
+    for (const isNew of [false, true]) {
+      inAccount(quiz("a", ...theirs));
+      await note("a", { attempt: quiz("a", [1]), isNew });
+
+      expect(await send(ADA)).toEqual({ all: true, hasNews });
+
+      // The first answer to a question counts.
+      expect(server.quizzes.get("a")).toEqual(
+        quiz("a", ...(theirs.length ? theirs : [[1]])),
+      );
+      expect(await left()).toEqual([]);
+    }
+  },
+);
+
+test("a quiz without an answer here is deleted only if the account has none either", async () => {
+  inAccount(quiz("a", [1]), quiz("b"), quiz("c", [1]));
+  await note("a", { deleted: true, ifUnanswered: true });
+  await note("b", { deleted: true, ifUnanswered: true });
+  await note("c", { deleted: true, ifUnanswered: false });
+
+  expect(await send(ADA)).toEqual(ALL_SENT);
+
+  expect([...server.quizzes.keys()]).toEqual(["a"]);
+  expect(await left()).toEqual([]);
 });
 
 test("without an account, or without anything new, nothing is sent", async () => {
-  expect(await send(null)).toBe(true);
-  expect(await send(ADA)).toBe(true);
+  expect(await send(null)).toEqual(ALL_SENT);
+  expect(await send(ADA)).toEqual(ALL_SENT);
   expect(server.requests).toEqual([]);
 });
 
-const NO_NETWORK = () => Promise.reject(new TypeError("no network"));
 const NO_JSON = async () => new Response("<!doctype html>");
 const status = (code: number) => async () =>
   new Response(null, { status: code });
@@ -125,7 +228,7 @@ test.each([
     await note("a", both[0]);
     await note("b", both[1]);
 
-    expect(await send(ADA)).toBe(false);
+    expect(await send(ADA)).toEqual(NOT_ALL);
 
     // Without a network, the second one doesn't even try. But one that crashes the server must not hold it up.
     expect(fetchMock).toHaveBeenCalledTimes(requests);
@@ -133,7 +236,7 @@ test.each([
     expect(recordAction).not.toHaveBeenCalled();
 
     vi.stubGlobal("fetch", server.fetch);
-    expect(await send(ADA)).toBe(true);
+    expect(await send(ADA)).toEqual(ALL_SENT);
     expect([...server.quizzes.values()]).toEqual([
       quiz("a", [1]),
       quiz("b", [0]),
@@ -148,7 +251,7 @@ test.each([400, 409, 422])(
     vi.stubGlobal("fetch", status(code));
     await note("a", { attempt: quiz("a", [1]), isNew: false });
 
-    expect(await send(ADA)).toBe(true);
+    expect(await send(ADA)).toEqual(ALL_SENT);
 
     expect(await left()).toEqual([]);
     expect(recordAction).toHaveBeenCalledExactlyOnceWith("quiz.refused", {
@@ -173,7 +276,9 @@ test("an answer that comes while the quiz is on its way is sent after that", asy
   expect(server.requests).toHaveLength(1);
 
   release();
-  expect(await Promise.all([first, second, third])).toEqual([true, true, true]);
+  expect(await Promise.all([first, second, third])).toEqual(
+    Array(3).fill(ALL_SENT),
+  );
   // The account knows the quiz by then. And the two answers fit into one request.
   expect(server.requests).toEqual([
     "POST /attempts",
@@ -193,7 +298,7 @@ test("a quiz that is deleted while it's on its way doesn't stay in the account",
   const second = send(ADA);
   release();
 
-  expect(await Promise.all([first, second])).toEqual([true, true]);
+  expect(await Promise.all([first, second])).toEqual([ALL_SENT, ALL_SENT]);
   expect(server.requests).toEqual(["POST /attempts", "DELETE /attempts/a"]);
   expect(server.quizzes.size).toBe(0);
   expect(await left()).toEqual([]);
@@ -203,7 +308,7 @@ test("a new quiz is in the account before the one that it replaced is gone", asy
   await note("a", { deleted: true });
   await note("b", { attempt: quiz("b"), isNew: true });
 
-  expect(await send(ADA)).toBe(true);
+  expect(await send(ADA)).toEqual(ALL_SENT);
 
   expect(server.requests).toEqual(["POST /attempts", "DELETE /attempts/a"]);
 });
@@ -215,7 +320,10 @@ test("two tabs that send the same at the same time do no harm", async () => {
   const other = await import("@/shared/account/send");
   expect(other.send).not.toBe(send);
 
-  expect(await Promise.all([send(ADA), other.send(ADA)])).toEqual([true, true]);
+  expect(await Promise.all([send(ADA), other.send(ADA)])).toEqual([
+    ALL_SENT,
+    ALL_SENT,
+  ]);
 
   expect(server.requests).toEqual(["POST /attempts", "POST /attempts"]);
   expect([...server.quizzes.values()]).toEqual([quiz("a", [1])]);
@@ -231,7 +339,7 @@ test("what another tab has sent in the meantime isn't sent again", async () => {
   await withDatabase(ADA, (db) => db.delete("unsent", "b"));
   release();
 
-  expect(await sending).toBe(true);
+  expect(await sending).toEqual(ALL_SENT);
   expect(server.requests).toHaveLength(1);
 });
 
@@ -239,7 +347,7 @@ test("nothing goes to the account of somebody else who is signed in by now", asy
   server.signedIn = { id: "user_bob", email: "bob@example.com" };
   await note("a", { attempt: quiz("a", [1]), isNew: true });
 
-  expect(await send(ADA)).toBe(false);
+  expect(await send(ADA)).toEqual(NOT_ALL);
 
   expect(server.quizzes.size).toBe(0);
   expect(await left()).toHaveLength(1);
@@ -247,7 +355,7 @@ test("nothing goes to the account of somebody else who is signed in by now", asy
 
 test("without IndexedDB, there's nothing to send, and it doesn't fail", async () => {
   vi.stubGlobal("indexedDB", undefined);
-  expect(await send(ADA)).toBe(true);
+  expect(await send(ADA)).toEqual(ALL_SENT);
   expect(server.requests).toEqual([]);
 });
 
@@ -261,7 +369,7 @@ test("after signing out, an answer that is still on its way fails without a nois
   closeAccountDatabase(ADA);
   release();
 
-  expect(await sending).toBe(false);
-  expect(await send(ADA)).toBe(true);
+  expect(await sending).toEqual(NOT_ALL);
+  expect(await send(ADA)).toEqual(ALL_SENT);
   expect(server.requests).toHaveLength(1);
 });

@@ -58,3 +58,14 @@ A signed-in user starts a quiz on their phone and goes on with it on their lapto
 - `make check` and `make e2e` pass, and so do `make e2e browser=webkit` and `make e2e browser=firefox`.
 - With an account on the live site, the owner starts an exam on the phone and finishes it on the laptop.
 - The two tabs' tests from before still pass, without a change to what they expect.
+
+## Outcome
+Done in December 2026. What differs from the plan:
+- **If a reply shows that another device was faster,** with an answer or a new quiz, the page loads the account again instead of working out the difference itself. So there is only one way in which a page follows (`followAccount`, `chooseQuiz`), for one more request in that case.
+- **A load never takes away what the visitor has just done.** The plan compared only the start times of two quizzes.
+- **A finished quiz is never given up after a 404,** because it belongs to the history. One that was finished elsewhere shows its results on an open page.
+- **`DELETE` got `?if_unanswered=true`.** Starting a quiz asks nothing if the old one has no answer in this browser, although another device may have given some.
+- **On an open quiz page, only a later quiz takes the place.** An older one is offered on the start page, from the next load on.
+- **Signed in, the start page always keeps the place for two unfinished quizzes,** and not only on a device's first visit. "Loading your quizzes…" shows only on that first visit, after half a second.
+- **Accepted:** `quiz.answer` is also recorded for an answer that another device was faster with, and `quiz.finish` isn't if the quiz ended there. With two tabs and another device, the notice can name the wrong one of them.
+- **Planted mistakes:** the tests missed 11 of 102 at first. They notice all but one now, which changes nothing that a visitor could see.
