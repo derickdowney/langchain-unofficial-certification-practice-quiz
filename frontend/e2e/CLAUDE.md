@@ -12,6 +12,7 @@ Playwright runs the built app and the real API. `make e2e` runs all of it and ne
 - **Before a reload or `goBack()`, read what is on the page.** The app saves each step in the background, so a reload right after a click can lose the last one. And a new quiz opens a moment after the click, so `goBack()` could come before it. No visitor is that fast.
 - **They run in Chromium,** and so does CI. Safari and Firefox differ in focus, scrolling and what sticks to the window's edge. After a change to one of these, also run `make e2e browser=webkit` and `make e2e browser=firefox`. The first run downloads that browser.
 - **Press Tab with `pressTab`:** Safari needs ⌥Tab.
+- **GitHub's font is wider than a Mac's,** by about an eighth. A text that just fits here can need another line there, and then everything below it moves. Verdana is as wide: put it in `app/base.css` for a moment to try it.
 - **The Back button always loads the page anew here,** because Playwright switches the browser's page memory off. What a page does when it comes back from there (`pageshow`) is in the unit tests.
 - **Test here what jsdom can't show:** layout, scrolling, what covers what, the browser's own keys, and a reload. Everything else belongs in a unit test, which is much faster.
 - They are type-checked without the DOM's types. `toHaveCSS` reads a style, also of `::before` with `{ pseudo: "before" }`.

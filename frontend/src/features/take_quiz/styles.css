@@ -217,7 +217,13 @@ html:has(.quiz-arrows) {
   align-items: flex-start;
 }
 
-/* The place in the quiz stays in one piece, if a small phone needs a second line. */
+/* In one line down to a window of 320 px, or what is below it would move. So the text gets a little smaller, like the
+   site's name. */
+.continue-quiz a {
+  font-size: clamp(0.875rem, (100vw - 2rem) / 20.5, 1rem);
+}
+
+/* The place in the quiz stays in one piece, if a very wide font needs a second line all the same. */
 .continue-quiz span {
   white-space: nowrap;
 }

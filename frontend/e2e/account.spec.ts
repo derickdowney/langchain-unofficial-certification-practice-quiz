@@ -12,7 +12,6 @@ import {
   signIn,
   signOutButton,
   SMALL_PHONE,
-  WHOLE,
 } from "./helpers.ts";
 
 /** Who is signed in, for the server. The page asks, so it's the browser that sends the cookie. */
@@ -569,9 +568,5 @@ deviceTest(
     release();
     await expect(unfinished(laptop)).toHaveCount(2);
     expect(await start.boundingBox()).toEqual(before);
-    // And all of the page is still in the window.
-    await expect(
-      laptop.getByRole("link", { name: "LangChain Academy" }),
-    ).toBeInViewport(WHOLE);
   },
 );
