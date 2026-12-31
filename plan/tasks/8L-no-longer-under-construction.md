@@ -14,4 +14,5 @@ The live site has its normal disclaimer, and search engines may list it.
 - Do 4N first. Until then, a few visitors in the same moment are too many for the live site.
 - `noindex` is a tag in `frontend/index.html`.
 - Rename the key `disclaimer-accepted` (`Disclaimer.tsx`), so that everyone sees the new text once.
+- Once the site is done, 60 days can pass in which nothing happens in the repository. Then GitHub switches off the nightly copies of the database (`copy-database.yml`, 6P). Tell the owner how to switch them on again: under **Actions**, with **Enable workflow**.
 - Afterwards, ask the owner once whether they want to look at alerts again (4F).

@@ -32,18 +32,19 @@ The API and two commands for the questions: Python 3.14, FastAPI, SQLAlchemy 2, 
 ## Database
 
 - **Models have no `relationship()`:** queries join on the ids.
-- **To change the schema:** edit `shared/models.py`, run `make migration name="..."`, read and fix the new file, then `make migrate`. The command may print "Line too long", which is harmless. A test compares the models with the migrations.
+- **To change the schema:** edit `shared/models.py`, run `make migration name="..."`, read and fix the new file, then `make migrate`. "Line too long" is harmless. A test compares models and migrations.
 - **The old code still runs while a deploy migrates.** So only add. To rename or drop something, stop using it first, and change the schema in a later push.
+- **Before you change or delete saved quizzes,** run the workflow `copy-database.yml` by hand.
 - **`question_revisions` is append-only,** because saved results point at its rows. The database doesn't enforce that.
-- **Nothing may outlast its transaction,** such as a `SET` or a session's lock: in production, a pooler can give each transaction another connection.
-- **Numbers, lists and texts in a request need a limit** in its model, as in `shared/attempts.py`. What doesn't fit into its column is a crash, not a refusal.
+- **Nothing may outlast its transaction,** such as a `SET` or a session's lock: a pooler can give the next one another connection.
+- **Numbers, lists and texts in a request need a limit** in its model, as in `shared/attempts.py`. What doesn't fit its column is a crash, not a refusal.
 
 ## Settings and secrets
 
 - A new setting goes in `bootstrap/settings.py` and, without a real value, in `.env.example`.
 - In production, secrets come from Parameter Store, `/langchain-quiz/production/<NAME>`. The other settings are in `infra/lambda.tf`.
 - **Signing in is on with all four `WORKOS_` values,** and off with none. The owner's `.env` has those of WorkOS's Staging. To sign in without an account, start `make dev-workos`, `make dev-backend workos=emulator` and `make dev-frontend`, and open http://localhost:5173/api/sign-in as `you@example.com`.
-- **Import `workos` and `jwt` inside a function.** They take 0.3 seconds to load, and at the top of a file every start of the app would wait for them.
+- **Import `workos` and `jwt` inside a function.** They take 0.3 seconds to load, and every start would wait for them.
 - **Every push deploys.** If the backend can't start without a new setting, its production value must exist before the push: say so in your report. A default that is safe in production is better.
 
 ## Tests

@@ -82,7 +82,7 @@ export function AboutPage({ deleteAccount }: AboutPageProps) {
         them to show them to you, and to see whether the site works. WorkOS, the
         company that runs the sign-in for me, keeps your email address, and also
         your name and picture if you sign in with GitHub. You can delete all of
-        it here at any time.
+        it here at any time. A week later, it's gone from my backups too.
       </p>
       {deleteAccount}
     </main>

@@ -10,7 +10,7 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 | `backend/` | The API, and the command that imports questions: FastAPI, Postgres |
 | `content/` | The questions, as text files |
 | `infra/` | The AWS setup, in Terraform |
-| `.github/workflows/` | The checks, the deploy and the rollback |
+| `.github/workflows/` | The checks, the deploy, the rollback, and the nightly copy of the database |
 | `docs/runbooks/` | What to do when the live site breaks |
 | `plan/spec/` | What the site does and why, one file per area. Its [README](plan/spec/README.md) says which |
 | `plan/tasks/` | The open tasks. `make tasks` lists them |

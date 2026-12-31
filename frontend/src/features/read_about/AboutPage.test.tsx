@@ -26,3 +26,16 @@ test.each([
   expect(scrolled).toEqual(scrolledTo);
   vi.restoreAllMocks();
 });
+
+// As long as the copies live that .github/workflows/copy-database.yml makes.
+test("says how long the backups keep what somebody has deleted", () => {
+  render(
+    <MemoryRouter>
+      <AboutPage />
+    </MemoryRouter>,
+  );
+
+  expect(
+    screen.getByText(/A week later, it's gone from my backups too\./),
+  ).toBeVisible();
+});

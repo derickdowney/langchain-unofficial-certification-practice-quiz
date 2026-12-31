@@ -45,6 +45,7 @@ What a signed-in user's account keeps is in [history.md](history.md#in-an-accoun
 - **Their other devices do the same at their next page load.** Each page load asks `GET /api/me`, and names the account that the browser remembers (`X-User-Id`). If nobody is signed in, the server asks WorkOS whether that user still exists. Only WorkOS's own code for "not found" counts as a no, because the browser deletes its copy after that. If WorkOS doesn't answer, nothing changes, and the next page load asks again.
 - **If the session is over before the visitor says "Yes",** nothing is deleted. The page says so, because the button is gone then, and that would look as if it had worked.
 - **Nothing is kept,** not even that there was an account. Whoever signs in with the same email address again gets a new ID, and an empty account.
+- **The nightly copies of the database have the quizzes for up to a week longer** ([architecture.md](architecture.md)). The About page says so. If one of them is used for a repair, deleted accounts stay deleted.
 - **Two things can stay, and lead to nobody.** For five minutes, another server can still accept a session of the deleted user, and save a quiz from another device. And a browser whose session had already ended by itself doesn't ask about the account any more. No page shows its copy.
 
 ## Settings

@@ -48,6 +48,8 @@ aws lambda update-alias --profile langchain-quiz --function-name langchain-quiz 
   same questions.
 - A rollback doesn't undo migrations. That's why every migration must work with the old code too
   (backend/CLAUDE.md, "Database").
+- **If the bad version has deleted or changed quizzes in the accounts,** a rollback only stops that.
+  [Bring them back from a copy](bring-back-quizzes.md).
 - ECR keeps the last 10 images. An older version than that can't run any more, and the rollback
   refuses it.
 - A rollback doesn't help when the database is the problem, for example when Neon's free hours ran
