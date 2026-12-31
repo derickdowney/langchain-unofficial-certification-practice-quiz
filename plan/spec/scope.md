@@ -5,7 +5,7 @@
 - A mark that says "ready for the exam", overall or for each exam section (the owner decided against it in task 5E). The passes and gold stars of Exam Mode are only about a topic of this quiz (task 5AL).
 - A web screen for editing questions (content files are used instead)
 - Stopping users from looking up answers (see [bank-loading.md](bank-loading.md))
-- Flagging questions to come back to later (the owner decided against it in task 5H, after trying it)
+- Flagging questions to come back to later (the owner tried it in task 5H, and decided against it for good)
 - Free-text search of the questions (Practice Mode filters by topic and tag instead)
 - Native mobile apps (the site should work in a phone's browser)
 - Alerts, being on call with PagerDuty, SLOs and game days (on hold since December 2026: see [on-call.md](on-call.md))
