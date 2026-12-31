@@ -12,9 +12,11 @@ import {
   clearAttempts,
   readAttempt,
   readAttempts,
+  saveAttempt,
   type AttemptDetails,
 } from "@/shared/attempts/store";
 import type { Owner } from "@/shared/database";
+import type { BankQuestion } from "@/shared/question_bank/bank";
 
 /** What a page has of the history. */
 export type HistoryState<T> = HistoryNotReady | { status: "ready"; data: T };
@@ -91,6 +93,16 @@ export function useAttempt(
     return load; // It may come with the account's quizzes.
   }
   return data === undefined ? undefined : { status: "ready", data };
+}
+
+/** Saves a finished quiz. If the next page has already read the history by then, it reads it again. */
+export function useSaveAttempt() {
+  const owner = useOwner();
+  const client = useQueryClient();
+  return async (attempt: Attempt, questions: readonly BankQuestion[]) => {
+    await saveAttempt(owner, attempt, questions);
+    await client.invalidateQueries({ queryKey: ["attempts", owner] });
+  };
 }
 
 /**

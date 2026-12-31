@@ -15,12 +15,8 @@ import {
 import { QuestionCard } from "@/features/take_quiz/QuestionCard";
 import { QuizArrows } from "@/features/take_quiz/QuizArrows";
 import { useSavedQuiz } from "@/features/take_quiz/useSavedQuiz";
-import {
-  AccountContext,
-  useAccount,
-  useOwner,
-} from "@/shared/account/useAccount";
-import { saveAttempt } from "@/shared/attempts/store";
+import { AccountContext, useAccount } from "@/shared/account/useAccount";
+import { useSaveAttempt } from "@/shared/attempts/useAttempts";
 import { isCorrect, percent } from "@/shared/grading";
 import type { BankQuestion } from "@/shared/question_bank/bank";
 import { withLatestExplanations } from "@/shared/question_bank/explanations";
@@ -53,8 +49,8 @@ export function TakeQuizPage(props: TakeQuizPageProps) {
 }
 
 function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
-  const owner = useOwner();
   const { quiz, take } = useSavedQuiz(mode, { keepResults: true });
+  const saveAttempt = useSaveAttempt();
   const state = useQuestionBank();
   const [notice, setNotice] = useState<OtherTabNotice | null>(null);
   if (quiz === undefined) {
@@ -110,7 +106,6 @@ function SavedQuizPage({ mode, renderResults }: TakeQuizPageProps) {
     }
     // Here, on "See results", and not in an effect, which would run again after a refresh.
     void saveAttempt(
-      owner,
       toAttempt(moved, moved.finishedAt ?? new Date().toISOString()),
       moved.questions,
     );

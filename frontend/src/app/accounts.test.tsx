@@ -7,6 +7,7 @@ import {
   ADA,
   bank,
   BOB,
+  everythingLoaded,
   openSite,
   quiz,
   saveFinishedQuiz,
@@ -187,7 +188,7 @@ test("the questions are downloaded once for this browser, and not for each accou
   const visit = async (account: Account | null) => {
     saveAccount(account);
     server.signedIn = account;
-    const client = openSite("/", (path, init) => {
+    openSite("/", (path, init) => {
       if (path !== "/api/question-bank") return server.fetch(path, init);
       if (new Headers(init?.headers).get("If-None-Match") === '"a"')
         return new Response(null, { status: 304 });
@@ -195,7 +196,7 @@ test("the questions are downloaded once for this browser, and not for each accou
       return Response.json(bank, { headers: { ETag: '"a"' } });
     });
     await screen.findByRole("button", { name: "Start quiz" });
-    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await everythingLoaded();
   };
 
   await visit(ADA);

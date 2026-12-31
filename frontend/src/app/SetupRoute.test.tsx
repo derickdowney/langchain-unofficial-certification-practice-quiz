@@ -6,6 +6,7 @@ import {
   ADA,
   bank,
   BOB,
+  everythingLoaded,
   openSite,
   saveFinishedQuiz,
   server,
@@ -40,9 +41,9 @@ test.each([
   if (history) await saveFinishedQuiz(account?.id ?? null);
   saveAccount(account);
   server.signedIn = account;
-  const client = openSite("/");
+  openSite("/");
   await screen.findByRole("button", { name: "Start quiz" });
-  await waitFor(() => expect(client.isFetching()).toBe(0)); // Everything has been read.
+  await everythingLoaded();
 
   await waitFor(() => expect(row()).toEqual(expected));
 });

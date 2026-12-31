@@ -6,6 +6,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import {
   ADA,
+  everythingLoaded,
   openSite,
   quiz,
   saveFinishedQuiz,
@@ -125,7 +126,7 @@ test("the history is loaded once for each page load, whatever the visitor opens"
   const user = userEvent.setup();
   await saveFinishedQuiz(ADA.id);
   takeQuizElsewhere();
-  const client = openSite("/");
+  openSite("/");
   await user.click(await screen.findByRole("link", { name: "Your history" }));
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
   expect(
@@ -144,7 +145,7 @@ test("the history is loaded once for each page load, whatever the visitor opens"
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   focusManager.setFocused(undefined);
-  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await everythingLoaded();
   expect(server.requests.toSorted()).toEqual([
     "GET /attempts",
     "GET /me",
@@ -154,13 +155,13 @@ test("the history is loaded once for each page load, whatever the visitor opens"
 
 test("if a later load fails, the pages have what was here, and say nothing", async () => {
   await saveFinishedQuiz(ADA.id);
-  const client = openSite("/history", (path, init) =>
+  openSite("/history", (path, init) =>
     path === "/api/attempts"
       ? new Response(null, { status: 503 })
       : server.fetch(path, init),
   );
   expect(await screen.findByRole("listitem")).toBeVisible();
-  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await everythingLoaded();
 
   expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
   expect(screen.getByRole("listitem")).toBeVisible();
@@ -207,9 +208,9 @@ test("a quiz doesn't wait for the server, and is in the account once that answer
 
 test("the account gets each answer right after it was given, and when the last one was", async () => {
   const user = userEvent.setup();
-  const client = openSite("/");
+  openSite("/");
   await screen.findByRole("button", { name: "Sign out" });
-  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await everythingLoaded();
   const inAccount = () => {
     const [quiz] = server.quizzes.values();
     return quiz?.answers.filter(({ selected }) => selected !== null).length;

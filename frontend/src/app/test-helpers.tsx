@@ -1,15 +1,16 @@
 // Also defines the other IndexedDB globals, such as IDBDatabase, which idb needs.
 import "fake-indexeddb/auto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { SigningIn } from "@/features/sign_in/SigningIn";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz } from "@/features/take_quiz/store";
 import { AccountProvider } from "@/shared/account/AccountProvider";
+import { inTurn } from "@/shared/account/send";
 import { FakeServer } from "@/shared/account/test-helpers";
 import { LoadHistory } from "@/shared/attempts/LoadHistory";
 import { saveAttempt } from "@/shared/attempts/store";
@@ -72,6 +73,15 @@ export async function saveFinishedQuiz(
 }
 
 let router: ReturnType<typeof createBrowserRouter> | undefined;
+let client: QueryClient | undefined;
+
+/** Waits until the site has everything that it asks for. One answer can lead to the next request, so it looks twice. */
+export async function everythingLoaded() {
+  do {
+    await waitFor(() => expect(client?.isFetching()).toBe(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  } while (client?.isFetching());
+}
 
 /** Each test file calls this once, at its top. Every test then starts in an empty browser. */
 export function startEachTestAfresh() {
@@ -83,23 +93,25 @@ export function startEachTestAfresh() {
   });
 
   afterEach(async () => {
+    cleanup();
     router?.dispose();
     window.history.replaceState(null, "", "/");
-    await readQuiz(null, "practice"); // Waits for the last write, so it can't land in the next test's database.
+    // What the page has begun goes on without it. In the next test, it would write to that one's database, and ask
+    // its server.
+    await readQuiz(null, "practice");
+    await waitFor(() => expect(client?.isFetching() ?? 0).toBe(0));
+    await inTurn(async () => {});
   });
 }
 
-/**
- * Opens the site at this address. A second call is a new page load. `answer` can answer a request in place of
- * `server`. It gives the app's queries.
- */
+/** Opens the site at this address. A second call is a new page load. `answer` can answer a request in place of `server`. */
 export function openSite(
   address: string,
   answer: (
     path: string,
     init?: RequestInit,
   ) => Response | Promise<Response> = server.fetch,
-): QueryClient {
+): void {
   cleanup();
   router?.dispose();
   window.history.replaceState(null, "", address);
@@ -108,7 +120,7 @@ export function openSite(
     vi.fn(async (path: string, init?: RequestInit) => answer(path, init)),
   );
   router = createBrowserRouter(routes);
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
@@ -119,5 +131,4 @@ export function openSite(
       </AccountProvider>
     </QueryClientProvider>,
   );
-  return client;
 }
