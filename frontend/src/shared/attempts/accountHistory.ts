@@ -1,4 +1,5 @@
 /** An account's quizzes, between the server and this browser. */
+import { setFullAccount } from "@/shared/account/fullAccount";
 import { inTurn, sendNotes } from "@/shared/account/send";
 import { apiGet, apiSend } from "@/shared/api";
 import { isAttempt, type AccountQuiz } from "@/shared/attempts/attempt";
@@ -49,6 +50,9 @@ export function clearHistory(account: string): Promise<void> {
     await sendEverything(account); // Later, it would bring a quiz back.
     await apiSend("DELETE", "/attempts", { account });
     await clearAttempts(account);
+    // There is room again, also for an unfinished quiz that had none.
+    setFullAccount(null);
+    await sendNotes(account);
   });
 }
 

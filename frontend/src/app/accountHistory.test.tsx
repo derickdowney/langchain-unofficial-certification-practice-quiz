@@ -1,4 +1,4 @@
-// How the pages get the history of an account, and what they say until they have it.
+// How the pages get the history of an account, and what they say until they have it, or once the account is full.
 import { focusManager, onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
@@ -16,6 +16,7 @@ import {
   TIME,
 } from "@/app/test-helpers";
 import { toAttempt } from "@/features/take_quiz/logic";
+import { writeQuiz } from "@/features/take_quiz/store";
 import { saveAccount } from "@/shared/account/store";
 import { withDatabase } from "@/shared/database";
 
@@ -272,6 +273,58 @@ test("clearing the history that the server can't do says so, and keeps all of it
   expect(await screen.findByText("Your history is empty.")).toBeVisible();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(server.quizzes.size).toBe(0);
+});
+
+const FULL = "Your account is full. Clear your history to save more quizzes.";
+
+test("if the account is full, the pages say so, and a new quiz is in this browser's history", async () => {
+  const user = userEvent.setup();
+  await saveFinishedQuiz(ADA.id);
+  server.room = 3; // Each quiz takes two.
+  openSite("/");
+  await everythingLoaded();
+  expect(screen.queryByRole("alert")).toBeNull(); // Nothing needs more room.
+  await takeQuiz(user);
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(FULL);
+
+  openSite("/history"); // A new page load finds it out again.
+  expect(await screen.findByRole("alert")).toHaveTextContent(FULL);
+  await everythingLoaded();
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(server.quizzes.size).toBe(1);
+
+  // Another device makes room. This page learns of it with the next quiz, and the one that has waited is saved too.
+  server.quizzes.clear();
+  server.room = 4;
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(FULL);
+  await user.click(await screen.findByRole("button", { name: "Start quiz" }));
+  await waitFor(() => expect(server.quizzes.size).toBe(2));
+  await user.click(await screen.findByRole("button", { name: "True" }));
+  act(() => window.history.back());
+  await screen.findByRole("link", { name: /^Continue/ });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("clearing the history of a full account makes room for the quiz in progress", async () => {
+  const user = userEvent.setup();
+  await saveFinishedQuiz(ADA.id);
+  server.room = 3;
+  await writeQuiz(ADA.id, quiz("exam", 1, "in progress"));
+  openSite("/history");
+  expect(await screen.findByRole("alert")).toHaveTextContent(FULL);
+
+  await user.click(await screen.findByRole("button", { name: /^Clear/ }));
+  await user.click(screen.getByRole("button", { name: "Yes, clear it" }));
+
+  expect(await screen.findByText("Your history is empty.")).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  const { answers } = server.quizzes.get("in progress")!;
+  expect(answers.map(({ selected }) => selected)).toEqual([[0], null]);
+  await user.click(screen.getByRole("link", { name: "Back to the start" }));
+  await screen.findByRole("link", { name: "Continue exam (2 of 2)" });
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("without an account, nothing is asked or sent but what every visitor needs", async () => {

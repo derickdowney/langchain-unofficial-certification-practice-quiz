@@ -1,6 +1,5 @@
 import { hasDeclinedMove } from "@/shared/account/declinedMove";
-import { inTurn, isRefused } from "@/shared/account/send";
-import { apiSend } from "@/shared/api";
+import { inTurn, isRefused, saveQuiz } from "@/shared/account/send";
 import type { AccountQuiz } from "@/shared/attempts/attempt";
 import {
   deleteAttempt,
@@ -20,8 +19,8 @@ interface MoveOptions {
  * Moves quizzes from this browser into an account, one after the other. Each leaves the browser as soon as the
  * account has it, so nothing gets lost if this ends early. Then the rest is still here.
  *
- * What the server refuses stays here. If it doesn't answer, this throws. If the visitor says "No" in the meantime,
- * it ends.
+ * What the server refuses stays here. If it doesn't answer, or if the account is full, this throws. If the visitor
+ * says "No" in the meantime, it ends.
  */
 export async function moveQuizzes(
   account: string,
@@ -54,7 +53,7 @@ async function move(
   remove: MoveOptions["remove"],
 ) {
   // Twice does no harm: it fills only what is still empty in the account.
-  await apiSend("POST", "/attempts", { account, body: quiz });
+  await saveQuiz(account, quiz);
   // Its stars are there at once, even if the account can't be loaded again after this.
   const finished = await readAttempt(null, quiz.id);
   if (finished) {

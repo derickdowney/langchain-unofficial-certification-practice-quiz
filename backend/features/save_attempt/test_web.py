@@ -246,6 +246,77 @@ def test_refuses_more_questions_than_any_quiz_has(
     save(api, quiz | {"answers": [question] * 2000})
 
 
+def another(quiz: dict[str, Any], number: int) -> dict[str, Any]:
+    """The same quiz with an ID of its own."""
+    return quiz | {"id": str(UUID(int=number))}
+
+
+def test_a_full_account_takes_no_new_quiz(
+    api: TestClient, bank: dict[str, int], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("features.save_attempt.handler.MAX_ACCOUNT_QUESTIONS", 6)
+    finished = another(make_quiz(bank, [1], [0, 2], [0], finished_at=FINISHED_AT), 1)
+    unfinished = another(make_quiz(bank, [1]), 2)
+    save(api, finished)
+    save(api, unfinished)  # This is just enough, with three questions each.
+    saved = saved_quizzes(db_session)
+
+    new = make_quiz(bank)
+    new["answers"] = new["answers"][:1]
+    assert api.post("/api/attempts", json=new).status_code == 413
+    # Whether it's right comes first: there is no use in keeping a wrong one until there's room.
+    new["answers"][0]["question_id"] = "unknown"
+    assert api.post("/api/attempts", json=new).status_code == 422
+    assert saved_quizzes(db_session) == saved
+
+    # What the account has can go on, however it's sent.
+    save(api, finished)
+    save(api, another(make_quiz(bank, [1], [0]), 2))
+    path = f"/api/attempts/{UUID(int=2)}/answers"
+    last = api.post(path, json={"answers": [[1], [0], [0]], "finished_at": FINISHED_AT})
+    assert last.json() == {"answers": [[1], [0], [0]], "finished_at": FINISHED_AT}
+
+
+def test_clearing_the_history_makes_room(
+    api: TestClient, bank: dict[str, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("features.save_attempt.handler.MAX_ACCOUNT_QUESTIONS", 5)
+    save(api, another(make_quiz(bank, [1], [0], [0], finished_at=FINISHED_AT), 1))
+    assert api.post("/api/attempts", json=make_quiz(bank)).status_code == 413
+    api.delete("/api/attempts")
+    save(api, make_quiz(bank))
+
+
+def test_other_accounts_dont_count(
+    api: TestClient,
+    session_factory: sessionmaker[Session],
+    workos: FakeWorkOS,
+    bank: dict[str, int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Both limits are just enough for one quiz.
+    monkeypatch.setattr("features.save_attempt.handler.MAX_ACCOUNT_QUESTIONS", 3)
+    monkeypatch.setattr("features.save_attempt.handler.MAX_ACCOUNT_SETTINGS", 150)
+    save(api, make_quiz(bank))
+    save(open_api(session_factory, workos, "user_2"), make_quiz(bank))
+
+
+def test_an_account_can_be_full_of_settings(
+    api: TestClient, bank: dict[str, int], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("features.save_attempt.handler.MAX_ACCOUNT_SETTINGS", 2_500)
+    save(api, make_quiz(bank) | {"settings": None})
+    big = make_quiz(bank)
+    big["settings"]["tags"] = [
+        f"{number:0100}" for number in range(10)
+    ]  # a little over 1,000 bytes
+    save(api, another(big, 1))
+    save(api, another(big, 2))
+    saved = saved_quizzes(db_session)
+    assert api.post("/api/attempts", json=another(big, 3)).status_code == 413
+    assert saved_quizzes(db_session) == saved
+
+
 def test_needs_a_session(
     api: TestClient, bank: dict[str, int], db_session: Session, workos: FakeWorkOS
 ) -> None:

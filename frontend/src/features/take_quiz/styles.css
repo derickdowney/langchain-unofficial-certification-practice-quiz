@@ -193,6 +193,11 @@ html:has(.quiz-arrows) {
   margin-top: -1rem;
 }
 
+/* A notice above it leaves less room than the site's name does. */
+.notice + .continue-quizzes {
+  margin-top: 0;
+}
+
 /* Only if it takes a while. */
 .continue-quizzes > p {
   margin: 0;

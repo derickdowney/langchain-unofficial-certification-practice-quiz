@@ -345,8 +345,8 @@ summary .key {
   border-radius: 0.25rem;
 }
 
-/* Says what has happened: at the top of the start page (SignInNotice, DeletedNotice), and in a quiz
-   (TakeQuizPage). Gray, because the colors show how a choice was answered. */
+/* Says what has happened: at the top of the start page (SignInNotice, DeletedNotice) and of the history (FullNotice, on
+   both), and in a quiz (TakeQuizPage). Gray, because the colors show how a choice was answered. */
 .notice {
   padding: 0.5rem 0.75rem;
   margin: 0 0 1.25rem;

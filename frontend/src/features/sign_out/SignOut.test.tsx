@@ -130,6 +130,27 @@ test("first sends what the account doesn't have yet, and signs out only if that 
   expect(urls()).toEqual(["/api/attempts/quiz", "/api/sign-out"]);
 });
 
+test("a quiz that a full account has no room for doesn't keep the visitor signed in", async () => {
+  const user = userEvent.setup();
+  const attempt = { id: "quiz", answers: [], finished_at: null };
+  await withDatabase(account.id, (db) =>
+    db.put("unsent", { attempt, isNew: true }, "quiz"),
+  );
+  const fetchMock = renderButton((url) =>
+    url === "/api/sign-out"
+      ? Response.json({ url: WORKOS_PAGE })
+      : new Response(null, { status: 413 }),
+  );
+
+  await user.click(button());
+
+  await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    "/api/attempts",
+    "/api/sign-out",
+  ]);
+});
+
 test("a second click changes nothing, because its answer would lead past WorkOS's page", async () => {
   const user = userEvent.setup();
   let respond: (response: Response) => void = () => {};

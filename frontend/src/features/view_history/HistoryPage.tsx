@@ -1,6 +1,7 @@
 import { type FocusEvent, type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ClearHistory } from "@/features/view_history/ClearHistory";
+import { FullNotice } from "@/shared/account/FullNotice";
 import { useAccount } from "@/shared/account/useAccount";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { describeAttempt } from "@/shared/attempts/describe";
@@ -43,6 +44,7 @@ export function HistoryPage({
       <h1 ref={headingRef} tabIndex={-1}>
         Your history
       </h1>
+      <FullNotice />
       <div className="history-top">
         <Link to="/">Back to the start</Link>
         {attempts !== undefined && attempts.length > 0 && (

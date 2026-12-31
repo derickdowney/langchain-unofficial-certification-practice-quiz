@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
+import type { Note } from "@/shared/account/send";
 import type { Attempt } from "@/shared/attempts/attempt";
 import {
   clearAttempts,
@@ -134,6 +135,28 @@ test("clearing leaves no attempt and none of their questions, but everything els
 
   await saveAttempt(null, attempt("c"), QUESTIONS);
   expect((await readAttempt(null, "c"))?.questions).toHaveLength(2);
+});
+
+test("clearing also removes the notes of finished quizzes that the account has never had", async () => {
+  const finished = attempt("a");
+  const notes: Record<string, Note> = {
+    // It was finished in another tab just now, and the account has it as unfinished.
+    "its last answer": { attempt: finished, isNew: false },
+    "never saved": { attempt: finished, isNew: true },
+    "in progress": { attempt: { ...finished, finished_at: null }, isNew: true },
+    deleted: { deleted: true },
+  };
+  await withDatabase("user_ada", async (db) => {
+    for (const [id, note] of Object.entries(notes)) {
+      await db.put("unsent", note, id);
+    }
+  });
+
+  await clearAttempts("user_ada");
+
+  expect(
+    await withDatabase("user_ada", (db) => db.getAllKeys("unsent")),
+  ).toEqual(["deleted", "in progress", "its last answer"]);
 });
 
 test("deleting one attempt leaves the others and their questions, and the last one takes the questions along", async () => {

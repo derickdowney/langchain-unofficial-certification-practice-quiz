@@ -72,7 +72,7 @@ Its link is next to the one to the history. The page starts with the choice of a
 ## Signing in and out
 - **"Sign in" is in the row below "Start quiz",** after the links to the history and the progress. On a first visit it's alone there, small, and nothing explains it. For a signed-in visitor, "Sign out" is in its place, and looks the same. The owner chose this place too over a line at the top of every page, from pictures. The study coach has no place yet.
 - **While it takes a moment, plain words say so:** "Signing you in…" in place of the settings, below the site's name, and "Signing out…" in place of the button.
-- **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page. "Your account was deleted." is in the same place, and looks the same.
+- **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page. "Your account was deleted." is in the same place, and looks the same. So is "Your account is full. Clear your history to save more quizzes.", which is on the history page too, and stays until there is room.
 - **After signing in, a dialog asks whether to move the quizzes in this browser into the account** ([history.md](history.md#from-the-browser-into-an-account)). One sentence says what there is, and names the gold stars: "There are 12 finished quizzes with 3 gold stars, and an unfinished exam." While they move, "Yes" says how many are left.
 
 ## The browser tab's icon

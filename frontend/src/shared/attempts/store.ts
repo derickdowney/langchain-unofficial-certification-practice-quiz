@@ -1,4 +1,5 @@
 /** Finished attempts, and the questions they asked, in the database of their owner. */
+import type { Note } from "@/shared/account/send";
 import type { AccountQuiz, Attempt } from "@/shared/attempts/attempt";
 import { withDatabase, type Owner } from "@/shared/database";
 import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
@@ -142,14 +143,29 @@ export async function deleteAttempt(owner: Owner, id: string): Promise<void> {
   }
 }
 
-/** Deletes every attempt, and the questions they asked. Never throws: if it doesn't work, all of them stay. */
+/**
+ * Deletes every attempt, and the questions they asked. Those that a full account has never had must not be sent to it
+ * later, so their notes go too. Never throws: if it doesn't work, all of them stay.
+ */
 export async function clearAttempts(owner: Owner): Promise<void> {
   try {
     await withDatabase(owner, async (db) => {
-      const tx = db.transaction(["attempts", "revisions"], "readwrite");
+      const tx = db.transaction(
+        ["attempts", "revisions", "unsent"],
+        "readwrite",
+      );
+      async function forgetFinished() {
+        for await (const cursor of tx.objectStore("unsent")) {
+          const note = cursor.value as Note;
+          if ("attempt" in note && note.isNew && note.attempt.finished_at) {
+            await cursor.delete();
+          }
+        }
+      }
       await Promise.all([
         tx.objectStore("attempts").clear(),
         tx.objectStore("revisions").clear(),
+        forgetFinished(),
         tx.done,
       ]);
     });

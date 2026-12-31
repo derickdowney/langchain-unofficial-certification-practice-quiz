@@ -43,7 +43,7 @@ interface ConfigureQuizPageProps {
   accountControl: ReactNode;
   /** There are quizzes that could move into the account. The history page has the button for it, so it's there then. */
   hasQuizzesToMove?: boolean;
-  /** Shown at the top: that signing in didn't work, or that the account was deleted. */
+  /** Shown at the top: that signing in didn't work, or that the account was deleted or is full. */
   notice?: ReactNode;
   /**
    * Shown above the settings: each unfinished quiz, to continue or delete. The settings wait while it's

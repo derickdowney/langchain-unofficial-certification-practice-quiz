@@ -9,6 +9,7 @@ import {
   hasDeclinedMove,
   saveDeclinedMove,
 } from "@/shared/account/declinedMove";
+import { ACCOUNT_FULL } from "@/shared/account/fullAccount";
 import { useQuestionBank } from "@/shared/question_bank/useQuestionBank";
 
 interface ImportDialogProps {
@@ -22,7 +23,7 @@ interface ImportDialogProps {
  * taken them, so nothing moves without a "Yes". After a "No", it never asks this account again (`ImportLine`).
  */
 export function ImportDialog({ account, local }: ImportDialogProps) {
-  const { quizzes, left, isMoving, hasFailed, move } = local;
+  const { quizzes, left, isMoving, problem, move } = local;
   const state = useQuestionBank(); // For the stars.
   // While they move, only the page where the visitor has said "Yes" shows it.
   const [isClosed, setIsClosed] = useState(
@@ -55,9 +56,11 @@ export function ImportDialog({ account, local }: ImportDialogProps) {
         account?
       </h2>
       <p id={`${id}-content`}>{inWords(quizzes, state.bank)}</p>
-      {hasFailed && (
+      {problem && (
         <p role="alert">
-          Moving {itOrThem(count)} didn't work. Please try again.
+          {problem === "full"
+            ? ACCOUNT_FULL
+            : `Moving ${itOrThem(count)} didn't work. Please try again.`}
         </p>
       )}
       <button

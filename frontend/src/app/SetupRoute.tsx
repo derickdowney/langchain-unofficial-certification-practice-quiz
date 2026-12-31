@@ -12,6 +12,7 @@ import { ContinueQuizzes } from "@/features/take_quiz/ContinueQuiz";
 import { localQuizzes } from "@/features/take_quiz/store";
 import { useUnfinishedQuizzes } from "@/features/take_quiz/useSavedQuiz";
 import { useStartQuiz } from "@/features/take_quiz/useStartQuiz";
+import { FullNotice } from "@/shared/account/FullNotice";
 import { useAccount } from "@/shared/account/useAccount";
 
 /** Joins the setup screen to the quiz, the minigame, and all that is about an account, which are other slices. */
@@ -34,6 +35,7 @@ export function SetupRoute() {
           <>
             <SignInNotice />
             <DeletedNotice />
+            <FullNotice />
           </>
         }
         accountControl={

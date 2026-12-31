@@ -86,6 +86,7 @@ const save = (quiz: Attempt) =>
 const note = (id: string, value: Note) =>
   withDatabase(ADA, (db) => db.put("unsent", value, id));
 const history = async () => (await readAttempts(ADA))?.map(({ id }) => id);
+const unsent = () => withDatabase(ADA, (db) => db.getAllKeys("unsent"));
 
 /** Loads the account. `onLoaded` gets what is there for the quizzes in progress. */
 const load = (onLoaded: Awaited<ReturnType<OnLoad>> = async () => {}) =>
@@ -309,6 +310,44 @@ test("clearing the history sends what is left, and then deletes it in the accoun
   expect(server.requests).toEqual(["POST /attempts", "DELETE /attempts"]);
   expect([...server.quizzes.keys()]).toEqual(["b"]);
   expect(await history()).toEqual([]);
+});
+
+test("what a full account has no room for stays here, and the rest is loaded", async () => {
+  server.questions = [question(1)];
+  inAccount(attempt("a", 1));
+  server.room = 1;
+  await save(attempt("b", 1));
+  await note("b", { attempt: attempt("b", 1), isNew: true });
+
+  await load();
+
+  expect([...server.quizzes.keys()]).toEqual(["a"]);
+  expect(await history()).toEqual(["b", "a"]);
+});
+
+test("clearing the history of a full account deletes what waits here too, and makes room for an unfinished quiz", async () => {
+  server.questions = [question(1)];
+  inAccount(attempt("a", 1));
+  server.room = 1;
+  await load();
+  await save(attempt("b", 1));
+  await note("b", { attempt: attempt("b", 1), isNew: true });
+  await note("c", { attempt: unfinished("c", 1), isNew: true });
+  let isDown = true;
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    isDown && init?.method === "DELETE" ? down() : server.fetch(url, init),
+  );
+
+  // As long as that doesn't work, all of it stays.
+  await expect(clearHistory(ADA)).rejects.toThrow();
+  expect(await history()).toEqual(["b", "a"]);
+  expect(await unsent()).toEqual(["b", "c"]);
+
+  isDown = false;
+  await clearHistory(ADA);
+  expect(await history()).toEqual([]);
+  expect(await unsent()).toEqual([]);
+  expect([...server.quizzes.keys()]).toEqual(["c"]);
 });
 
 test.each([

@@ -45,7 +45,7 @@ When somebody signs in and this browser has quizzes from before, the start page 
 - **Nothing moves without a "Yes",** because somebody else may have taken these quizzes.
 - **After a "No", this account is never asked again.** Instead, as long as there's something to move, the history page says how many quizzes are only in this browser, with a button that moves them. For as long, the start page has the link to the history, even if the account is still empty. Only a "No" is remembered. So after a "Yes", quizzes that somebody takes later without signing in are asked about too.
 - **One moves after the other, the oldest first, and each leaves the browser as soon as the account has it.** So nothing is lost if the tab is closed or the network fails in between. Then the page says that it didn't work, and the rest can still move. A "No" in the middle keeps the rest here.
-- **If the server refuses one, it stays in the browser,** and the others still move.
+- **If the server refuses one, it stays in the browser,** and the others still move. If the account gets full, the rest stays too, and the page says why.
 - **If the account has an unfinished quiz of the same mode, it keeps both.** The start page offers the later one first.
 
 ## In an account
@@ -55,7 +55,7 @@ Who the user is comes from the session ([sign-in.md](sign-in.md)).
 
 | Address | What it does |
 |---|---|
-| `POST /api/attempts` | Saves a whole quiz: a new one, one that was started offline, or one from the browser's history. 409 if the account has it with other questions |
+| `POST /api/attempts` | Saves a whole quiz: a new one, one that was started offline, or one from the browser's history. 409 if the account has it with other questions, 413 if the account is full |
 | `POST /api/attempts/{id}/answers` | Takes all answers so far. 404 if the account doesn't have the quiz |
 | `GET /api/attempts` | Every quiz of the account with its answers, finished or not, the newest first |
 | `DELETE /api/attempts` | Deletes the finished ones ("Clear history") |
@@ -67,6 +67,7 @@ Who the user is comes from the session ([sign-in.md](sign-in.md)).
 - **Answers have no gaps,** because a quiz goes through its questions in order. The server refuses a quiz with a gap, and one with a question or a revision that doesn't exist.
 - **The list has every quiz with all its answers, without pages,** because the missed questions, the progress and the gold stars follow from them. For 100 quizzes of 50 questions that's 640 KB, or 60 KB compressed.
 - **Nothing is deleted unless the visitor deletes it.**
+- **An account holds up to 100,000 answers,** so that nobody fills the database with a single one. That's 2,000 quizzes of 50 questions, which count from their start. Their settings have a limit too, but only a script gets there. Once it's full, a new quiz stays in the browser, and the pages say: "Your account is full. Clear your history to save more quizzes." It's saved once there is room.
 
 **In the browser** each account has a database of its own, with the same stores as the browser's own one. So two histories never mix, and the pages work offline with both. The question bank is only in the browser's own.
 - **A step is saved there first,** together with a note of what the account doesn't have yet. Then it's sent. What can't be sent is sent again with the next step, or when the site is opened. Only something that the server refuses as wrong is given up (`quiz.refused` in [observability.md](observability.md)).

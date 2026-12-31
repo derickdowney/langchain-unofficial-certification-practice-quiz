@@ -272,6 +272,37 @@ test("on the history page, it says so too", async () => {
   expect(screen.queryByText(FAILED)).toBeNull();
 });
 
+test("if the account gets full, both pages say that, and the rest can move once the history is cleared", async () => {
+  const user = userEvent.setup();
+  await finish("a");
+  await finish("b", "exam", "2026-12-18T10:00:00.000Z");
+  server.room = 3; // Each takes two.
+  openAs(ADA);
+  await user.click(await button("Yes, move them"));
+
+  const FULL = "Your account is full. Clear your history to save more quizzes.";
+  await button("Yes, move it");
+  expect(within(dialog()!).getByRole("alert")).toHaveTextContent(FULL);
+  expect((await here()).finished).toEqual(["b"]);
+
+  await user.click(await button("No, leave it here"));
+  await user.click(screen.getByRole("link", { name: "Your history" }));
+  const move = await button("Move it into your account");
+  await user.click(move);
+  await waitFor(() => expect(move).toHaveAttribute("aria-disabled", "false"));
+  // Only this, and not "Moving it didn't work" as well.
+  const alerts = screen.getAllByRole("alert");
+  expect(alerts.map(({ textContent }) => textContent)).toEqual([FULL]);
+
+  await user.click(await button("Clear history"));
+  await user.click(await button("Yes, clear it"));
+  await waitFor(() => expect(titles()).toEqual([]));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.click(await button("Move it into your account"));
+  await waitFor(() => expect(titles()).toEqual(["Exam: all topics"]));
+  expect([...server.quizzes.keys()]).toEqual(["b"]);
+});
+
 test("the stars are there even if the account can't be loaded again", async () => {
   const user = userEvent.setup();
   const connection = network();

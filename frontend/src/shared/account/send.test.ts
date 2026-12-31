@@ -261,6 +261,50 @@ test.each([400, 409, 422])(
   },
 );
 
+test("a quiz that a full account has no room for waits here, and no other new one is even tried", async () => {
+  inAccount(quiz("c"));
+  server.room = 3;
+  const waiting: Note[] = [
+    { attempt: quiz("a", [1], [0]), isNew: true },
+    { attempt: quiz("b"), isNew: true },
+  ];
+  await note("a", waiting[0]);
+  await note("b", waiting[1]);
+  await note("c", { attempt: quiz("c", [1]), isNew: false });
+
+  // It counts as all, or the visitor couldn't clear the history, or sign out.
+  expect(await send(ADA)).toEqual(ALL_SENT);
+
+  // The account has this one already, so its answers don't need more room.
+  expect(server.quizzes.get("c")).toEqual(quiz("c", [1]));
+  expect(server.requests).toEqual([
+    "POST /attempts",
+    "POST /attempts/c/answers",
+  ]);
+  expect(await left()).toEqual(waiting);
+  expect(recordAction).not.toHaveBeenCalled();
+
+  server.room = 6;
+  expect(await send(ADA)).toEqual(ALL_SENT);
+  expect([...server.quizzes.keys()]).toEqual(["c", "a", "b"]);
+  expect(await left()).toEqual([]);
+});
+
+test("deleting a quiz makes room in a full account for the one that waits", async () => {
+  inAccount(quiz("old", [1]));
+  server.room = 3;
+  await note("new", { attempt: quiz("new"), isNew: true });
+  await note("old", { deleted: true });
+
+  // The deletion comes last, so the new one has to wait for the next time.
+  expect(await send(ADA)).toEqual(ALL_SENT);
+  expect([...server.quizzes.keys()]).toEqual([]);
+
+  expect(await send(ADA)).toEqual(ALL_SENT);
+  expect([...server.quizzes.keys()]).toEqual(["new"]);
+  expect(await left()).toEqual([]);
+});
+
 test("an answer that comes while the quiz is on its way is sent after that", async () => {
   const release = holdNextAnswer();
   await note("a", { attempt: quiz("a"), isNew: true });

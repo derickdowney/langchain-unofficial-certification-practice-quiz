@@ -80,11 +80,11 @@ The main span of `POST /api/attempts` and of `POST /api/attempts/{id}/answers` h
 - `app.quiz.mode` and `app.quiz.question_count`, as in the browser
 - `app.quiz.answer_count`: how many questions have an answer in the account now, whatever was sent
 
-A request that is refused has at most the ID.
+A request that is refused has at most the ID. With the status 413, the account is full ([history.md](history.md#in-an-account)), which is no fault.
 
 The main span of `GET /api/attempts` has `app.attempts.count`: how many quizzes the account has, finished or not. A page sends it once for each page load, and again when another device was faster.
 
-**`quiz.refused`** comes from the browser, when the server won't take a quiz, whatever happens: a 4xx other than 401, 408 and 429. Then the page gives that quiz up, so each of these spans is a bug. It has `app.quiz.id`, `app.response.status` and `app.user.signed_in`. A quiz that is refused while it [moves into an account](history.md#from-the-browser-into-an-account) stays in the browser instead, so it can have several of them.
+**`quiz.refused`** comes from the browser, when the server won't take a quiz, whatever happens: a 4xx other than 401, 408, 413 and 429. Then the page gives that quiz up, so each of these spans is a bug. It has `app.quiz.id`, `app.response.status` and `app.user.signed_in`. A quiz that is refused while it [moves into an account](history.md#from-the-browser-into-an-account) stays in the browser instead, so it can have several of them.
 
 ### Requests that fail on purpose
 During a game day ([on-call.md](on-call.md)), the setting `FAULT_INJECTION` makes chosen API routes crash or answer late. The main span of each such request has `app.fault.injected`, which is `error` or `slow`. No other span has it, so nobody takes a drill for a real problem later.

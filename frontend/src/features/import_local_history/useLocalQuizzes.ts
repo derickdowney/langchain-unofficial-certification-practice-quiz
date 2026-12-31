@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { moveQuizzes } from "@/features/import_local_history/moveQuizzes";
 import { saveDeclinedMove } from "@/shared/account/declinedMove";
+import { isTooMuch } from "@/shared/account/send";
 import { useOwner } from "@/shared/account/useAccount";
 import type { AccountQuiz } from "@/shared/attempts/attempt";
 import { readAttempts } from "@/shared/attempts/store";
@@ -26,8 +27,8 @@ export interface LocalQuizzes {
   /** How many of them haven't moved yet. */
   left: number;
   isMoving: boolean;
-  /** Whether the last try has left some of them here. */
-  hasFailed: boolean;
+  /** Why the last try has left some of them here: the account got full, or it just didn't work. */
+  problem: "full" | "failed" | null;
   /** Moves them into the account. */
   move: () => void;
 }
@@ -56,7 +57,7 @@ export function useLocalQuizzes(inProgress: QuizzesInProgress): LocalQuizzes {
     networkMode: "always",
   });
 
-  const { mutate, isIdle } = useMutation({
+  const { mutate, isIdle, error } = useMutation({
     mutationKey: KEY,
     mutationFn: async ({ account, quizzes }: Move) => {
       try {
@@ -82,12 +83,13 @@ export function useLocalQuizzes(inProgress: QuizzesInProgress): LocalQuizzes {
     select: ({ state }) => (state.variables as Move).quizzes,
   });
   const quizzes = account === null ? [] : (moving ?? here);
+  const hasFailed = !isIdle && !moving && quizzes.length > 0;
 
   return {
     quizzes,
     left: here.length,
     isMoving: moving !== undefined,
-    hasFailed: !isIdle && !moving && quizzes.length > 0,
+    problem: hasFailed ? (isTooMuch(error) ? "full" : "failed") : null,
     move: () => {
       if (account === null || moving) {
         return;

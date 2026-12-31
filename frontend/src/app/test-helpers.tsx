@@ -11,6 +11,7 @@ import { followAccount } from "@/features/take_quiz/followAccount";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz } from "@/features/take_quiz/store";
 import { AccountProvider } from "@/shared/account/AccountProvider";
+import { setFullAccount } from "@/shared/account/fullAccount";
 import { inTurn } from "@/shared/account/send";
 import { FakeServer } from "@/shared/account/test-helpers";
 import { LoadHistory } from "@/shared/attempts/LoadHistory";
@@ -102,6 +103,7 @@ export function startEachTestAfresh() {
   beforeEach(() => {
     vi.stubGlobal("indexedDB", new IDBFactory());
     localStorage.clear();
+    setFullAccount(null);
     server = new FakeServer(null);
     server.bank = bank;
   });

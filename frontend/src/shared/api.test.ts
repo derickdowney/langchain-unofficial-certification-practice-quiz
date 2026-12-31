@@ -16,9 +16,10 @@ test.each([
 ])(
   "throws an ApiError with the status on a non-2xx response (%s)",
   async (method, ask) => {
+    const response = Response.json({}, { status: 503 });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({}, { status: 503 })),
+      vi.fn(async () => response),
     );
 
     const error = await ask().catch((e: unknown) => e);
@@ -27,8 +28,21 @@ test.each([
       status: 503,
       message: `${method} /api/health failed with status 503`,
     });
+    expect(response.bodyUsed).toBe(true); // Or Chrome would refuse later requests.
   },
 );
+
+test("throws an ApiError also if only the status arrives, and the rest doesn't", async () => {
+  const body = new ReadableStream({
+    start: (controller) => controller.error(new TypeError("no network")),
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(body, { status: 503 })),
+  );
+
+  await expect(apiGet("/health")).rejects.toMatchObject({ status: 503 });
+});
 
 test("sends the ETag of the caller's copy, and gives the data with its new ETag", async () => {
   const fetchMock = vi.fn(async () =>

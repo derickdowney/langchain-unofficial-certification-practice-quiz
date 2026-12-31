@@ -25,6 +25,8 @@ export class FakeServer {
   questions: BankQuestion[] = [];
   /** Whose session the browser has. */
   signedIn: Account | null;
+  /** How many questions the account has room for, in all its quizzes together. */
+  room = Infinity;
   /** The IDs of the accounts that were deleted. */
   readonly deleted = new Set<string>();
 
@@ -95,6 +97,10 @@ export class FakeServer {
     }
     const quiz = sent as AccountQuiz;
     if (!this.quizzes.has(quiz.id)) {
+      const all = [...this.quizzes.values(), quiz];
+      if (all.flatMap(({ answers }) => answers).length > this.room) {
+        return new Response(null, { status: 413 });
+      }
       const open = { selected: null, correct: null };
       this.quizzes.set(quiz.id, {
         ...quiz,

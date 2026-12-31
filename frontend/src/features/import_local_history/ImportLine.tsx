@@ -3,7 +3,7 @@ import type { LocalQuizzes } from "@/features/import_local_history/useLocalQuizz
 
 /** For the history page, as long as there are quizzes that aren't in the account: how many, and a button to move them. */
 export function ImportLine({ local }: { local: LocalQuizzes }) {
-  const { quizzes, left, isMoving, hasFailed, move } = local;
+  const { quizzes, left, isMoving, problem, move } = local;
   const count = quizzes.length;
   return (
     <>
@@ -24,7 +24,8 @@ export function ImportLine({ local }: { local: LocalQuizzes }) {
             : `Move ${itOrThem(count)} into your account`}
         </button>
       </div>
-      {hasFailed && (
+      {/* If the account is full, the page says so itself. */}
+      {problem === "failed" && (
         <p role="alert">
           Moving {itOrThem(count)} didn't work. Please try again.
         </p>

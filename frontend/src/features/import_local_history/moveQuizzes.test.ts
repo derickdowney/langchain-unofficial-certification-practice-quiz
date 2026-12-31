@@ -171,6 +171,16 @@ test.each([
   },
 );
 
+test("once the account is full, the rest stays here, and isn't even tried", async () => {
+  server.room = 2;
+  await expect(move(a, b, c, d)).rejects.toThrow("413");
+
+  expect(server.requests).toEqual(Array(3).fill("POST /attempts"));
+  expect(moved()).toEqual(["a", "b"]);
+  expect(await here()).toEqual(["c", "d"]);
+  expect(recordAction).not.toHaveBeenCalled(); // It's no fault.
+});
+
 test("the same quizzes a second time change nothing in the account", async () => {
   await move(a, unfinished);
   const before = structuredClone([...server.quizzes.values()]);

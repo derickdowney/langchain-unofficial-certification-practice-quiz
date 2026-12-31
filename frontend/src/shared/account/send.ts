@@ -1,4 +1,5 @@
 /** Sends an account what it doesn't have yet. */
+import { setFullAccount } from "@/shared/account/fullAccount";
 import { ApiError, apiGet, apiSend } from "@/shared/api";
 import { givenAnswers, type AccountQuiz } from "@/shared/attempts/attempt";
 import { withDatabase, type Owner } from "@/shared/database";
@@ -24,7 +25,10 @@ export type Note =
 
 /** How it went. */
 export interface Sent {
-  /** Whether the account has everything now. What is left goes along the next time. */
+  /**
+   * Whether the account has everything now, apart from quizzes that it has no room for. What is left goes along the
+   * next time.
+   */
   all: boolean;
   /**
    * Whether another device was faster, with an answer or with a new quiz. Then the copies in this browser are
@@ -67,10 +71,12 @@ export function send(owner: Owner): Promise<Sent> {
 /** Like `send`, for what is already in its turn. It throws if the browser's database is gone. */
 export async function sendNotes(account: string): Promise<Sent> {
   const sent = { all: true, hasNews: false };
+  let isFull = false;
   for (const id of await readIds(account)) {
-    const outcome = await sendNote(account, id);
+    const outcome = await sendNote(account, id, isFull);
     if (outcome === "later" || outcome === "stop") sent.all = false;
     if (outcome === "news") sent.hasNews = true;
+    if (outcome === "full") isFull = true;
     if (outcome === "stop") break;
   }
   return sent;
@@ -97,24 +103,51 @@ async function readIds(account: string): Promise<string[]> {
   }
 }
 
+/** Whether the account has no room for this new quiz. */
+export function isTooMuch(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 413;
+}
+
 /** Whether the server would never take this, however often it's sent. After any other error, it can work later. */
 export function isRefused(error: unknown): error is ApiError {
   return (
     error instanceof ApiError &&
     error.status < 500 &&
-    ![401, 408, 429].includes(error.status)
+    ![401, 408, 429].includes(error.status) &&
+    !isTooMuch(error)
   );
 }
 
+/** Saves a whole quiz in the account. Gives every answer to it that the account has then. */
+export async function saveQuiz(
+  account: string,
+  quiz: AccountQuiz,
+): Promise<number[][]> {
+  try {
+    const options = { account, body: quiz };
+    const saved = await apiSend<SavedAnswers>("POST", "/attempts", options);
+    setFullAccount(null);
+    return saved.answers;
+  } catch (error) {
+    if (isTooMuch(error)) setFullAccount(account);
+    throw error;
+  }
+}
+
+/** With `isFull`, there was no room for another quiz a moment ago. */
 async function sendNote(
   account: string,
   id: string,
-): Promise<"done" | "news" | "later" | "stop"> {
+  isFull: boolean,
+): Promise<"done" | "news" | "full" | "later" | "stop"> {
   // Only now, because there may have been another step since `readIds`.
   const note = (await withDatabase(account, (db) => db.get("unsent", id))) as
     Note | undefined;
   if (!note) {
     return "done"; // Another tab has sent it.
+  }
+  if (isFull && "attempt" in note && note.isNew) {
+    return "full"; // Or each answer would cost a request for every quiz that waits.
   }
   let hasNews = false;
   try {
@@ -128,6 +161,9 @@ async function sendNote(
     if (!(error instanceof ApiError) || error.status === 401) {
       return "stop"; // No network, or the session has ended. So no other note would get through either.
     }
+    if (isTooMuch(error)) {
+      return "full"; // Its note stays, so it's saved once there is room.
+    }
     if (!isRefused(error)) {
       return "later";
     }
@@ -139,24 +175,28 @@ async function sendNote(
   return hasNews ? "news" : "done";
 }
 
+/** What the server answers: every answer that the account has now. The first one to a question counts. */
+interface SavedAnswers {
+  answers: number[][];
+}
+
 /** Gives whether another device was faster. */
 async function sendQuiz(
   account: string,
   { attempt, isNew }: Extract<Note, { attempt: unknown }>,
 ): Promise<boolean> {
   const answers = givenAnswers(attempt);
-  const post = async (path: string, body: unknown) => {
-    // The server gives back every answer that the account has now. The first one to a question counts.
-    const saved = await apiSend<{ answers: number[][] }>("POST", path, {
-      account,
-      body,
-    });
-    return JSON.stringify(saved.answers) !== JSON.stringify(answers);
-  };
+  const areOthers = (saved: number[][]) =>
+    JSON.stringify(saved) !== JSON.stringify(answers);
   if (!isNew) {
     const body = { answers, finished_at: attempt.finished_at };
     try {
-      return await post(`/attempts/${attempt.id}/answers`, body);
+      const saved = await apiSend<SavedAnswers>(
+        "POST",
+        `/attempts/${attempt.id}/answers`,
+        { account, body },
+      );
+      return areOthers(saved.answers);
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 404)) {
         throw error;
@@ -168,7 +208,7 @@ async function sendQuiz(
     }
     // It was deleted on another device. But the visitor goes on with it here, so it's saved again.
   }
-  return post("/attempts", attempt);
+  return areOthers(await saveQuiz(account, attempt));
 }
 
 /**

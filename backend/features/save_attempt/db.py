@@ -1,8 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from features.save_attempt.handler import SentAnswer, SentQuiz
+from features.save_attempt.handler import AccountSize, SentAnswer, SentQuiz
 from shared.attempts import SavedQuiz, load_questions
 from shared.models import Attempt, AttemptAnswer, QuestionRevision
 
@@ -38,6 +38,22 @@ def load_question_ids(session: Session, revision_ids: list[int]) -> dict[int, st
         )
     )
     return {id: question_id for id, question_id in rows}
+
+
+def measure_account(session: Session, user_id: str) -> AccountSize:
+    """After `lock_or_add`, a new quiz counts with its settings, but it has no questions yet."""
+    questions = (
+        select(func.count())
+        .select_from(AttemptAnswer)
+        .join(Attempt, Attempt.id == AttemptAnswer.attempt_id)
+        .where(Attempt.user_id == user_id)
+    )
+    settings = select(func.coalesce(func.sum(func.pg_column_size(Attempt.settings)), 0)).where(
+        Attempt.user_id == user_id
+    )
+    return AccountSize(
+        questions=session.scalars(questions).one(), settings=session.scalars(settings).one()
+    )
 
 
 def add_questions(session: Session, quiz: SavedQuiz, asked: list[SentAnswer]) -> SavedQuiz:
