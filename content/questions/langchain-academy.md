@@ -241,13 +241,23 @@ tags: cli, deployment
 source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
 
-Q: The contents of your `.env` file are strictly local and never reach production.
+Q: When you run `mda deploy`, the values in your `.env` file stay on your computer.
 A: False
-E: When you run `mda deploy`, the contents of your `.env` file are deployed to your remote LangSmith workspace as "deployment secrets" specific to your Agent Server. On the other hand, when you run `mda dev`, your `.env` file contents stay on your local machine.
+E: The deployed agent needs its keys too, so `mda deploy` passes them on as *deployment secrets*, except a few such as `LANGSMITH_API_KEY`. They only stay on your computer with `mda dev`, which runs your agent there.
+id: env-values-reach-production
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
+source: [Managed Agents: local development](https://docs.langchain.com/langsmith/python/managed-agents-local-development)
 
-Q: "Deployment secret" and "workspace secret" are two ways of describing the same thing.
+Q: "Deployment secret" and "workspace secret" are two names for the same thing.
 A: False
-E: "Deployment secrets" and "workspace secrets" are totally separate concepts. Deployment secrets are deployed to an Agent Server when you run `mda deploy` and are scoped to that single deployment's runtime. On the other hand, workspace secrets are shared at the workspace level, potentially accessible across all runtimes.
+E: A *deployment secret* belongs to one deployment: your agent on its server. A *workspace secret* belongs to a *workspace*, a team's own area in LangSmith, and is for LangSmith's own features, such as the Playground for prompts.
+id: deployment-secret-vs-workspace-secret
+section: deploy
+tags: deployment, terminology
+source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
 Q: You import a middleware function in `agent.py` and pass it to `define_deep_agent`. What does the LangChain Academy course call this step?
 A: Wiring it in
@@ -2898,7 +2908,7 @@ section: build
 tags: guardrails
 source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: LangSmith **workspace secrets** are the keys in your project's `.env` file.
+Q: LangSmith **workspace secrets** are stored directly inside your project's `.env` file.
 A: False
 E: Workspace secrets are saved in LangSmith's settings, for everyone in one *workspace*, a team's own area there. `.env` is a file in your project, and its values go only to that project's deployment.
 id: workspace-secrets-are-not-env-values
@@ -2994,162 +3004,411 @@ tags: deployment
 source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/managed-agents-sandboxes)
 source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-#### Connections
+### Connections
 
-Q: What is a **connection** in the Managed Agents system?
-A: A link between your managed agent and an external service
+Q: What is a **connection** in Managed Agents?
+A: A link between your agent and an external service
+W: A link between your agent and one of its subagents
+W: A link between your project and its deployment
+W: A link between a user's browser and your agent
+E: With a connection, your agent can use a service such as GitHub or Notion. The *credential* for it, a key or a login, is stored in your LangSmith workspace, and your agent's code fetches it while it runs.
+id: connection-definition
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: The "LangSmith workspace" and the "Agent Server's runtime" are two different ways to say the same thing.
+Q: A deployed agent's runtime and its LangSmith workspace are the same environment.
 A: False
-E: These are two totally separate environments, and knowing that is important to understanding the relationship between environment variables, deployment secrets, workspace secrets, and connections.
+E: Your agent's code runs in the *runtime*, and deployment secrets are there too. Connections and workspace secrets are in the *workspace*, a team's own area in LangSmith. So a running agent has to ask the workspace for a connection's credential.
+id: runtime-vs-workspace
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [LangSmith: workspaces](https://docs.langchain.com/langsmith/administration-overview)
 
-Q: "Connection" secrets are stored as environment variables within the runtime.
+Q: A deployed agent reads the credentials of its connections from environment variables.
 A: False
-E: Agents always fetch connection secrets directly from the LangSmith workspace. This means they will always return the appropriate credential based on the requested owner and caller identity.
+E: *Environment variables* are values that a program gets when it starts, such as those from `.env`. A connection's credential stays in your LangSmith workspace instead, and the agent's code fetches it with `connections.get(...)` when it needs it.
+id: connection-credentials-are-not-env-variables
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: LangSmith "workspace secrets" can return a different value to the agent depending on current conditions.
+Q: A LangSmith workspace secret can return a different value, depending on which user is asking.
 A: False
-E: While workspace secrets remove the value from the runtime, they store static key-value pairs, which means they will always return the same value (until someone manually updates the secret in LangSmith Studio). This is why "connections" are so powerful; they allow your workspace to return different values depending on the requested owner and caller identity.
+E: A workspace secret is a name with one value, such as `OPENAI_API_KEY`. It's the same for everyone until somebody changes it. A *connection*, though, can look up the credential of the person who's asking, such as their GitHub login.
+id: workspace-secret-has-one-value
+section: deploy
+tags: deployment
+source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Which of the following is valid code for fetching a credential using Managed Agents "connections" feature?
+Q: In a custom tool, which code fetches the credential of a connection?
 A:
 ```python
-tavily_key = await connections.get("organization-tavily", {"type": "agent"})
+tavily_key = await connections.get(
+    "organization-tavily",
+    {"type": "agent"},
+)
 ```
+W:
+```python
+tavily_key = connections.get(
+    "organization-tavily",
+    {"type": "agent"},
+)
+```
+W:
+```python
+tavily_key = await connections.get(
+    "organization-tavily",
+    {"owner": "agent"},
+)
+```
+W:
+```python
+tavily_key = await connections.get(
+    "agent",
+    {"slug": "organization-tavily"},
+)
+```
+E: First comes the connection's name, and then who owns the credential, always as a `type`. The code has to wait for the answer from LangSmith with `await`. Without it, `tavily_key` isn't the credential yet.
+id: valid-connections-get-call
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
-Q: Which of the following are benefits of the using Managed Agents "connections" feature?
-A: It stores credentials in your workspace instead of your project's `.env` file
-A: It prevents shipping your secrets with your code
-A: It allows you to rotate keys without redeploying
-A: It can store a separate credential for each person who uses your agent
-A: It automatically handles the OAuth plumbing between users and external services
+Q: What are the benefits of **connections** in Managed Agents?
+A: Credentials are stored in your workspace instead of your project
+A: Your keys aren't deployed along with your code
+A: You can replace a key without deploying again
+A: Each user of your agent can have their own credential
+A: The OAuth steps between users and a service are done for you
+W: The model chooses the right credential for each task
+W: Your agent can use a service without an account there
+W: One deployment can use the credentials of all the others
+E: Your code fetches a credential from LangSmith while the agent runs, so keys stay out of your project. Each deployment has credentials of its own. *OAuth* is how people let an app use their account without sharing a password.
+id: benefits-of-connections
+type: multiple_select
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Anything in your `.env` file is used by every instance of your agent, regardless of the user.
+Q: A value that your deployed agent gets from `.env` is the same for all of its users.
 A: True
-E: The contents of your `.env` file are deployed to your Agent Server runtime as "deployment secrets", but these secrets are static key-value pairs shared across all users. By contrast, connections live in your workspace and can resolve per-user.
+E: `mda deploy` passes the values on as *deployment secrets*, with one value for each name. If each user needs their own login to a service, use a *connection*, which can look up the credential of the person who's asking.
+id: env-values-are-the-same-for-all-users
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
-Q: The only add to create a "deployment secret" is to include it in your `.env` file when you call `mda deploy`.
-A: False
-E: Including a secret in your `.env` file is one way to create a deployment secret. However, you can also add environment variables and secrets through LangSmith Studio in the "Agent Server" section.
-
-Q: Every change to a "deployment secret" requires you to re-deploy your agent.
+Q: You can create a deployment secret without putting it in your `.env` file.
 A: True
+E: In LangSmith, open your agent under "Agent Servers", and create a new *revision*, a new version of it. There you can enter secrets yourself. Only `mda deploy` depends on the file: it takes deployment secrets from `.env` and nowhere else.
+id: deployment-secrets-without-env-file
+section: deploy
+tags: cli, deployment
+source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-server-revisions)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
-Q: Every change to a "workspace secret" requires you to re-deploy your agent.
+Q: To change a deployment secret, you have to deploy your agent again.
+A: True
+E: Deployment secrets belong to a *revision*, one deployed version of your agent, so a new value needs a new revision. In a *connection*, you can replace a credential without that, and the agent uses it from the next run on.
+id: changed-deployment-secret-needs-a-deploy
+section: deploy
+tags: deployment
+source: [LangSmith: control plane](https://docs.langchain.com/langsmith/control-plane)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+Q: To change a workspace secret, you have to deploy your agent again.
 A: False
+E: A workspace secret is saved in LangSmith's settings, and not in your deployed agent. Features such as the *sandbox proxy*, which adds keys to web requests, look it up there. Only a changed *deployment secret* needs a new deploy.
+id: changed-workspace-secret-needs-no-deploy
+section: deploy
+tags: deployment
+source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
+source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
 
-Q: The only way to re-deploy your agent is to run `mda deploy`.
+Q: You can deploy a new version of your agent without running `mda deploy`.
+A: True
+E: In LangSmith, open your agent under "Agent Servers", and create a new *revision*, a new version of it. If LangSmith builds your agent from GitHub, it can even deploy by itself each time you push new code there.
+id: redeploy-without-mda-deploy
+section: deploy
+tags: cli, deployment
+source: [Agent Server: revisions](https://docs.langchain.com/langsmith/agent-server-revisions)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
+
+Q: What does `{"type": "agent"}` mean in `connections.get(...)`?
+A: The agent uses the same credential for every user
+W: The agent uses the credential of the user it's talking to
+W: The agent decides by itself which credential it uses
+W: The agent keeps the credential away from its subagents
+E: The credential belongs to the agent itself, so all users share it. That fits a web search, for example, where one key is enough for everyone. With `{"type": "user"}`, the agent would use the account of the person who's asking.
+id: connection-type-agent
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+
+Q: What does `{"type": "user"}` mean in `connections.get(...)`?
+A: The agent uses the credential of the user it's talking to
+W: The agent uses the same credential for every user
+W: The agent uses the credential of whoever deployed it
+W: The agent asks the user to type a key into the chat
+E: Each person connects their own account, and the agent then acts as them. In Notion, for example, it finds only the pages that this person can see. With `{"type": "agent"}`, all users would share one credential.
+id: connection-type-user
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+
+Q: Where in your project do you usually call `connections.get(...)`?
+A: In the code of a tool
+W: In `identity.py`
+W: In `instructions.md`
+W: In the `.env` file
+E: A *tool* is a function that the agent can call, such as a web search, and that's where it needs a credential. `identity.py` checks who the user is, `instructions.md` is text for the model, and `.env` only holds values.
+id: connections-get-belongs-in-tools
+section: deploy
+tags: project-structure, tool-calling
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: project structure](https://docs.langchain.com/langsmith/python/managed-agents-project-structure)
+
+Q: `mda deploy` sends the credentials of your connections along with your code.
 A: False
-E: While running `mda deploy` is one way to re-deploy your agent, the LangSmith Studio "Agent Server" section allows you to deploy a new "revision" of your agent.
+E: Your code has only the connection's name. The credential stays in your LangSmith workspace, and the agent fetches it from there while it runs. The values in `.env` are different: `mda deploy` does pass those on.
+id: credentials-are-not-deployed-with-the-code
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
-Q: What does `{"type": "agent"}` mean relative to the Managed Agents "connections" feature?
-A: The agent will fetch and use the same credential no matter which user it is talking to right now
+Q: What does it mean that a connection's credential is **agent-owned**?
+A: It belongs to one deployment, and all of its users share it
+W: It belongs to one workspace, and all of its agents share it
+W: It belongs to one user, and only their own runs can use it
+W: It belongs to one run, and it's deleted when the run ends
+E: A *deployment* is your agent on its server. Another agent in your LangSmith *workspace*, a team's own area, can use the same connection, but needs its own credential. One that belongs to a single user is *user-owned*.
+id: agent-owned-credential-definition
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: What does `{"type": "user"}` mean relative to the Managed Agents "connections" feature?
-A: The agent will fetch and use a unique credential specific to the user it is talking to right now
+Q: What can an agent-owned connection do that a workspace secret can't?
+A: Give each agent a different credential
+W: Give each user a different credential
+W: Keep a credential out of your code
+W: Hold an API key for a web service
+E: Several agents can use the same connection, and each gets its own credential. A workspace secret has one value for the whole *workspace*, a team's own area in LangSmith. A different credential for each user takes a *user-owned* connection.
+id: agent-owned-connection-vs-workspace-secret
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
 
-Q: Where are you most likely to use Managed Agents "connections" feature?
-A: Within your tool code
+Q: When does the **credential gate** check whether a user has connected the accounts that a run needs?
+A: Before the model's first turn
+W: Each time a tool is called
+W: When you run `mda deploy`
+W: After the model's last turn
+E: The gate is a check at the start of a run. If the user hasn't connected an account that it needs, such as Notion, the run pauses, and asks for all the missing ones at once.
+id: when-the-credential-gate-checks
+section: deploy
+tags: deployment, harness
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: A Managed Agents "connection" credentials automatically deploy with your code.
+Q: Even after the credential gate, a tool can still pause the run to ask the user for access to an account.
+A: True
+E: The *credential gate* is a check before the model's first turn. But if a tool calls `connections.get(...)` later, and the user hasn't connected that account yet, the run pauses right there. This pause is called an *authorization interrupt*.
+id: authorization-interrupt-after-the-gate
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
+
+Q: A custom tool looks up the user's GitHub credential, but the user hasn't connected GitHub yet. The credential gate then pauses the run.
 A: False
-E: While an agent can fetch a connection's credential at runtime, the credential itself always lives within the LangSmith workspace. It is never in the code deployed to the Agent Server.
+E: The run does pause, but not because of the *credential gate*. That check comes before the model's first turn, and here the model has already called a tool. The tool's own lookup causes the pause, an *authorization interrupt*.
+id: missing-credential-in-a-custom-tool
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
-Q: What does it mean for a connection's credential to be "agent-owned"?
-A: One credential belongs to the whole deployment.
-W: One credential belongs to the whole workspace.
+Q: An agent-owned credential stays the same when you deploy a new revision of your agent.
+A: True
+E: A *revision* is one version of your agent. The credential belongs to the *deployment*, your agent on its server, and not to one of its versions. So the new version goes on using the same one.
+id: agent-owned-credential-across-revisions
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [LangSmith: control plane](https://docs.langchain.com/langsmith/control-plane)
 
-Q: What's the difference between an agent-owned connection and a workspace secret?
-A: The connection can return a different credential to each agent, whereas the secret returns the same credenential to all agents
-
-Q: Who executes the "credential gate" and when?
-A: The Agent Server, before the agent's run
-W: The harness, at the start of the agent's run
-W: The Agent Server, anytime a credential is needed (a.k.a. "lazily")
-
-Q: A runtime authorization interrupt can only happen during the "credential gate".
+Q: To fetch a user-owned credential, your code has to pass the user's ID to `connections.get(...)`.
 A: False
-E: While a runtime authorization interrupt can happen during the "credential gate" if an agent has dependencies that require certain credentials, custom tools can also lazily do a runtime authorization interrupt at the time of the tool call.
+E: Your code only says `{"type": "user"}`. Managed Agents knows who started the run, for example from their Slack message or from their sign-in to your app, and returns that person's credential.
+id: user-owned-lookup-needs-no-user-id
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: identity](https://docs.langchain.com/langsmith/python/managed-agents-identity)
 
-Q: If an agent calls a custom tool, but that tool requires a user's credential that the agent does not have yet, then the agent triggers a "credential gate" which asks the user to complete the OAuth flow that provides the credential.
-A: False
-E: The "credential gate" is specifically the step that happens before the Agent Server tells a worker to start a run. In this question's scenario, the agent triggers a "runtime authorization interrupt" -- not a "credential gate."
+Q: What is a **grant** in a Managed Agents connection?
+A: The saved permission to use someone's account
+W: The role that lets a user call your agent
+W: The OAuth app that you register with a service
+W: The API key that all users of an agent share
+E: With *OAuth*, a person signs in to a service such as GitHub, and allows the agent to use their account. The grant is that permission, saved for later. An API key is a credential too, but needs no sign-in.
+id: grant-definition
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: When working with the Managed Agents "connections" feature, an "agent-owned" credential can return a different value depending on the deployment's revision.
-A: False
-E: An agent-owned credential belongs to the deployment as a whole, not a specific revision of the deployment. An agent-owned credential is shared by all callers, and used across all revisions.
+Q: A service gives you one fixed API key, and all users of your agent share it. Which kind of connection fits?
+A: An opaque secret
+W: A general OAuth connection
+W: An MCP OAuth connection
+W: A client credentials connection
+E: An *opaque secret* is a fixed value, such as an API key, that the agent uses for everyone. The other three use *OAuth*: there, a person or the app itself signs in to get access.
+id: connection-for-a-fixed-api-key
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: When working with the Managed Agents "connections" feature, a "user-owned" credential passes the `user_id` of the current user through your code.
-A: False
-E: The runtime determines who is starting the run through the Managed Agents "identity" feature.
+Q: Your agent should act as each user on an MCP server. The server supports OAuth, and registers new apps by itself. Which kind of connection fits?
+A: An MCP OAuth connection
+W: A general OAuth connection
+W: A client credentials connection
+W: An opaque secret
+E: An *MCP server* offers a service's tools to agents. With MCP OAuth, Managed Agents finds out by itself how to sign in there, and each user connects their own account. For *general OAuth*, you'd have to register an app first.
+id: connection-for-an-mcp-server
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
-Q: What is a "grant"?
-A: A stored credential
+Q: Your agent should act as each user in a service that has a normal API, but no MCP server. Which kind of connection fits?
+A: A general OAuth connection
+W: An MCP OAuth connection
+W: A client credentials connection
+W: An opaque secret
+E: With *general OAuth*, you register an app with the service, and each user allows it to use their own account. Client credentials and an opaque secret give all users the same access, and MCP OAuth needs an MCP server.
+id: connection-for-a-normal-api
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Which connection create mode should you use if the external services uses the same fixed API key across all users?
+Q: Your agent should sign in to a service as an app, and not as a person. The service gives you a client ID and a client secret for that. Which kind of connection fits?
+A: A client credentials connection
+W: An OAuth connection with `--authorize`
+W: An OAuth connection where each user signs in
+W: An opaque secret
+E: *Client credentials* are the app's own name and password, so no person ever has to sign in. With `--authorize`, you'd sign in once yourself, with an account that everyone shares. That's for services that only let people sign in.
+id: connection-for-app-credentials
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+Q: All users of your agent should share one account at a service. People can sign in there, but it has no API keys, and no credentials for apps. Which kind of connection fits?
+A: An OAuth connection with `--authorize`
+W: An OAuth connection where each user signs in
+W: A client credentials connection
+W: An opaque secret
+E: With `--authorize`, you sign in once, best with an account that belongs to your team, and the agent uses it for everyone. An *opaque secret* would need a fixed key, and *client credentials* a sign-in for apps.
+id: connection-for-a-shared-account
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+Q: Who owns the credentials of an OAuth connection by default?
+A: The user who signs in
+W: The deployment that uses them
+W: The workspace that stores them
+W: The developer who created it
+E: By default, each user signs in to the service, and the agent acts as them. With `--authorize`, you sign in once instead, and that credential belongs to the *deployment*, your agent on its server. All users then share it.
+id: oauth-credentials-are-user-owned-by-default
+section: deploy
+tags: defaults, deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+Q: What are the three modes of `mda connections create`?
 A: Opaque secret
-W: MCP OAuth
-W: General OAuth
-W: Client credentials
-W: OAuth, `--authorize`
-
-Q: Which connection create mode should you use if the external service needs to act as each caller and is an MCP server?
-A: MCP OAuth
-W: Opaque secret
-W: General OAuth
-W: Client credentials
-W: OAuth, `--authorize`
-
-Q: Which connection create mode should you use if the external service needs to act as each caller but is not an MCP server?
-A: General OAuth
-W: MCP OAuth
-W: Opaque secret
-W: Client credentials
-W: OAuth, `--authorize`
-
-Q: Which connection create mode should you use if the external service does not need to act as each caller, but the service must provide credentials to your app?
-A: Client credentials
-W: General OAuth
-W: MCP OAuth
-W: Opaque secret
-W: OAuth, `--authorize`
-
-Q: Which connection create mode should you use if the external service does not need to act as each caller, and does not give your app its own credentials?
-A: OAuth, `--authorize`
-W: Client credentials
-W: General OAuth
-W: MCP OAuth
-W: Opaque secret
-
-Q: By default, OAuth connections are what?
-A: User-owned
-W: Agent-owned
-
-Q: What are the three most-common connection create modes?
-A: Opaque secret
 A: General OAuth
 A: MCP OAuth
+W: Workspace secret
 W: Client credentials
-W: OAuth, `--authorize`
+W: OAuth with `--authorize`
+E: An *opaque secret* is a fixed key. The two *OAuth* modes let someone sign in, through an app that you register or at an *MCP server*, which offers tools to agents. Client credentials and `--authorize` are only variants of OAuth.
+id: three-modes-of-connections-create
+type: multiple_select
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: What do you call your custom name for a connection, which your code passes into `connection.get()`?
-A: The connection's slug
+Q: You choose a name for a connection, and your code passes it to `connections.get(...)`. What is this name called?
+A: The slug
+W: The provider
+W: The scope
+W: The client ID
+E: A *slug* is a short name in lowercase letters, such as `organization-tavily`. The *provider* is the service itself, a *scope* is something that the agent may do there, and a *client ID* belongs to an OAuth app.
+id: connection-slug-definition
+section: deploy
+tags: terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Which of the following is a valid CLI command for creating an opaque secret?
+Q: Which command stores a fixed API key as an opaque secret?
 A:
 ```bash
-mda connections create organization-tavily --secret-from-env TAVILY_API_KEY
+mda connections create organization-tavily \
+  --secret-from-env TAVILY_API_KEY
 ```
+W:
+```bash
+mda connections create TAVILY_API_KEY \
+  --secret-from-env organization-tavily
+```
+W:
+```bash
+mda connections create organization-tavily \
+  --oauth TAVILY_API_KEY
+```
+W:
+```bash
+mda connections add organization-tavily \
+  --secret-from-env TAVILY_API_KEY
+```
+E: First comes the name that you choose, in lowercase letters. `--secret-from-env` then says which *environment variable* holds the key, so the key itself isn't in the command. `--oauth` expects a service, such as `github`, and there is no `add`.
+id: valid-opaque-secret-command
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
-Q: For agent-owned credentials, you must always run the `mda connections create` CLI command **before** running the `mda deploy` command.
-A: False
-E: An agent-owned credential belongs to a specific deployment, so you cannot create it until after your first successful mda deploy. After that, any `mda connections create` command will automatically update the connections in your LangSmith workspace, so no additional `mda deploy` commands are required to update connections.
-
-Q: For agent-owned credentials, you must always run the `mda connections create` CLI command from within that agent's project folder.
+Q: Before you can create an agent-owned credential, you have to deploy your agent at least once.
 A: True
-E: Since multiple agents use the same connection slug, Managed Agents determines which agent owns the credentials by the current working directory.
+E: The credential belongs to the *deployment*, your agent on its server, so that has to exist first. After that, a new or changed credential doesn't need another deploy: the agent uses it from the next run on.
+id: deploy-before-an-agent-owned-credential
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Which of the following a valid CLI command for creating a "general OAuth" connection?
+Q: Two of your agents use the same connection. By default, how does `mda connections create` know which of them gets the agent-owned credential?
+A: By the project folder that you run it in
+W: By the name that the connection has
+W: By the agent that you deployed last
+W: By the workspace that you signed in to
+E: The command looks for a project in the current folder, and the credential goes to that agent. From any other folder, you can name the project with `--project`, or the agent's server with `--agent-server-id`.
+id: project-folder-decides-who-gets-the-credential
+section: deploy
+tags: cli, defaults, deployment
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+Q: Which command creates a **general OAuth** connection to GitHub?
 A:
 ```bash
 mda connections create frontend-github \
@@ -3157,29 +3416,111 @@ mda connections create frontend-github \
   --client-id "<your-client-id>" \
   --secret-from-env GITHUB_CLIENT_SECRET
 ```
+W:
+```bash
+mda connections create github \
+  --oauth frontend-github \
+  --client-id "<your-client-id>" \
+  --secret-from-env GITHUB_CLIENT_SECRET
+```
+W:
+```bash
+mda connections create frontend-github \
+  --mcp github \
+  --client-id "<your-client-id>" \
+  --secret-from-env GITHUB_CLIENT_SECRET
+```
+W:
+```bash
+mda connections create frontend-github \
+  --secret-from-env GITHUB_CLIENT_SECRET
+```
+E: `frontend-github` is the name that you choose, and `--oauth` takes a service from the catalog: `github`. `--mcp` takes the address of an MCP server, and no client ID. Without either of them, the command only stores a fixed secret.
+id: valid-general-oauth-command
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
-Q: Before creating a "general OAuth" connection, you will always need to register an OAuth app with the external service in order to get your client id and secret.
+Q: Before you create a general OAuth connection, you have to register an OAuth app with the service.
 A: True
+E: The app tells the service who is asking for access to people's accounts. `mda connections create` needs its *client ID*, and usually its *client secret*, a kind of password. With *MCP OAuth*, all of this happens by itself.
+id: general-oauth-needs-your-own-app
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: What is Managed Agents built-in OAuth catalog?
+Q: What is the **OAuth catalog** of Managed Agents?
 A: A collection of OAuth settings for common services
+W: A collection of OAuth apps that are ready to use
+W: A list of the connections in your workspace
+W: A list of the only services that you can connect
+E: For services such as GitHub or Google, it knows where people sign in and what else OAuth needs, so you only add the ID and secret of your own app. For others, you enter those settings yourself.
+id: oauth-catalog-definition
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: How do you see all services included in the Managed Agents built-in OAuth catalog?
-A: Run the CLI command `mda connections catalog`
+Q: How do you see which services are in the OAuth catalog of Managed Agents?
+A: Run `mda connections catalog`
+W: Run `mda connections list --catalog`
+W: Run `mda connections get catalog`
+W: Run `mda catalog`
+E: `catalog` is a command of its own, below `mda connections`. It prints each service, and the page where you register an app. `list` shows the connections that you already have, and `get` shows one of them.
+id: command-for-the-oauth-catalog
+section: deploy
+tags: cli
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
-Q: Before creating an "MCP OAuth" connection, you will always need to register an OAuth app with the external service in order to get the client id and secret.
+Q: Before you create an MCP OAuth connection, you have to register an OAuth app with the service.
 A: False
-E: Many MCP servers publish their OAuth details, so Managed Agents can discover them on its own.
+E: An *MCP server* offers a service's tools to agents. Many of them publish how to sign in, and register new apps by themselves, so Managed Agents takes care of that. You need no client ID and no client secret.
+id: mcp-oauth-registers-by-itself
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
-Q: How do you create an "MCP OAuth" connection?
-A: Add a "connection" key-value pair to the server in `tools/mcp.py`, then run `mda connections create <slug>`
+Q: How do you create an **MCP OAuth** connection?
+A: Add a `connection` to the server in `tools/mcp.py`, and run `mda connections create <slug>`
+W: Add a `connection` to the server in `identity.py`, and run `mda connections create <slug>`
+W: Add the server's client secret to `.env`, and run `mda connections create <slug> --oauth mcp`
+W: Register an OAuth app with the server, and run `mda connections create <slug> --client-id <id>`
+E: `tools/mcp.py` lists the *MCP servers* that offer tools to your agent. The command finds the server's address there, and the server says how to sign in. So you need no app, no client ID, and no client secret.
+id: create-an-mcp-oauth-connection
+section: deploy
+tags: cli, project-structure
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: MCP servers](https://docs.langchain.com/langsmith/python/managed-agents-mcp-connectors)
 
-Q: How do you see every connection in your workspace?
-A: Run the CLI command `mda connections list`
+Q: How do you see every connection in your LangSmith workspace?
+A: Run `mda connections list`
+W: Run `mda connections catalog`
+W: Run `mda connections get --all`
+W: Open your project's `tools/mcp.py`
+E: `list` shows all of them, also those that this project doesn't use. `catalog` shows services with ready-made OAuth settings, and `get` shows a single connection. In `tools/mcp.py`, there's only what this one project declares.
+id: command-for-all-connections
+section: deploy
+tags: cli
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+source: [Managed Agents: mda commands](https://docs.langchain.com/langsmith/python/managed-agents-cli)
 
-Q: Some services run separate OAuth setups for their regular API and their MCP server.
+Q: A service can have separate OAuth setups for its API and its MCP server.
 A: True
-E: Notion requires separate OAuth setups for their regular API and their MCP server.
+E: Notion is an example. An app that you register for its *API*, the way for programs to use Notion, has no access to its *MCP server*, which offers tools to agents. For that, you create an MCP OAuth connection.
+id: separate-oauth-for-api-and-mcp-server
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: What happens if a tool call asks for an agent-owned credential, but your connection only holds a user-owned credential?
+Q: A tool asks for an agent-owned credential, but the connection only has a user-owned one. What happens?
 A: The run fails
+W: The run uses the user-owned credential
+W: The run pauses until the user signs in
+W: The run goes on without a credential
+E: A lookup only accepts a credential of the owner that it asks for, and no user can provide the agent's own. If a *user-owned* credential is missing, the run pauses instead, and asks the user to sign in.
+id: missing-agent-owned-credential
+section: deploy
+tags: deployment
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)

@@ -10,7 +10,7 @@ This is the first task for the next real questions, done once the owner has fini
 
 ## Good to know
 - The headings of `content/questions/langchain-academy.md` show which subjects the notes cover so far.
-- `make check-content` counts the finished questions in each section. In December 2026: Build 180, Test 6, Deploy 53, Monitor 0.
+- `make check-content` counts the finished questions in each section. In December 2026: Build 180, Test 6, Deploy 98, Monitor 0.
 - `content/README.md` describes the `section` line of a question.
 
 ## Steps
