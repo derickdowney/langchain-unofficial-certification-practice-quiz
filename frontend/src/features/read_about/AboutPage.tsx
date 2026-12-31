@@ -64,7 +64,7 @@ export function AboutPage({ deleteAccount }: AboutPageProps) {
         exam, since I haven't taken it yet.
       </p>
       <p>
-        If a question is unclear, incorrect or outdated, please{" "}
+        If a question is unclear, incorrect, or outdated, please{" "}
         <a
           href="https://github.com/derickdowney/langchain-unofficial-certification-practice-quiz/issues"
           target="_blank"

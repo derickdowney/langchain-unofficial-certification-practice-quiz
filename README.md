@@ -6,7 +6,7 @@ This website is free to use. Its questions are based on LangChain Academy's cont
 
 A practice quiz for people preparing for the LangChain Academy certification exam. It is still being built, and the questions are not finished yet.
 
-It has a React frontend, a FastAPI backend and a PostgreSQL database, with every user action traced in Honeycomb.
+It has a React frontend, a FastAPI backend, and a PostgreSQL database, with every user action traced in Honeycomb.
 
 ## Run it locally
 

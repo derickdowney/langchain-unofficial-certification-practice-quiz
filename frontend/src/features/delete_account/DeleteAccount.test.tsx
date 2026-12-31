@@ -113,10 +113,14 @@ test("asks first, and only a Yes deletes the account", async () => {
 });
 
 test.each<[string, QuizMode[] | null, string]>([
-  ["two", ["exam", "practice"], "Your 2 quizzes, your stars and your progress"],
+  [
+    "two",
+    ["exam", "practice"],
+    "Your 2 quizzes, your stars, and your progress",
+  ],
   ["one, but no exam", ["practice"], "Your quiz and your progress"],
   ["none", [], "Your quizzes and your progress"],
-  ["unknown yet", null, "Your quizzes, your stars and your progress"],
+  ["unknown yet", null, "Your quizzes, your stars, and your progress"],
 ])(
   "says what will be gone (finished quizzes: %s)",
   async (_, modes, content) => {

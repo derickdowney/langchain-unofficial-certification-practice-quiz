@@ -96,7 +96,7 @@ export function DeleteAccount() {
   );
 }
 
-/** E.g. "Your 12 quizzes, your stars and your progress". There is no number until this browser has the history. */
+/** E.g. "Your 12 quizzes, your stars, and your progress". There is no number until this browser has the history. */
 function Content() {
   const history = useAttempts();
   const attempts = history?.status === "ready" ? history.data : null;
@@ -104,5 +104,5 @@ function Content() {
   const quizzes =
     count === 1 ? "quiz" : count > 1 ? `${count} quizzes` : "quizzes";
   const hasStars = attempts?.some(({ mode }) => mode === "exam") ?? true;
-  return `Your ${quizzes}${hasStars ? ", your stars" : ""} and your progress`;
+  return `Your ${quizzes}${hasStars ? ", your stars," : ""} and your progress`;
 }

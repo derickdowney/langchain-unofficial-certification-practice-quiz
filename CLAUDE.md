@@ -50,4 +50,5 @@ A free practice quiz for the LangChain Academy exam, live at https://langchain-q
 - **Never print, log or commit a key, or ask for one.** They are in the git-ignored `.env` files, and a command that needs one reads it from there. The repository is public, and so are its logs.
 - **No personal data in traces:** no name, email or IP address, and no text that someone typed.
 - **Don't write or change questions** unless that's the task.
+- **Always use the Oxford comma,** in everything you write: "a, b, and c".
 - **If your change makes a document wrong, correct it** in the same change: the spec, a `CLAUDE.md`, a comment.

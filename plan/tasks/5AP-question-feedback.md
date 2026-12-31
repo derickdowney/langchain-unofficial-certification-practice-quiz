@@ -68,14 +68,14 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
        id: details
        attributes:
          label: What about this question is wrong or unclear?
-         description: Say which part you mean (the question, an answer or the explanation), and why.
+         description: Say which part you mean (the question, an answer, or the explanation), and why.
        validations:
          required: true
          min_length: 30
      - type: textarea
        id: sources
        attributes:
-         label: Sources relevant to this question, answer or explanation
+         label: Sources relevant to this question, answer, or explanation
          placeholder: https://docs.langchain.com/…
      - type: textarea
        id: suggestion
@@ -88,7 +88,7 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
 3. Write the link's address as a pure function in `frontend/src/shared/`, with `URLSearchParams`. The field `question` gets `<id> (revision <revision_id>)`, and the title gets the first 80 characters of the prompt. The repository's address is in `SiteFooter.tsx` and `AboutPage.tsx` already. This is its third user, so it moves to `shared/` too.
 4. Add `FeedbackLink.tsx` with its style in `shared/ui/styles.css`, and show it at the end of `QuestionCard.tsx` and `ReviewedQuestion.tsx`.
 5. A click records `recordAction("question.feedback", …)` with `question.id` and `question.revision_id`. Clicks without an issue then show whether the form puts people off.
-6. The About page asks visitors to "open an issue on GitHub". Those issues don't say which question they mean. Suggest to the owner: "If a question is unclear, incorrect or outdated, please use the link below it. Thank you!"
+6. The About page asks visitors to "open an issue on GitHub". Those issues don't say which question they mean. Suggest to the owner: "If a question is unclear, incorrect, or outdated, please use the link below it. Thank you!"
 7. Correct the spec: quiz-modes.md ("Both modes"), design.md (the look, and the list of what has no key) and observability.md (the new span).
 8. Have it running at http://localhost:5173 and ask the owner to look, before anything is staged: before and after an answer, in the results, in both themes, and at 320 px.
 

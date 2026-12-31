@@ -24,12 +24,12 @@ A: It has no plan to work through step by step
 A: It has nowhere to keep track of its work
 W: It can't reason about text that wasn't in its training data
 W: It can't answer until it has been fine-tuned on the topic
-E: An LLM alone, the bare AI model, can only write answers. Tools, plans and notes come from the *harness*, the software around it. The model can still reason about any text you give it, without extra training.
+E: An LLM alone, the bare AI model, can only write answers. Tools, plans, and notes come from the *harness*, the software around it. The model can still reason about any text you give it, without extra training.
 id: plain-llm-long-research-task
 type: multiple_select
 section: build
 tags: context-engineering, harness
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
 
 Q: You change your agent's `model` from `anthropic:claude-sonnet-4-6` to `openai:gpt-5.5`. What else does the agent need before it can run?
@@ -89,7 +89,7 @@ id: agent-equals-model-plus-harness
 section: build
 tags: harness, terminology
 source: [LangChain: agents](https://docs.langchain.com/oss/python/langchain/agents)
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: You bring the business logic of a managed agent. What does Managed Agents bring?
 A: The harness and the runtime
@@ -147,7 +147,7 @@ A: Its skills
 W: Its agent loop
 W: Its API
 W: Its server
-E: *Business logic* is what makes your agent different: the model it uses, what it should do and what it can do. The loop, API and server are the same for every agent, so they come ready-made.
+E: *Business logic* is what makes your agent different: the model it uses, what it should do, and what it can do. The loop, API, and server are the same for every agent, so they come ready-made.
 id: managed-agent-business-logic
 type: multiple_select
 section: build
@@ -161,13 +161,13 @@ A: Letting the agent read and write files
 W: Offering an API that clients can call
 W: Saving a run so that it can resume later
 W: Keeping the identities of users separate
-E: The *harness* shapes how the agent works: it plans, loads *skills* (instructions for special tasks) and uses files. The *runtime* is the server around it, so whatever concerns other programs, interruptions or users is its job.
+E: The *harness* shapes how the agent works: it plans, loads *skills* (instructions for special tasks), and uses files. The *runtime* is the server around it, so whatever concerns other programs, interruptions, or users is its job.
 id: harness-jobs-not-runtime
 type: multiple_select
 section: build
 tags: harness, terminology
 source: [Managed Agents: overview](https://docs.langchain.com/langsmith/python/managed-agents-overview)
-source: [LangChain: runtimes, frameworks and harnesses](https://docs.langchain.com/oss/python/concepts/products)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
 Q: Which of these does the managed **runtime** give your agent?
 A: Runs that can resume after an interruption
@@ -333,7 +333,7 @@ A: The most tokens it can read at once
 W: The most tokens it can write in one answer
 W: The most messages it can store in one thread
 W: The longest time it can work on one task
-E: Models read text in *tokens*, which are pieces of words. The context window is the maximum that fits into one request, shared by the instructions, the conversation and the tool results. What doesn't fit, the model can't see.
+E: Models read text in *tokens*, which are pieces of words. The context window is the maximum that fits into one request, shared by the instructions, the conversation, and the tool results. What doesn't fit, the model can't see.
 id: context-window-definition
 section: build
 tags: context-engineering, terminology
@@ -359,7 +359,7 @@ A: What is left to do
 A: The most recent messages in full
 W: The older messages in full
 W: The full text of the files it created
-E: When a conversation gets too long for the model, a summary replaces the older messages, and only the newest stay. It says what the goal is, which files exist and what's next. The full text is saved in a file.
+E: When a conversation gets too long for the model, a summary replaces the older messages, and only the newest stay. It says what the goal is, which files exist, and what's next. The full text is saved in a file.
 id: what-a-summary-keeps
 type: multiple_select
 section: build
@@ -367,7 +367,7 @@ tags: context-engineering, harness
 source: [Deep Agents: context engineering](https://docs.langchain.com/oss/python/deepagents/context-engineering)
 
 Q: Which description fits `instructions.md`?
-A: It defines the agent's role, rules and style, and is loaded on every run
+A: It defines the agent's role, rules, and style, and is loaded on every run
 W: It explains how to do one repeatable task, and is loaded when a task needs it
 W: It lists the tools the agent can call, and is loaded when a tool is called
 W: It describes the project to developers, and is not loaded by the agent
@@ -614,7 +614,7 @@ description: Use when writing anything for customers, like emails.
 - Primary color: #0066CC
 - Speak to the customer as "you".
 ```
-E: The header must stand between two lines of `---` and have both a `name` and a `description`. A name has only lowercase letters, numbers and hyphens, and matches the skill's folder, so `Brand Guidelines` isn't valid.
+E: The header must stand between two lines of `---` and have both a `name` and a `description`. A name has only lowercase letters, numbers, and hyphens, and matches the skill's folder, so `Brand Guidelines` isn't valid.
 id: valid-skill-md
 section: build
 tags: skills
@@ -675,7 +675,7 @@ A: `description`
 W: `version`
 W: `license`
 W: `allowed-tools`
-E: The `name` says which skill it is, and the `description` when to use it. Without them, the agent couldn't choose it. A version, a license and pre-approved tools (`allowed-tools`) are optional.
+E: The `name` says which skill it is, and the `description` when to use it. Without them, the agent couldn't choose it. A version, a license, and pre-approved tools (`allowed-tools`) are optional.
 id: skill-metadata-required-fields
 type: multiple_select
 section: build
@@ -846,7 +846,7 @@ A: The agent's skills
 W: The agent's tools
 W: The agent's middleware
 W: The agent's MCP servers
-E: Context Hub holds the texts that guide an agent, so that a team can change them in LangSmith without touching code. Tools, middleware and MCP servers belong to the agent's program, and change only with a new deploy.
+E: Context Hub holds the texts that guide an agent, so that a team can change them in LangSmith without touching code. Tools, middleware, and MCP servers belong to the agent's program, and change only with a new deploy.
 id: context-hub-contents
 type: multiple_select
 section: build
@@ -976,7 +976,7 @@ A: `task`
 W: `web_search`
 W: `call_api`
 W: `send_email`
-E: The *harness*, the software around the model, brings tools for files, such as reading, changing and searching them, and `task`, which starts a helper agent. Anything that reaches the outside world, such as email, you add yourself.
+E: The *harness*, the software around the model, brings tools for files, such as reading, changing, and searching them, and `task`, which starts a helper agent. Anything that reaches the outside world, such as email, you add yourself.
 id: harness-built-in-tools
 type: multiple_select
 section: build
@@ -1039,7 +1039,7 @@ A: Its docstring
 W: Its body
 W: Its imports
 W: Its file name
-E: The *schema* is what the model learns about a tool: its name, what it does and what input it takes. The *docstring*, the text right under the function's first line, becomes the description. The code itself stays hidden.
+E: The *schema* is what the model learns about a tool: its name, what it does, and what input it takes. The *docstring*, the text right under the function's first line, becomes the description. The code itself stays hidden.
 id: tool-schema-parts
 type: multiple_select
 section: build
@@ -1048,7 +1048,7 @@ source: [LangChain: tools](https://docs.langchain.com/oss/python/langchain/tools
 
 Q: Before a model calls a tool, it reads the tool's Python code to learn what the tool does.
 A: False
-E: The model sees only a tool's *schema*: its name, its description and the input it takes. That's why the description matters so much. The code inside stays with the agent, which runs it.
+E: The model sees only a tool's *schema*: its name, its description, and the input it takes. That's why the description matters so much. The code inside stays with the agent, which runs it.
 id: model-does-not-see-tool-code
 section: build
 tags: context-engineering, tool-calling
@@ -1158,7 +1158,7 @@ A: Which arguments they take
 W: Which code they run
 W: Which results they returned before
 W: Which agents use them
-E: The list tells the agent what it needs to call a tool: its name, what it does and what input it takes. How the tool works inside stays on the server, and it doesn't report who else uses it.
+E: The list tells the agent what it needs to call a tool: its name, what it does, and what input it takes. How the tool works inside stays on the server, and it doesn't report who else uses it.
 id: mcp-server-lists-tool-schemas
 type: multiple_select
 section: build
@@ -1202,7 +1202,7 @@ source: [Managed Agents: web search](https://docs.langchain.com/langsmith/python
 
 Q: After you declare an MCP server in `tools/mcp.py`, you still have to add it to `tools` in `agent.py`.
 A: False
-E: Managed Agents reads `tools/mcp.py` by itself, connects to the servers in it and gives their tools to the agent. Only the tools that you write yourself must be imported and listed in `agent.py`.
+E: Managed Agents reads `tools/mcp.py` by itself, connects to the servers in it, and gives their tools to the agent. Only the tools that you write yourself must be imported and listed in `agent.py`.
 id: mcp-needs-no-agent-py-change
 section: build
 tags: agent-definition, tool-calling
@@ -1436,7 +1436,7 @@ A: Pre-built middleware
 W: The middleware of your project
 W: The tools built into the harness
 W: The hooks that LangSmith runs
-E: LangChain comes with finished middleware for common needs, such as limits, retries and hiding personal data. You import it from this module. The middleware that you write yourself is in your project's own `middleware/` folder.
+E: LangChain comes with finished middleware for common needs, such as limits, retries, and hiding personal data. You import it from this module. The middleware that you write yourself is in your project's own `middleware/` folder.
 id: langchain-middleware-module
 section: build
 tags: harness
@@ -1489,7 +1489,7 @@ A: `FilesystemMiddleware`
 W: `PIIMiddleware`
 W: `ModelCallLimitMiddleware`
 W: `ToolRetryMiddleware`
-E: The *harness*, the software around the model, already lets an agent work with files and sums up old messages when space runs out. Hiding personal data, limits and retries are extras, which you add if you want them.
+E: The *harness*, the software around the model, already lets an agent work with files and sums up old messages when space runs out. Hiding personal data, limits, and retries are extras, which you add if you want them.
 id: harness-included-middleware
 type: multiple_select
 section: build
@@ -1515,7 +1515,7 @@ A: Middleware around each tool call
 W: A `log` tool that the model calls
 W: A rule about logging in `instructions.md`
 W: A skill about logging in `skills/`
-E: Middleware around a tool call runs every single time, whatever the model does, so the record has no gaps. With a tool, a rule or a skill, the model would have to remember to write things down.
+E: Middleware around a tool call runs every single time, whatever the model does, so the record has no gaps. With a tool, a rule, or a skill, the model would have to remember to write things down.
 id: record-tool-calls-with-middleware
 section: build
 tags: guardrails, tool-calling
@@ -1548,7 +1548,7 @@ A: A specialized agent that the main agent hands work to
 W: A second main agent that takes over the conversation
 W: A skill that the main agent runs in its own sandbox
 W: A tool that asks a person for a decision
-E: A *subagent* is a helper: it gets a task from the main agent, works on it alone and hands back the result. The main agent stays in charge of the conversation. A *skill* is a guide, not an agent.
+E: A *subagent* is a helper: it gets a task from the main agent, works on it alone, and hands back the result. The main agent stays in charge of the conversation. A *skill* is a guide, not an agent.
 id: subagent-definition
 section: build
 tags: terminology
@@ -1562,7 +1562,7 @@ A: A model
 A: A set of tools
 W: A sandbox
 W: A `.env` file
-E: A subagent can have its own prompt, model and tools. It always has its own *context window*, the space for what it reads. But it works in the main agent's sandbox, and the project has only one `.env`.
+E: A subagent can have its own prompt, model, and tools. It always has its own *context window*, the space for what it reads. But it works in the main agent's sandbox, and the project has only one `.env`.
 id: what-a-subagent-has-of-its-own
 type: multiple_select
 section: build
@@ -1648,7 +1648,7 @@ source: [Managed Agents: subagents](https://docs.langchain.com/langsmith/python/
 
 Q: The main agent has the custom tools `search_web` and `send_email`. A subagent sets `tools=[run_sql]`. Which of the three can the subagent call?
 A: Only `run_sql`
-W: `run_sql`, `search_web` and `send_email`
+W: `run_sql`, `search_web`, and `send_email`
 W: Only `search_web` and `send_email`
 W: None, because the main agent doesn't have `run_sql`
 E: Without a `tools` setting, a subagent gets the main agent's tools. With one, your list replaces them instead of adding to them. That's useful: a subagent for the database can't send an email by mistake.
@@ -1697,7 +1697,7 @@ A: Match its model to its job
 W: Give it all of the main agent's tools, so that it never lacks one
 W: Keep its description broad, so that it is chosen more often
 W: Tell it to return each step it took, so that nothing is lost
-E: The main agent has to read whatever comes back, so ask for the result, not for each step. One `researcher` can do many similar tasks. The right model, few tools and a precise description make a subagent good at them.
+E: The main agent has to read whatever comes back, so ask for the result, not for each step. One `researcher` can do many similar tasks. The right model, few tools, and a precise description make a subagent good at them.
 id: subagent-good-practices
 type: multiple_select
 section: build
@@ -1758,7 +1758,7 @@ A: The built-in `general-purpose` subagent
 W: The custom subagent that comes first in the list
 W: A subagent that it adds to `agent.py` during the run
 W: A second copy of itself with the same conversation
-E: Every agent has this helper built in, with the same model, tools and skills as the main agent. It can take on any task that's described well. It isn't a full copy, though, because it doesn't see the conversation.
+E: Every agent has this helper built in, with the same model, tools, and skills as the main agent. It can take on any task that's described well. It isn't a full copy, though, because it doesn't see the conversation.
 id: general-purpose-subagent-fallback
 section: build
 tags: defaults, harness
@@ -1782,7 +1782,7 @@ W: `instructions.md`
 W: Skills
 W: Middleware
 W: Memory
-E: Without settings of its own, a subagent uses the main agent's model, tools, approval rules (`interrupt_on`) and file access (`permissions`). But it's a different agent, so the main agent's instructions, skills, middleware and memory don't carry over.
+E: Without settings of its own, a subagent uses the main agent's model, tools, approval rules (`interrupt_on`), and file access (`permissions`). But it's a different agent, so the main agent's instructions, skills, middleware, and memory don't carry over.
 id: subagent-inherited-settings
 type: multiple_select
 section: build
@@ -2168,7 +2168,7 @@ A: MCP
 W: Skills
 W: Middleware
 W: Instructions
-E: An *endpoint* is a web address where programs can ask for something. Agent Server offers them for what it runs: threads, runs, schedules, and *MCP*, a door for other AI apps. Skills, middleware and instructions are inside the agent.
+E: An *endpoint* is a web address where programs can ask for something. Agent Server offers them for what it runs: threads, runs, schedules, and *MCP*, a door for other AI apps. Skills, middleware, and instructions are inside the agent.
 id: agent-server-api-endpoints
 type: multiple_select
 section: deploy
@@ -2176,7 +2176,7 @@ tags: deployment
 source: [Agent Server: API reference](https://docs.langchain.com/langsmith/server-api-ref)
 source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: Before apps, MCP clients and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
+Q: Before apps, MCP clients, and other agents can talk to your deployed agent, you have to write an endpoint for each of them.
 A: False
 E: An *endpoint* is a web address where programs can reach your agent. Each deployed agent gets them ready-made: an API for apps, one for *MCP*, the common plug for AI tools, and one for other agents.
 id: agent-server-comes-with-its-endpoints
@@ -2341,7 +2341,7 @@ section: deploy
 tags: defaults, deployment
 source: [Agent Server: overview](https://docs.langchain.com/langsmith/agent-server)
 
-Q: Which database holds Agent Server's threads, runs, checkpoints and task queue by default?
+Q: Which database holds Agent Server's threads, runs, checkpoints, and task queue by default?
 A: PostgreSQL
 W: Redis
 W: MongoDB
@@ -2355,10 +2355,10 @@ source: [Agent Server: host it yourself](https://docs.langchain.com/langsmith/de
 
 Q: What does Agent Server use Redis for?
 A: Passing signals between its API servers and its workers
-W: Storing the threads, runs and checkpoints of its agents
+W: Storing the threads, runs, and checkpoints of its agents
 W: Keeping what an agent remembers from one thread to the next
 W: Holding the files that an agent writes while it works
-E: *Redis* is a very fast place for short-lived data. Agent Server uses it like a doorbell: "there's a new run", "stop this one". Whatever has to last, such as threads, memories and files, is kept elsewhere.
+E: *Redis* is a very fast place for short-lived data. Agent Server uses it like a doorbell: "there's a new run", "stop this one". Whatever has to last, such as threads, memories, and files, is kept elsewhere.
 id: agent-server-signals-through-redis
 section: deploy
 tags: deployment
@@ -2428,7 +2428,7 @@ A: A shell where the agent can run commands
 W: A model that decides what the agent does next
 W: A database that holds the agent's long-term memory
 W: A chat window where users can talk to the agent
-E: A sandbox is an isolated computer for the agent. Like any computer, it has a *filesystem*, where files are kept, and a *shell*, which runs commands. The model, the memory and the chat are outside it.
+E: A sandbox is an isolated computer for the agent. Like any computer, it has a *filesystem*, where files are kept, and a *shell*, which runs commands. The model, the memory, and the chat are outside it.
 id: what-every-sandbox-has
 type: multiple_select
 section: build
@@ -2438,7 +2438,7 @@ source: [Deep Agents: sandboxes](https://docs.langchain.com/oss/python/deepagent
 
 Q: Code that runs in a sandbox can't read or change the files on your own servers.
 A: True
-E: A *sandbox* is a computer of its own, separate from yours. If the agent runs bad code there, your files, your keys and your other programs are out of reach.
+E: A *sandbox* is a computer of its own, separate from yours. If the agent runs bad code there, your files, your keys, and your other programs are out of reach.
 id: sandbox-protects-your-servers
 section: build
 tags: guardrails
@@ -2511,7 +2511,7 @@ A: LangSmith Sandboxes
 W: Daytona Sandboxes
 W: E2B Sandboxes
 W: Modal Sandboxes
-E: LangSmith has sandboxes of its own, and Managed Agents uses those, so you need no account elsewhere. Daytona, E2B and Modal are other providers. They work with agents that you build with the Deep Agents library.
+E: LangSmith has sandboxes of its own, and Managed Agents uses those, so you need no account elsewhere. Daytona, E2B, and Modal are other providers. They work with agents that you build with the Deep Agents library.
 id: managed-agents-use-langsmith-sandboxes
 section: build
 tags: deployment
@@ -2669,7 +2669,7 @@ source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/
 
 Q: Two agents that you deploy separately work in the same sandbox.
 A: False
-E: A sandbox belongs to one *thread*, a conversation with one agent. So each agent works in its own, and can't read, change or delete the other's files.
+E: A sandbox belongs to one *thread*, a conversation with one agent. So each agent works in its own, and can't read, change, or delete the other's files.
 id: separate-agents-have-separate-sandboxes
 section: build
 tags: deployment
@@ -2747,7 +2747,7 @@ source: [Managed Agents: sandboxes](https://docs.langchain.com/langsmith/python/
 source: [LangSmith: sandbox snapshots](https://docs.langchain.com/langsmith/sandbox-snapshots)
 
 Q: What is LangSmith's default base image for sandboxes?
-A: Ubuntu with Python, Git and curl
+A: Ubuntu with Python, Git, and curl
 W: Ubuntu with nothing but a shell
 W: Alpine Linux with Python and Git
 W: The image that your deployment runs on
@@ -2979,7 +2979,7 @@ proxy_config = {
     },
 }
 ```
-E: A rule lists `match_hosts` as bare names, without `https://`, and each header has a `name`, a `type` and a `value`. `access_control` takes an allow list or a deny list, not both. Each wrong configuration breaks one of these rules.
+E: A rule lists `match_hosts` as bare names, without `https://`, and each header has a `name`, a `type`, and a `value`. `access_control` takes an allow list or a deny list, not both. Each wrong configuration breaks one of these rules.
 id: valid-sandbox-proxy-config
 section: deploy
 tags: deployment
