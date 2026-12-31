@@ -252,11 +252,12 @@ source: [Managed Agents: local development](https://docs.langchain.com/langsmith
 
 Q: "Deployment secret" and "workspace secret" are two names for the same thing.
 A: False
-E: A *deployment secret* belongs to one deployment: your agent on its server. A *workspace secret* belongs to a *workspace*, a team's own area in LangSmith, and is for LangSmith's own features, such as the Playground for prompts.
+E: A *deployment secret* belongs to one deployment: your agent on its server. A *workspace secret* belongs to a *workspace*, a team's own area in LangSmith, so all of the agents there can use it.
 id: deployment-secret-vs-workspace-secret
 section: deploy
 tags: deployment, terminology
 source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
+source: [Deep Agents: going to production](https://docs.langchain.com/oss/python/deepagents/going-to-production)
 source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
 Q: You import a middleware function in `agent.py` and pass it to `define_deep_agent`. What does the LangChain Academy course call this step?
@@ -3019,7 +3020,7 @@ source: [Managed Agents: connections](https://docs.langchain.com/langsmith/pytho
 
 Q: A deployed agent's runtime and its LangSmith workspace are the same environment.
 A: False
-E: Your agent's code runs in the *runtime*, and deployment secrets are there too. Connections and workspace secrets are in the *workspace*, a team's own area in LangSmith. So a running agent has to ask the workspace for a connection's credential.
+E: The *runtime* is the server that runs your agent's code. The *workspace* is a team's own area in LangSmith, with the connections that all of its agents can use. A running agent asks the workspace for a connection's credential.
 id: runtime-vs-workspace
 section: deploy
 tags: deployment, terminology
@@ -3124,12 +3125,12 @@ source: [Managed Agents: connections](https://docs.langchain.com/langsmith/pytho
 
 Q: To change a workspace secret, you have to deploy your agent again.
 A: False
-E: A workspace secret is saved in LangSmith's settings, and not in your deployed agent. Features such as the *sandbox proxy*, which adds keys to web requests, look it up there. Only a changed *deployment secret* needs a new deploy.
+E: You change it in LangSmith's settings, because it belongs to a *workspace*, a team's own area there. Only a *deployment secret* belongs to a *revision*, one deployed version of your agent, and needs a deploy to change.
 id: changed-workspace-secret-needs-no-deploy
 section: deploy
 tags: deployment
 source: [LangSmith: workspace secrets](https://docs.langchain.com/langsmith/workspace-secrets)
-source: [LangSmith: sandbox auth proxy](https://docs.langchain.com/langsmith/sandbox-auth-proxy)
+source: [LangSmith: control plane](https://docs.langchain.com/langsmith/control-plane)
 
 Q: You can deploy a new version of your agent without running `mda deploy`.
 A: True
