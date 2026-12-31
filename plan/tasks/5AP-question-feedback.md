@@ -6,7 +6,7 @@
 **Status:** ready
 
 ## Goal
-Every question has a small link, "Submit feedback for this question". It opens a form on GitHub that already knows which question it's about. One choice is enough to say that the question is wrong or unclear. Whoever wants to can add a page that proves it, and a better wording, other answers, another explanation or a new question.
+Every question has a small link, "Submit feedback for this question". It opens a form on GitHub that already knows which question it's about. The visitor has to describe what about it is wrong or unclear, and to suggest something better: another wording, other answers, another explanation or a new question. Whoever wants to can add sources.
 
 The owner doesn't want to look after the questions by hand. Whether and how the issues are answered automatically isn't decided (5AQ). This task works without that: the issues then wait.
 
@@ -30,7 +30,7 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
 - **It's in both modes, in the results and in the history.** The list on the progress page does without, because it leads to the quizzes.
 - **It has no key,** like everything that leads away from a question (design.md, "The keys"). It opens a new tab, so the quiz stays where it is.
 - **The link holds the `id`, the `revision_id`, and the start of the question's text as the title.**
-- **Only one field is required besides the question:** what the matter is.
+- **Only the sources are optional.** The visitor has to choose what the matter is, describe it, and suggest something better. The owner decided this, because a choice from a list alone says too little to act on. The description needs at least 30 characters, so that "The answer is wrong" (19) isn't enough. The suggestion has no minimum, because a short one can say it all. GitHub checks this before it sends the form.
 - **`FeedbackLink` is in `shared/ui/`,** next to `Explanation`. The quiz and the results both show it.
 
 ## Steps
@@ -67,17 +67,23 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
      - type: textarea
        id: details
        attributes:
-         label: Tell me more
-     - type: input
-       id: source
+         label: What about this question is wrong or unclear?
+         description: Say which part you mean (the question, an answer or the explanation), and why.
+       validations:
+         required: true
+         min_length: 30
+     - type: textarea
+       id: sources
        attributes:
-         label: A page that shows it
+         label: Sources relevant to this question, answer or explanation
          placeholder: https://docs.langchain.com/…
      - type: textarea
        id: suggestion
        attributes:
          label: Your suggestion
          description: A better wording, other answers, another explanation, or a new question
+       validations:
+         required: true
    ```
 3. Write the link's address as a pure function in `frontend/src/shared/`, with `URLSearchParams`. The field `question` gets `<id> (revision <revision_id>)`, and the title gets the first 80 characters of the prompt. The repository's address is in `SiteFooter.tsx` and `AboutPage.tsx` already. This is its third user, so it moves to `shared/` too.
 4. Add `FeedbackLink.tsx` with its style in `shared/ui/styles.css`, and show it at the end of `QuestionCard.tsx` and `ReviewedQuestion.tsx`.
@@ -95,4 +101,5 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
 - A test shows that during an exam, the link's address has neither an answer nor the explanation in it.
 - On a phone, "Next question" is where it was, and the explanation and the missed choices still come into view after an answer.
 - After the push, the link on the live site opens the form with the question and the title filled in. **The owner** tries it on a computer and on their iPhone, because the GitHub app may open such links itself.
+- GitHub doesn't send the form while "What about this question is wrong or unclear?" is empty or has only a word or two, or while the suggestion is empty. **The owner** tries it.
 - An issue that the owner sends has the label `quiz question`. Leave it open if it's a real one.
