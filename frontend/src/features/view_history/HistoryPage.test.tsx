@@ -43,7 +43,15 @@ function renderPage() {
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/history"]}>
         <Routes>
-          <Route path="/history" element={<HistoryPage onClear={onClear} />} />
+          <Route
+            path="/history"
+            element={
+              <HistoryPage
+                onClear={onClear}
+                signInLink={<a href="/elsewhere">Sign in</a>}
+              />
+            }
+          />
           <Route path="*" element={<main>Another page</main>} />
         </Routes>
       </MemoryRouter>
@@ -106,7 +114,11 @@ test("lists each quiz with what it was about, its score and its time, and leads 
       "/history/older",
     ],
   ]);
-  expect(screen.getByText(/^Kept in this browser only/)).toBeInTheDocument();
+  const note = screen.getByText(/^Kept in this browser only/);
+  expect(note).toHaveTextContent(
+    "Kept in this browser only. Safari deletes it after about a week without a visit. Sign in to keep it in an account.",
+  );
+  expect(within(note).getByRole("link")).toHaveTextContent(/^Sign in$/);
 });
 
 test("clearing the history asks first, and then says that it's empty", async () => {

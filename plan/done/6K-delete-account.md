@@ -53,4 +53,4 @@ Before strangers can sign in, the site tells them what it keeps about them, and 
 - **Tried with the real WorkOS,** in Staging: deleting takes less than a second, every session of the user ends, and the next sign-in shows WorkOS's normal page. The same email address gets a new ID.
 - **`import_local_history/store.ts` is now `shared/account/declinedMove.ts`,** because `shared/` has to forget the "No" as well. The three notices share the class `.notice`.
 - **A test of 6M** read a question before the page had marked its answer, and failed once. It waits now.
-- **Left for the owner, after the release:** the link at WorkOS, and deleting an account on the live site.
+- **The owner did the rest on 2026-12-31:** WorkOS's pages have the link, and it leads to the text. On the live site, deleting a test account removed the user at WorkOS and their quizzes in Neon.

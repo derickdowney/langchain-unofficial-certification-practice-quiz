@@ -78,12 +78,15 @@ export async function createUser(
   return email;
 }
 
-/** Signs in on WorkOS's page. How that went is on the start page afterwards. */
+/** On WorkOS's page: signs in. How that went is on the start page afterwards. */
 export async function passWorkOS(page: Page, email: string) {
-  await page.goto("/api/sign-in");
   await page.locator('input[name="email"]').fill(email);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
+
+/** It's on the start page and on the history page, if nobody is signed in. It leads to WorkOS's page. */
+export const signInLink = (page: Page) =>
+  page.getByRole("link", { name: "Sign in" });
 
 /** It's on the start page, if somebody is signed in. */
 export const signOutButton = (page: Page) =>
@@ -96,6 +99,7 @@ export const signOutButton = (page: Page) =>
  */
 export async function signIn(page: Page, email?: string): Promise<string> {
   const user = email ?? (await createUser(page));
+  await page.goto("/api/sign-in"); // Without the link, which is behind the disclaimer at first.
   await passWorkOS(page, user);
   await expect(signOutButton(page)).toBeVisible();
   return user;

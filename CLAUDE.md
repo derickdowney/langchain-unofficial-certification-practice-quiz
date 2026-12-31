@@ -1,6 +1,6 @@
 # Unofficial LangChain Certification Practice Quiz
 
-A free practice quiz for the LangChain Academy exam, live at https://langchain-quiz.com. The browser loads the whole question bank once, and then runs every quiz by itself. The server delivers the bank, and saves the quizzes of signed-in visitors. No page has a link to sign in yet (phase 6).
+A free practice quiz for the LangChain Academy exam, live at https://langchain-quiz.com. The browser loads the whole question bank once, and then runs every quiz by itself. The server delivers the bank, and saves the quizzes of signed-in visitors.
 
 ## Where things are
 

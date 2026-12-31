@@ -13,10 +13,16 @@ interface HistoryPageProps {
   onClear: () => void;
   /** Shown above the list: that there are quizzes only in this browser, and not in the account. Empty without any. */
   onlyHere?: ReactNode;
+  /** For a visitor without an account: below the list, where the page says how long it lasts. */
+  signInLink: ReactNode;
 }
 
 /** Every quiz that was finished in this browser, or in the visitor's account. The newest comes first. */
-export function HistoryPage({ onClear, onlyHere }: HistoryPageProps) {
+export function HistoryPage({
+  onClear,
+  onlyHere,
+  signInLink,
+}: HistoryPageProps) {
   const account = useAccount();
   const history = useAttempts();
   const attempts = history?.status === "ready" ? history.data : undefined;
@@ -69,9 +75,14 @@ export function HistoryPage({ onClear, onlyHere }: HistoryPageProps) {
             ))}
           </ul>
           <p className="history-note">
-            {account
-              ? `Kept in your account, ${account.email}.`
-              : "Kept in this browser only. Safari deletes it after about a week without a visit."}
+            {account ? (
+              `Kept in your account, ${account.email}.`
+            ) : (
+              <>
+                Kept in this browser only. Safari deletes it after about a week
+                without a visit. {signInLink} to keep it in an account.
+              </>
+            )}
           </p>
         </>
       )}

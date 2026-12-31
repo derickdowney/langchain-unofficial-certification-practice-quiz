@@ -145,9 +145,12 @@ test("if a session has ended, the browser's own quizzes are back, and the accoun
   saveAccount(ADA);
   const answer = open("/history");
   await waitFor(() => expect(titles()).toEqual(["Exam: all topics"]));
+  const signIn = () => screen.queryByRole("link", { name: "Sign in" });
+  expect(signIn()).toBeNull();
 
   await answer(null);
   await waitFor(() => expect(titles()).toEqual(["Practice quiz"]));
+  expect(signIn()).toHaveAttribute("href", "/api/sign-in");
 
   await open("/?sign-in=done")(ADA);
   await screen.findByRole("link", { name: "Your history" });

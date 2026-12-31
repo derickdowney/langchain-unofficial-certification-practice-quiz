@@ -7,6 +7,7 @@ import {
   bank,
   BOB,
   everythingLoaded,
+  hold,
   openSite,
   saveFinishedQuiz,
   server,
@@ -20,7 +21,7 @@ const FAILED = "Signing in didn't work. Please try again.";
 
 startEachTestAfresh();
 
-/** What is in the row below "Start quiz". Without a row, it's `null`. */
+/** What is in the row below "Start quiz". It isn't there before the history is read. */
 const row = () => {
   const start = screen.getByRole("button", { name: "Start quiz" });
   const below = start.parentElement!.nextElementSibling;
@@ -28,8 +29,13 @@ const row = () => {
 };
 
 test.each([
-  ["nothing for a new visitor", false, null, null],
-  ["the history", true, null, ["Your history", "Your progress"]],
+  ["the way to sign in, for a new visitor", false, null, ["Sign in"]],
+  [
+    "the way to sign in, after the history",
+    true,
+    null,
+    ["Your history", "Your progress", "Sign in"],
+  ],
   ["the way to sign out, without a history", false, ADA, ["Sign out"]],
   [
     "the way to sign out, after the history",
@@ -74,7 +80,26 @@ test("if the server then doesn't know the visitor, it says that signing in didn'
   await screen.findByRole("button", { name: "Start quiz" });
 
   expect(await screen.findByText(FAILED)).toBeVisible();
-  expect(row()).toBeNull();
+  await waitFor(() => expect(row()).toEqual(["Sign in"])); // For another try.
+});
+
+test("once a session has ended by itself, the way to sign in is back", async () => {
+  saveAccount(ADA);
+  const { held, release } = hold();
+  openSite("/", async (path, init) => {
+    if (path === "/api/me") await held;
+    return server.fetch(path, init);
+  });
+  expect(await screen.findByRole("button", { name: "Sign out" })).toBeVisible();
+
+  release(); // The server knows nobody.
+
+  await waitFor(() => expect(row()).toEqual(["Sign in"]));
+  expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/api/sign-in",
+  );
+  expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
 });
 
 test("signing out on the same page doesn't say that signing in didn't work", async () => {

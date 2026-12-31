@@ -14,7 +14,7 @@ Users never have to sign in. If they do, their history is in their account.
 - **Each quiz in the list leads to its results,** as they were right after it: the questions have the wording from back then, and their choices the same order.
 - **"Clear history" deletes all of it,** after asking. That includes the list of missed questions, the progress, what the exams have won, and the results of the last quiz. If there was an exam, the question before it says that the stars go, too. An unfinished quiz stays. Signed in, it clears the history in the account, so on every device, and the question says that, too. If the server can't do it, nothing is deleted, and the page says so.
 - **The best score of the minigame isn't part of it.** The browser keeps it in `localStorage`, like the theme. "Clear history" leaves it alone, and it doesn't move into an account.
-- **The page says where the history is kept:** in the account, with its email address, or in this browser only. Then it adds that Safari deletes it after about a week without a visit. Safari does that to every site's data.
+- **The page says where the history is kept:** in the account, with its email address, or in this browser only. Then it adds that Safari deletes it after about a week without a visit, and has a link to sign in, "to keep it in an account". Safari does that to every site's data.
 - Each attempt records:
   - when it started and finished
   - the mode, and for Practice Mode the quiz settings (topics, tags, whether only missed questions, order and length)
@@ -40,7 +40,7 @@ A signed-in user can start a quiz on their phone, and go on with it on their lap
 - **It costs nothing while the site is small.** Later, it's at most about $20 a month more than saving only finished quizzes: see "Database hours" in [architecture.md](architecture.md#hosting).
 
 ## From the browser into an account
-When somebody signs in and this browser has quizzes from before, the start page asks whether to move them into the account (task 6I). The gold stars, the progress and the missed questions come along, because they follow from the quizzes. So do the unfinished ones.
+When somebody signs in and this browser has quizzes from before, the start page asks whether to move them into the account. The gold stars, the progress and the missed questions come along, because they follow from the quizzes. So do the unfinished ones.
 
 - **Nothing moves without a "Yes",** because somebody else may have taken these quizzes.
 - **After a "No", this account is never asked again.** Instead, as long as there's something to move, the history page says how many quizzes are only in this browser, with a button that moves them. For as long, the start page has the link to the history, even if the account is still empty. Only a "No" is remembered. So after a "Yes", quizzes that somebody takes later without signing in are asked about too.

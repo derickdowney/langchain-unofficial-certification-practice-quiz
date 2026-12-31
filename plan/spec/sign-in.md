@@ -1,10 +1,11 @@
 # Sign-in
 
-**Not built yet:** the links to sign in (6L). Phase 6 was planned as a whole in December 2026, so that its tasks fit together. What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
+What a signed-in user's account keeps is in [history.md](history.md#in-an-account).
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
 - **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
-- **Until task 6L, no page has a "Sign in" link.** So each part can go live as soon as it's done. Only someone who opens `/api/sign-in` by hand can sign in before that.
+- **"Sign in" is on the start page and on the history page** ([design.md](design.md#signing-in-and-out)). Nothing else on the site asks a visitor to sign in, and no dialog does.
+- **The links are there while the API is down too,** because the page can't know that beforehand. The browser then shows its own error, and the Back button leads back.
 
 ## The addresses
 

@@ -11,6 +11,7 @@ Playwright runs the built app and the real API. `make e2e` runs all of it and ne
 - **Tests with a user belong in `account`,** because the tests of one file run one after the other. `breakWorkOSOnce` lets the emulator fail once, no matter who asks, so a sign-in in another file could get that answer. So could one in another browser: run one after the other.
 - **Before a reload or `goBack()`, read what is on the page.** The app saves each step in the background, so a reload right after a click can lose the last one. And a new quiz opens a moment after the click, so `goBack()` could come before it. No visitor is that fast.
 - **They run in Chromium,** and so does CI. Safari and Firefox differ in focus, scrolling and what sticks to the window's edge. After a change to one of these, also run `make e2e browser=webkit` and `make e2e browser=firefox`. The first run downloads that browser.
+- **A test that fails leaves a recording** in `frontend/test-results/`, and the next run deletes it. If the failure is a rare one, copy it first: `npx playwright show-trace` opens it.
 - **Press Tab with `pressTab`:** Safari needs ⌥Tab.
 - **GitHub's font is wider than a Mac's,** by about an eighth. A text that just fits here can need another line there, and then everything below it moves. Verdana is as wide: put it in `app/base.css` for a moment to try it.
 - **The Back button always loads the page anew here,** because Playwright switches the browser's page memory off. What a page does when it comes back from there (`pageshow`) is in the unit tests.

@@ -9,6 +9,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { startQuiz, toAttempt, type Quiz } from "@/features/take_quiz/logic";
 import { readQuiz, writeQuiz } from "@/features/take_quiz/store";
+import type { Account } from "@/shared/account/store";
 import { AccountContext } from "@/shared/account/useAccount";
 import { saveAttempt } from "@/shared/attempts/store";
 import { withDatabase } from "@/shared/database";
@@ -72,14 +73,18 @@ beforeEach(async () => {
   await withDatabase(ADA.id, (db) => db.put("loaded", true, "attempts"));
 });
 
-/** Somebody is signed in, so that each page has all it can. Their history has been loaded. */
-function open(path: string, client = new QueryClient()) {
+/** Unless a test says otherwise, somebody is signed in, so that each page has all it can. Their history has been loaded. */
+function open(
+  path: string,
+  client = new QueryClient(),
+  account: Account | null = ADA,
+) {
   renderHook(useShortcuts); // As App does.
   client.setQueryData(["history", ADA.id], true);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <AccountContext value={ADA}>
+      <AccountContext value={account}>
         <RouterProvider router={router} />
       </AccountContext>
     </QueryClientProvider>,
@@ -195,6 +200,19 @@ test.each([
   await screen.findByText(ready);
 
   expect(withKey()).toEqual([]);
+  await expectNoKeys();
+});
+
+test.each([
+  { path: "/", keys: ["Start quiz"] },
+  { path: "/history", keys: [] },
+])("the way to sign in has no key on $path", async ({ path, keys }) => {
+  const finished = quiz("practice", 2);
+  await saveAttempt(null, toAttempt(finished, TIME), bank.questions);
+  open(path, undefined, null);
+  await screen.findByRole("link", { name: "Sign in" });
+
+  expect(withKey()).toEqual(keys);
   await expectNoKeys();
 });
 

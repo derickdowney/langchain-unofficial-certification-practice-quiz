@@ -60,3 +60,4 @@ Done in December 2026. What differs from the plan, or wasn't in it:
 - **A move goes on when the visitor opens another page of the site,** and no page starts a second one.
 - **Tried with seven quizzes in all old formats, on the real server:** the stars, the marks, the progress and the missed questions were the same before and after.
 - **Planted mistakes:** the tests missed 3 of 69 at first, and notice all of them now.
+- **The owner moved their own quizzes on 2026-12-31,** from Chrome on their phone, where they saw the dialog. After signing in on the laptop, both gold stars were there.

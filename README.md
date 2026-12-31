@@ -25,6 +25,8 @@ make dev-backend
 make dev-frontend
 ```
 
+Signing in works with WorkOS's emulator, without an account there. Start `make dev-workos` as well, and the backend with `make dev-backend workos=emulator`.
+
 Tracing is optional: without Honeycomb keys in the two env files, the app runs and sends nothing.
 
 `make check` runs every check that CI runs.

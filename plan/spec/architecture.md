@@ -3,7 +3,7 @@
 ## Database: PostgreSQL
 - It stores:
   - the question bank: topics, questions and revisions
-  - from phase 6 on, the quizzes of signed-in users with their answers, finished or not. There is no table of users: each quiz has WorkOS's ID of its user ([history.md](history.md#in-an-account))
+  - the quizzes of signed-in users with their answers, finished or not. There is no table of users: each quiz has WorkOS's ID of its user ([history.md](history.md#in-an-account))
 - Why PostgreSQL:
   - The data is relational: attempts → answers → question revisions.
   - JSONB columns suit question choices and the answers users select.
@@ -40,7 +40,7 @@ What this means for the app:
   - **When the hours run out** (Neon's documentation, December 2026): the database is suspended until the next month or until the plan is upgraded, and connections fail with SQLSTATE `53000`. No data is lost. **The Free plan sends no warning.** The same happens after 5 GB of data transfer in a month.
   - **Where to see the hours used:** the Neon console, the project's **Overview** page, in the **Usage** section on the right, as "Compute" in CU-hours.
   - The compute is fixed at 0.25 CU (both ends of the autoscaling range), and suspends after 5 minutes without queries.
-  - **Signed-in quizzes will use up these hours** (phase 6), because every answer is saved at once ([history.md](history.md#on-another-device)). An estimate from December 2026: the Free plan is enough for about 17 quizzes a day of an hour each, or 45 of 20 minutes. If only finished quizzes were saved, it would be about 110. Above that, the pay-as-you-go plan costs $10 to $20 a month. At $20, the database is awake all the time, so it stays at that until the site needs a bigger one.
+  - **Signed-in quizzes use up these hours,** because every answer is saved at once ([history.md](history.md#on-another-device)). An estimate from December 2026: the Free plan is enough for about 17 quizzes a day of an hour each, or 45 of 20 minutes. If only finished quizzes were saved, it would be about 110. Above that, the pay-as-you-go plan costs $10 to $20 a month. At $20, the database is awake all the time, so it stays at that until the site needs a bigger one.
 - **Database storage:** the Free plan has 1 GB. An answer in an account takes about 130 bytes, so that's enough for 140,000 quizzes of 50 questions. **Once it's full, everything can still be read, but nothing can be saved any more** (Neon's documentation, December 2026).
 - **The app's connection goes through Neon's pooler** (PgBouncer), which can give each transaction another connection to the database. So nothing may last longer than its transaction, such as a `SET` or a lock.
 - **Waking the database:** the connection timeout must allow for Neon starting up. Neon may also be suspending just as something connects, which ends the connection. So the deploy tries migrations and imports three times.
@@ -67,7 +67,7 @@ The same image also runs outside Lambda, so the app isn't tied to it. [ecs-farga
 | Python tooling | uv (packages), Ruff (lint and format), Pyrefly (type checks), pytest |
 | Database | PostgreSQL, SQLAlchemy 2.x, Alembic |
 | Question content | Plain text files in a format of our own, which the import command checks |
-| Authentication | WorkOS AuthKit with the WorkOS Python SDK, and WorkOS's emulator for development and tests (phase 6, see [sign-in.md](sign-in.md)) |
+| Authentication | WorkOS AuthKit with the WorkOS Python SDK, and WorkOS's emulator for development and tests (see [sign-in.md](sign-in.md)) |
 | Observability | OpenTelemetry → Honeycomb (OTLP) |
 | On-call and incidents | Nothing yet. PagerDuty, with alerts from Honeycomb, is on hold (see [on-call.md](on-call.md)) |
 | Study coach (future) | LangChain deep agents (managed deep agents, `mda` CLI) on LangSmith |

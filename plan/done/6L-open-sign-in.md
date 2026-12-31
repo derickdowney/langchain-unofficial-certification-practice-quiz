@@ -1,6 +1,6 @@
 # 6L: Show "Sign in" to everyone
 
-**Needs:** 6I, 6K, 6O, 6P
+**Needs:** 6I, 6K
 **Implements:** plan/spec/sign-in.md, plan/spec/history.md, plan/spec/design.md
 **Who:** agent; the owner tries it on the live site first
 **Status:** ready
@@ -16,7 +16,7 @@ Visitors find the way to sign in. Everything behind it has been live for a while
 - **The About page says what an account keeps,** below "If you sign in" (6K). It doesn't say where to sign in.
 
 ## Decisions
-The owner agreed on 2026-12-29 to the place, and to opening sign-in only at the end.
+The owner agreed on 2026-12-29 to the place, and to opening sign-in only at the end. On 2026-12-31, they decided to open it before 6O and 6P.
 
 - **On the start page, "Sign in" is in the row below "Start quiz",** after "Your history" and "Your progress", where "Sign out" is for a signed-in visitor. On a first visit it's there alone.
 - **On the history page, the note says why:** "Kept in this browser only. Safari deletes it after about a week without a visit. Sign in to keep it in an account."
@@ -39,3 +39,13 @@ The owner agreed on 2026-12-29 to the place, and to opening sign-in only at the 
 - `grep -rn "Not built yet" plan/spec` finds nothing about sign-in or accounts.
 - After the push, somebody who has never seen the site signs in on their own phone, without help. The owner asks a friend.
 - The owner knows where to look a week later: Neon's *Usage* for the database hours (`architecture.md`, "Database hours"), and WorkOS's billing page, which must still expect $0.
+
+## Outcome
+- **Live before 6O and 6P,** because both are safety nets, and signing in works without them. The risk that 6O is about was there before, because anybody could open `/api/sign-in`. 6O comes next, and then 6P.
+- **The owner's trial took one day.** On the live site, quizzes on the phone and the laptop, signing out and in again, clearing the history and deleting an account all worked.
+- **The row below "Start quiz" is always there now,** as soon as the history has been read.
+- **On the smallest phone, 320 × 568 px, the footer no longer fits with a font as wide as GitHub's:** it's 28 px too low. With a Mac's font there's room to spare. So the test in `phone.spec.ts` now asks for the last row of the page, and not for the footer.
+- **Two browser tests go through the links:** a sign-in that fails, and quizzes that move into an account. The others open `/api/sign-in` themselves, because on a first visit the disclaimer covers the link.
+- **One browser test failed once,** in a run of everything: "a quiz goes on on another device" (6M) waited for a choice that was answered already. It never came back in 380 repeats, and its recording was lost. In a stress test, two devices took turns 230 times in 115 quizzes, with slow requests and 3,155 key presses, and the site made no mistake. The test read the page right after a key press, so it now waits for the next question. If it fails again, look for the fault in the site.
+- **Not known: what WorkOS's page says to an address without an account.** In Playwright's Chromium, it only loaded itself again without a word, perhaps because it took it for a robot. If people see the same, the page needs a clearer "Don't have an account? Sign up". The owner can change that text at WorkOS, in the preview under *Branding*.
+- **Left for the owner, after the release:** a friend who has never seen the site signs in on their own phone, without help. A week later, a look at Neon's *Usage*, and at WorkOS's billing page, which must still expect $0.

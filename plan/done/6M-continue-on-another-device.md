@@ -69,3 +69,4 @@ Done in December 2026. What differs from the plan:
 - **Signed in, the start page always keeps the place for two unfinished quizzes,** and not only on a device's first visit. "Loading your quizzes…" shows only on that first visit, after half a second.
 - **Accepted:** `quiz.answer` is also recorded for an answer that another device was faster with, and `quiz.finish` isn't if the quiz ended there. With two tabs and another device, the notice can name the wrong one of them.
 - **Planted mistakes:** the tests missed 11 of 102 at first. They notice all but one now, which changes nothing that a visitor could see.
+- **The owner took an exam on their phone and laptop on 2026-12-31,** on the live site, and switched several times.

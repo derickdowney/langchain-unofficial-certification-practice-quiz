@@ -112,6 +112,7 @@ test("the settings wait for the unfinished quizzes, which Start quiz could repla
       <ConfigureQuizPage
         onStart={vi.fn()}
         minigame={minigame}
+        accountControl="Sign in"
         continueQuiz={continueQuiz}
       />
     </QueryClientProvider>

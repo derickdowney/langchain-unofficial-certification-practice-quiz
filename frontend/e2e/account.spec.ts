@@ -11,6 +11,7 @@ import {
   questionOnScreen,
   QUESTIONS,
   signIn,
+  signInLink,
   signOutButton,
   SMALL_PHONE,
 } from "./helpers.ts";
@@ -98,7 +99,7 @@ test("a visitor signs in, stays signed in after a reload, and signs out", async 
 
   await signOut(page);
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("button", { name: "Start quiz" })).toBeVisible();
+  await expect(signInLink(page)).toBeVisible();
   await expect(signOutButton(page)).toBeHidden();
   expect(await getUser(page)).toBeNull();
 });
@@ -122,12 +123,20 @@ test("signing in fails while WorkOS is down, and works again afterwards", async 
   page,
 }) => {
   const email = await createUser(page);
+  await page.goto("/");
+  await acceptDisclaimer(page);
   await breakWorkOSOnce(page);
+  await signInLink(page).click();
   await passWorkOS(page, email);
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Signing in didn't work. Please try again.",
+  );
   expect(await getUser(page)).toBeNull();
 
-  await signIn(page, email);
+  await signInLink(page).click();
+  await passWorkOS(page, email);
+  await expect(signOutButton(page)).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
 });
 
 test("another tab follows when the visitor signs out, and in again", async ({
@@ -373,7 +382,13 @@ test("a visitor who signs in has their quizzes and gold stars in the account wit
   const before = await readStart(page);
   expect(before.history).toHaveLength(2);
 
-  const email = await signIn(page);
+  const email = await createUser(page);
+  await page.getByRole("link", { name: "Your history" }).click();
+  await expect(page.getByText(/^Kept in this browser only/)).toContainText(
+    "Sign in to keep it in an account.",
+  );
+  await signInLink(page).click();
+  await passWorkOS(page, email);
   const question = page.getByRole("dialog");
   await expect(question).toContainText(
     `There are 2 finished quizzes with ${before.stars} gold stars, and an unfinished practice quiz.`,
@@ -384,8 +399,10 @@ test("a visitor who signs in has their quizzes and gold stars in the account wit
 
   const context = await browser.newContext({ baseURL });
   const laptop = await context.newPage();
-  await signIn(laptop, email);
+  await laptop.goto("/");
   await acceptDisclaimer(laptop);
+  await signInLink(laptop).click();
+  await passWorkOS(laptop, email);
   expect(await readStart(laptop)).toEqual(before);
   await context.close();
 
@@ -440,7 +457,10 @@ const unfinished = (device: Page) =>
 const readQuestion = (device: Page) =>
   device.getByRole("group").first().innerText(); // The second one is the explanation.
 
-/** Answers the questions from here to the last of these numbers, and goes on from it. */
+/**
+ * Answers the questions from here to the last of these numbers, and goes on from it. It reads the first number at
+ * once, so after a key press, wait for the question first.
+ */
 async function answerUpTo(device: Page, last: number) {
   const text = await heading(device, /^Question/).innerText();
   for (let number = parseInt(text.split(" ")[1]); number <= last; number++) {
@@ -509,6 +529,7 @@ deviceTest(
     const answered = await readQuestion(laptop);
     expect(answered).not.toBe(question);
     await pressKeyOf(next);
+    await expect(heading(laptop, "Question 4 of 10")).toBeVisible();
     await answerUpTo(laptop, 4);
     await inAccount(laptop, 4);
 

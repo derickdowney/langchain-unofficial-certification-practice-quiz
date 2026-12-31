@@ -39,8 +39,8 @@ interface ConfigureQuizPageProps {
   minigame: { bestScore: number | null; onStart: () => void };
   /** The mode that is chosen at first. */
   firstMode?: QuizMode;
-  /** The way to sign out, below "Start quiz" with the links to the history. Empty if nobody is signed in. */
-  accountControl?: ReactNode;
+  /** The way to sign in, or to sign out. It's below "Start quiz", after the links to the history. */
+  accountControl: ReactNode;
   /** There are quizzes that could move into the account. The history page has the button for it, so it's there then. */
   hasQuizzesToMove?: boolean;
   /** Shown at the top: that signing in didn't work, or that the account was deleted. */
@@ -244,7 +244,7 @@ function QuizSetup({
           Start quiz
         </button>
       </div>
-      {history && (hasHistory || hasQuizzesToMove || accountControl) && (
+      {history && (
         <p className="history-links">
           {(hasHistory || hasQuizzesToMove) && (
             <Link to="/history">Your history</Link>
