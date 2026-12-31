@@ -267,13 +267,17 @@ test("without a wrong answer there is no checkbox, which would hide everything",
 
 test("a question shows its number, its result and its text, and its choices only once it's opened", async () => {
   const user = await renderOpened();
-  const { line } = question("Pick blue.");
+  const { item, line } = question("Pick blue.");
+  const feedback = within(item).getByText("Suggest a change to this question");
   expect(line).toHaveTextContent("Question 1: CorrectPick blue.");
   expect(screen.getByText("Pick blue.")).toBeVisible();
   expect(screen.getByText("Blue")).not.toBeVisible();
+  expect(feedback).not.toBeVisible();
 
   await user.click(screen.getByText("Pick blue."));
   expect(screen.getByText("Blue")).toBeVisible();
+  expect(feedback).toBeVisible();
+  expect(feedback).toHaveAttribute("href", expect.stringMatching(/Pick\+blue/));
   expect(choicesOf("Pick blue.")).toEqual([
     ["Red", "choice"],
     ["BlueYour answer: correct", "choice choice-right"],

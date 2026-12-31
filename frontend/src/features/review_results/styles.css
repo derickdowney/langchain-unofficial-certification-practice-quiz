@@ -136,7 +136,7 @@
   display: grid;
   gap: 0.5rem;
   padding: 0;
-  margin: 0.25rem 0 1.25rem;
+  margin: 0.25rem 0 0.5rem;
   list-style: none;
 }
 
@@ -152,10 +152,6 @@
 
 /* Closer to the choices than below a question of the quiz, and without the line. */
 .review-choices + .explanation {
-  margin: -0.75rem 0 0.5rem;
+  margin: 0;
   border: none;
-}
-
-.review-choices + .explanation[open] {
-  margin-bottom: 1.5rem;
 }

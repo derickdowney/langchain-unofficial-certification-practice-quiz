@@ -55,6 +55,9 @@ The quiz runs in the browser without calling the API, so the frontend records th
 - `app.quiz.max_questions` is the most questions the visitor asked for. It is left out without a limit, because a column in Honeycomb holds one type.
 - `app.user.signed_in` is `true` or `false`. The browser never sends who it is.
 
+### Feedback on a question
+`question.feedback` is recorded when a visitor opens the form for feedback on GitHub, with `app.question.id`, `app.question.revision_id`, and `app.user.signed_in`. Nothing here says whether they sent it. Many of these spans and few issues with the label `quiz question` would mean that the form puts people off.
+
 ### The minigame
 `game.finish` is recorded at the end of each game, with `app.game.score` and `app.user.signed_in`. It has no quiz attributes, because the game isn't a quiz. Each jump also sends the `click` spans that the SDK records for every click, and for every key that presses a control.
 

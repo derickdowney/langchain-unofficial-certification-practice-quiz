@@ -192,6 +192,10 @@ export const arrows = () =>
     .queryAllByRole("button", { name: /^(Back|Forward)/ })
     .filter((arrow) => !arrow.matches(":disabled"))
     .map((arrow) => arrow.getAttribute("aria-label"));
+export const feedbackLink = () =>
+  screen.getByRole<HTMLAnchorElement>("link", {
+    name: "Suggest a change to this question",
+  });
 /** The text of the explanation, or null if there is none on the page. */
 export const explanation = () =>
   document.querySelector(".explanation .markdown")?.textContent ?? null;

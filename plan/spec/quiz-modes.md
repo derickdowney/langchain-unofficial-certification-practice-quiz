@@ -87,7 +87,9 @@ A gold star for every topic wins a small game, "Jump over the wrong answers".
 - **On a phone, nobody has to scroll to go on.** "Submit", "Next question" and "See results" are always on the screen, at the same place at the bottom right. "Correct" or "Incorrect" is next to them.
 - **After an answer, the page moves just far enough to show what is new:** the line "Explanation", and the choices that were marked. If not all of it fits, the choices matter more, and most of all the correct ones that the user missed. The question's text may leave the screen, because the user has just read it.
 - **An older quiz gets the explanations too.** A quiz keeps its questions as they were when it started. But its explanations and sources are always the latest ones, unless the question itself has changed since.
-- **The keyboard alone is enough to take a quiz or an exam, and the screen shows how.** Every control of a question has a key, and shows it (how it looks: [design.md](design.md)). There are only four kinds:
+- **Every question ends with a link, "Suggest a change to this question".** It's there before the answer too, and in the results and the history. It opens a form on GitHub that already has the question's text and its ID. The visitor has to say what is wrong or unclear, and to suggest something better. For that they need a GitHub account.
+- **The ID in that form is required,** because it's what finds the question again. Some IDs give the answer away, also during an exam. The owner doesn't mind, because the quiz is only for practice.
+- **The keyboard alone is enough to take a quiz or an exam, and the screen shows how.** Every control of a question has a key, and shows it (how it looks, and what has none: [design.md](design.md#the-keys)). There are only four kinds:
   - *A number picks the choice next to it.* In multiple select, it ticks or unticks it.
   - *Enter goes on:* it submits, and goes to the next question or the results.
   - *← and → go back and forward* in Practice Mode.

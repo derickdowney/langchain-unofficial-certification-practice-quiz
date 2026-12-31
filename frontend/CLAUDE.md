@@ -33,9 +33,9 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 - **Any other request that changes an account** goes through `inTurn` in `send.ts`, so none overtakes another.
 - **On a new device, an account's history has to load first** (`LoadHistory`). So `useAttempts()` can also say `loading` or `error`.
 
-## Keys, focus and scrolling
+## Keys, focus, and scrolling
 
-- **Every control of a question has a key,** and no other page has any. Name it in `aria-keyshortcuts` and show it with `<KeyCap>`. `useShortcuts` does the rest, so no component listens to keys. [quiz-modes.md](../plan/spec/quiz-modes.md) says which key does what, and `src/app/keys.test.tsx` checks the other pages.
+- **Every control of a question has a key,** except links that lead away. No other page has any. Name it in `aria-keyshortcuts` and show it with `<KeyCap>`. `useShortcuts` does the rest, so no component listens to keys. [quiz-modes.md](../plan/spec/quiz-modes.md) says which key does what, and `src/app/keys.test.tsx` checks the other pages.
 - **To move the focus, scroll too:** `focus({ preventScroll: true })`, then `scrollIntoView({ block: "nearest" })`. Safari often skips the scroll of a plain `focus()`.
 - **A row that sticks to the window's edge** needs room in `scroll-padding`, or it covers what the page scrolls to. Its own buttons take that back with a negative `scroll-margin`.
 - **`toggle` on a `<details>`** also fires after the first render and after a change from code, and React passes it on to the elements around it. So compare it with the state first.
@@ -48,16 +48,16 @@ Import with `@/`, as in `@/shared/grading`. ESLint fails if a slice imports anot
 
 ## Tests
 
-- Vitest's globals are off: import `test`, `expect` and `vi`.
+- Vitest's globals are off: import `test`, `expect`, and `vi`.
 - `src/test-setup.ts` fakes what jsdom lacks, such as `showModal`. Only a real browser shows layout, scrolling, and whether a dialog holds the focus.
 - **A test that presses keys** first calls `renderHook(useShortcuts)`, as `App` does.
 - **Nobody is signed in,** unless `<AccountContext value={…}>` is around what a test renders. `openSite` in `src/app/test-helpers.tsx` opens the whole site, with a fake server behind it.
 - **Once an account is signed out or deleted, a test file can't open its database,** so the next test needs another.
 - **IndexedDB** exists only with `import "fake-indexeddb/auto"`. Without it, the app works from memory.
 - **Shuffles:** with `Math.random` faked as 0, the first item moves to the end.
-- A bank in a test has `format: BANK_FORMAT`. With another number, the test runs into its timeout.
+- A bank in a test has `format: BANK_FORMAT`. With another number, the test times out.
 
 ## Telemetry
 
-- `recordAction` records what a visitor did. Call it in an event handler or an effect, never while rendering. [observability.md](../plan/spec/observability.md) lists every span and attribute: keep it up to date.
-- A new `VITE_` variable goes in `src/vite-env.d.ts`, `.env.example` and the `Dockerfile`. Everyone can read its value in the site's JavaScript.
+- `recordAction` records what a visitor did. Call it in a handler or an effect, never while rendering. [observability.md](../plan/spec/observability.md) lists every span and attribute: keep it up to date.
+- A new `VITE_` variable goes in `src/vite-env.d.ts`, `.env.example`, and the `Dockerfile`. Everyone can read it in the site's JavaScript.

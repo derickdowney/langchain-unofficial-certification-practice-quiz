@@ -40,6 +40,7 @@
 - Each question has a permanent ID:
   - Editing a question creates a new revision. Changing only its tags doesn't.
   - Removing it from the files retires it. A retired question is left out of new quizzes but kept for history.
+- **Feedback from visitors is an issue on GitHub** with the question's ID and the label `quiz question` ([quiz-modes.md](quiz-modes.md#both-modes)). In an older quiz, the visitor may have seen an earlier revision.
 - A web screen for editing questions may come later. It would write to the same tables, and then start a deploy.
 
 Example (illustrative only), with a draft below a finished question:

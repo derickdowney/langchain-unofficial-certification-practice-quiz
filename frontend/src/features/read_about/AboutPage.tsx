@@ -64,14 +64,8 @@ export function AboutPage({ deleteAccount }: AboutPageProps) {
         exam, since I haven't taken it yet.
       </p>
       <p>
-        If a question is unclear, incorrect, or outdated, please{" "}
-        <a
-          href="https://github.com/derickdowney/langchain-unofficial-certification-practice-quiz/issues"
-          target="_blank"
-        >
-          open an issue on GitHub
-        </a>
-        . Thank you!
+        If a question is unclear, incorrect, or outdated, please use the link
+        below it. Thank you!
       </p>
       <h2 id="sign-in" tabIndex={-1}>
         If you sign in

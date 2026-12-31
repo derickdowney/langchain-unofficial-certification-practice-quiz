@@ -220,22 +220,25 @@ test.each<[QuizMode, string]>([
   ["practice", "/quiz"],
   ["exam", "/exam"],
 ])(
-  "every control of a question shows its key, before and after the answer (%s)",
+  "every control of a question shows its key, but not the link that leads away from it (%s)",
   async (mode, path) => {
     const user = userEvent.setup();
     await writeQuiz(ADA.id, quiz(mode, 1));
     open(path);
     await screen.findByRole("heading", { name: "Question 2 of 2" });
     const without = () =>
-      [...document.querySelectorAll("main :is(a, button, summary)")].filter(
-        (control) =>
-          !control.matches("[aria-keyshortcuts]") ||
-          !control.querySelector("kbd"),
-      );
+      [...document.querySelectorAll("main :is(a, button, summary)")]
+        .filter(
+          (control) =>
+            !control.matches("[aria-keyshortcuts]") ||
+            !control.querySelector("kbd"),
+        )
+        .map(({ textContent }) => textContent);
+    const away = ["Suggest a change to this question"];
 
-    expect(without()).toEqual([]);
+    expect(without()).toEqual(away);
     await user.keyboard("1");
     expect(screen.getByRole("button", { name: "See results" })).toBeVisible();
-    expect(without()).toEqual([]);
+    expect(without()).toEqual(away);
   },
 );

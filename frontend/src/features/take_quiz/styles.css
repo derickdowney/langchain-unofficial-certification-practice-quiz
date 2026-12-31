@@ -20,6 +20,10 @@
   font-weight: bold;
 }
 
+.answer-row {
+  margin-bottom: 0.75rem;
+}
+
 /* Above the question or the results: what the visitor has already done in another tab (TakeQuizPage). */
 .quiz-notice {
   margin: 1rem 0 0;
@@ -93,7 +97,7 @@ html:has(.quiz-arrows) {
   }
 
   .question-card fieldset {
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.75rem;
   }
 
   /* "Select all that apply." has a margin below it already, and here the two would add up. */
@@ -101,11 +105,15 @@ html:has(.quiz-arrows) {
     margin-top: 0;
   }
 
-  /* It comes right after the choices, although it's after the row below in the page's order. With less room
-     under it, the page would scroll on to the footer to show it. */
+  /* It comes right after the choices, although it's after the row below in the page's order. */
   .question-card .explanation {
-    margin: -0.75rem 0 2.25rem;
+    margin: 0;
     border: none;
+  }
+
+  /* Above what fades out over that row. */
+  .question-card .feedback-link {
+    margin-bottom: 0.75rem;
   }
 
   .answer-row {

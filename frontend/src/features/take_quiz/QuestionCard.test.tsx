@@ -12,6 +12,7 @@ import {
   choice,
   even,
   explanation,
+  feedbackLink,
   heading,
   renderPage,
   renderQuiz,
@@ -111,6 +112,21 @@ test("each choice says whether it was picked right, picked wrong or missed", asy
     ["4TwoYour answer: correct", "choice choice-right"],
   ]);
   expect(screen.getByText("Incorrect")).toHaveClass("answer-wrong");
+});
+
+test("the last line of a question leads to feedback on it, before and after the answer", async () => {
+  const user = userEvent.setup();
+  await renderQuiz();
+  const lastLine = () => document.querySelector(".question-card")?.lastChild;
+  const address = () => decodeURIComponent(feedbackLink().href);
+
+  expect(lastLine()).toBe(feedbackLink());
+  expect(address()).toContain("What+color+is+the+sky?");
+  await user.click(choice(/Red/));
+  expect(lastLine()).toBe(feedbackLink());
+
+  await user.click(button("Next question"));
+  expect(address()).toContain("Which+are+even?");
 });
 
 test("an answer brings its explanation, closed, and so does a look back", async () => {

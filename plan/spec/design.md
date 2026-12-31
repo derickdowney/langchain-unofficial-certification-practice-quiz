@@ -14,6 +14,7 @@ The owner's priorities for the site: "sleek, minimal, easy to comprehend instant
 - **Nothing moves when it's about to be pressed.** In an account, an unfinished quiz from another device comes a moment after the page. So the start page always keeps the place for one of each mode, also when there is none.
 - **On a phone, one row at the bottom of the window leads through the quiz:** the arrows at the left, and the button that goes on at the right, where the thumb is. It's in the same place for every question, and a longer question fades out above it. The footer comes after the window's end, so that its theme button isn't pressed by mistake. On a computer, the button stays right below the choices.
 - **An explanation never pushes the button away when it opens.** On a computer, its line is below the button, and on a phone it's between the choices and the row. It opens to plain text in the page's own size. Its links are in the color of the text, underlined.
+- **The last line of a question is a small gray link,** "Suggest a change to this question". It looks like the links in the footer, without a box or an icon, so that it doesn't distract from the quiz. On a phone, it's above the row too.
 - Nothing copies LangChain's own look (see [disclaimer.md](disclaimer.md)).
 
 ## The keys
@@ -23,7 +24,7 @@ The owner wants the quiz to be "extremely, obviously, keyboard input driven". So
 - **The arrows ← "Back" and → "Forward" have no box around them,** so that they don't compete with "Next question". They stay at the bottom left of the window while a long question scrolls away under them. Both are there from the first question on, so that nobody has to discover them.
 - **A key fades while it does nothing,** as on "Submit" before a choice is ticked, and on "Forward" before the question has an answer.
 - **Pressing a key brings its control into view,** so that the visitor sees what it does.
-- **What leads away from a question has no key:** the links below an explanation, the disclaimer's "Details", the links in the footer and the theme button. Tab reaches all of them.
+- **What leads away from a question has no key:** the links below an explanation, "Suggest a change to this question", the disclaimer's "Details", the links in the footer, and the theme button. Tab reaches all of them.
 - **A touch screen shows no keys,** because there's most likely no keyboard. Only the choices of a question keep their numbers. The arrows stay too, without their names, because there the key itself is the button. → is only there on an earlier question. Otherwise it would be next to "Next question", and do the same.
 - **A question about the quiz looks like a question of the quiz:** a sentence with its choices below it, as before an unfinished quiz, the history or an account is deleted. The harmless choice comes first, and has the focus. That's "No", except before quizzes move into an account: there, a "No" by mistake would leave the account without the visitor's stars.
 
@@ -45,7 +46,7 @@ What an exam has won ([quiz-modes.md](quiz-modes.md#gold-stars-and-passes)) look
 A thin line at the bottom of every page, or of the window if the page is short. It holds what is about the site itself: links to the About page, to the site's code on GitHub and to LangChain Academy, and the theme button.
 - **"About" leads to a very short page:** what the site is and why it exists, in the owner's own words, with a picture that they chose. It's behind a link so that the start page stays minimal. The disclaimer leads there too. The last part is about signing in: what an account keeps, and for somebody who is signed in, a small button that deletes it ([sign-in.md](sign-in.md#deleting-an-account)).
 - "LangChain Academy" is in words. The site never uses LangChain's logo (see [disclaimer.md](disclaimer.md)).
-- The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation. "About" opens in the same tab, and the browser's Back button leads to the same question again.
+- The links to other sites open a new tab, so that a quiz stays where it is. So do those below an explanation, and "Suggest a change to this question". "About" opens in the same tab, and the browser's Back button leads to the same question again.
 
 ## The history
 - **A small link below "Start quiz" leads there.** The owner chose this row over a line at the top of every page. It only shows once there is a finished quiz, or one that could move into the account.

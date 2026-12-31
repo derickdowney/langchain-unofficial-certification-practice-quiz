@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { QuestionResult } from "@/features/review_results/logic";
 import type { BankChoice } from "@/shared/question_bank/bank";
 import { Explanation } from "@/shared/ui/Explanation";
+import { FeedbackLink } from "@/shared/ui/FeedbackLink";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
 /** The same marks as on the question card. The class `choice-<mark>` gives the color. */
@@ -56,6 +57,7 @@ export const ReviewedQuestion = memo(function ReviewedQuestion({
           })}
         </ul>
         <Explanation question={question} heading="h4" />
+        <FeedbackLink question={question} />
       </details>
     </article>
   );

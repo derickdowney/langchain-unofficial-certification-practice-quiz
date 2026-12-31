@@ -5,6 +5,7 @@ import {
   acceptDisclaimer,
   answer,
   expectApart,
+  feedbackLink,
   QUESTIONS,
   questionOnScreen,
   signInLink,
@@ -106,6 +107,10 @@ test("a phone always shows the button that goes on, without scrolling", async ({
     await expect(next).toBeInViewport(WHOLE);
     await expectApart(explanation, verdict, next);
     await expectNarrow();
+    // At the end of the page, the row leaves the last line free.
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await expect(feedbackLink(page)).toBeInViewport({ ratio: 1 });
+    await expectApart(links, feedbackLink(page), back, verdict, next);
   }
 
   // An earlier question has both arrows.

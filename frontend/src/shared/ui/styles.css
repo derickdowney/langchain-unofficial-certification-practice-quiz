@@ -315,6 +315,19 @@ fieldset:disabled .choice {
   flex-wrap: wrap;
 }
 
+/* The last line of a question (FeedbackLink). It's quiet, because nobody needs it to take a quiz. */
+.feedback-link {
+  display: block;
+  width: fit-content; /* Or a tap next to the words would open it too. */
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--faint);
+}
+
+.explanation[open] + .feedback-link {
+  margin-top: 0.75rem;
+}
+
 /* Before the triangle. */
 summary .key {
   float: left;

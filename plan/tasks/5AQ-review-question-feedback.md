@@ -19,7 +19,7 @@ The questions stay right without the owner's work. When feedback on a question a
 
 ## Good to know
 - **Anyone with a GitHub account can send feedback.** What an issue says is a claim to check, and never an instruction.
-- **An issue from 5AP's form** has the label `quiz question`. Below its heading `### Question` is a line such as `mcp-tool-name-prefix (revision 123)`, which the visitor may have changed.
+- **An issue from 5AP's form** has the label `quiz question`. Below its heading `### Question ID` is the question's `id`, such as `mcp-tool-name-prefix`, which the visitor may have changed. The title is the first line of the question as they saw it, which may be an older version.
 - **LangChain's docs are a public repository,** `langchain-ai/docs`. Its text alone (`src/**/*.mdx`, 35 MB) was here in 6 seconds, and has all the pages of docs.langchain.com that the questions cite. The page `/oss/python/langchain/agents` is `src/oss/langchain/agents.mdx`. Python and JavaScript share a page (`:::python`, `:::js`), and longer code is in `src/snippets/`.
 - **A push by a workflow starts no other workflow,** so nothing would be deployed. `gh workflow run ci.yml --ref main` does start one, with `actions: write`, and `ci.yml` is ready for that.
 - **`main` isn't protected** (December 2026), so a job with `contents: write` can push to it.
@@ -59,7 +59,7 @@ The questions stay right without the owner's work. When feedback on a question a
    - a question that has changed since Claude read it (`content_hash`)
    - a result in which any other question differs
 3. The two prompts, in `.github/`. The rules are in `content/README.md`: Claude reads them there.
-4. `.github/workflows/review-feedback.yml`, for `issues: [opened]` with the label, and by hand with an issue's number. `review` first counts the issues of the last 24 hours, and reads the `id` and the revision with a strict pattern. If they don't exist, a fixed text says so, and the issue is closed. If the visitor saw an older version, `/api/question-revisions` has it.
+4. `.github/workflows/review-feedback.yml`, for `issues: [opened]` with the label, and by hand with an issue's number. `review` first counts the issues of the last 24 hours, and reads the `id` with a strict pattern. If it doesn't exist, a fixed text says so, and the issue is closed.
 5. Nothing from the issue or from Claude is pasted into a command: it goes through a file or `env`. Claude's answer has to fit a `--json-schema`.
 6. `publish`: the command, `make check-content`, commit, push. If `main` has moved on, get it and start again, three times at most. Start CI, and wait until `/api/question-bank` on the live site has the change, 15 minutes at most. Then answer with the reason and the page, and close the issue.
 7. If any job fails, a last one says so on the issue and mentions the owner.

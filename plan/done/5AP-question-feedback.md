@@ -103,3 +103,14 @@ The owner doesn't want to look after the questions by hand. Whether and how the 
 - After the push, the link on the live site opens the form with the question and the title filled in. **The owner** tries it on a computer and on their iPhone, because the GitHub app may open such links itself.
 - GitHub doesn't send the form while "What about this question is wrong or unclear?" is empty or has only a word or two, or while the suggestion is empty. **The owner** tries it.
 - An issue that the owner sends has the label `quiz question`. Leave it open if it's a real one.
+
+## Outcome
+Done on 2026-12-31. What differs from the plan:
+- **The link says "Suggest a change to this question".** The owner chose that after seeing both texts next to each other. The form has the same name.
+- **The question's `id` has a required field of its own, "Question ID",** and the link fills it in. Some IDs give the answer away, also during an exam, such as `agent-equals-model-plus-harness`. The owner knows that, and finds the ID more important: the quiz is only for practice. So the test for exams under *Done when* was dropped.
+- **The revision isn't in the form,** so that the field has nothing but the ID. The span `question.feedback` has both.
+- **The title is the question's whole first line,** at most 256 characters, as GitHub allows. The longest so far has 146, so nothing is cut.
+- **The repository's address isn't shared.** The About page no longer has it, so only the footer and `shared/feedback.ts` do.
+- **A unit test compares the link with the form's file.** GitHub says nothing about a field that it doesn't know, and the ID would just be missing.
+- **The CSS around a question got simpler:** the link is always the last line, and makes the room that the explanation needed on a phone. After the same 30 questions, the old and the new version showed exactly the same, in two sizes and two browsers.
+- **Left for after the push:** the owner tries the form, as in *Done when*.

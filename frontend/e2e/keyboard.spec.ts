@@ -5,6 +5,7 @@ import {
   answer,
   answerWithKeys,
   chooseWholeExam,
+  feedbackLink,
   pressKeyOf,
   QUESTIONS,
   questionOnScreen,
@@ -190,4 +191,19 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await page.getByText("Explanation").click();
   await expect(page.getByText("Learn more:")).toBeVisible();
   await expect(next).toBeFocused();
+
+  // The link to the form for feedback opens a new tab. Back in the quiz, Enter still goes on.
+  await page
+    .context()
+    .route("https://github.com/**", (route) => route.fulfill());
+  const newTab = page.waitForEvent("popup");
+  await feedbackLink(page).click();
+  await expect(await newTab).toHaveURL(
+    /\/issues\/new\?template=question\.yml&title=.+&question_id=placeholder-[\w-]+$/,
+  );
+  await page.bringToFront();
+  await pressKeyOf(next);
+  await expect(
+    page.getByRole("heading", { name: "Question 2 of 10" }),
+  ).toBeVisible();
 });

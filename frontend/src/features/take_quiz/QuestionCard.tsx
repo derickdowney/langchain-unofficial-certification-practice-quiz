@@ -8,6 +8,7 @@ import {
 import { isCorrect } from "@/shared/grading";
 import type { BankChoice, BankQuestion } from "@/shared/question_bank/bank";
 import { Explanation } from "@/shared/ui/Explanation";
+import { FeedbackLink } from "@/shared/ui/FeedbackLink";
 import { KeyCap } from "@/shared/ui/KeyCap";
 import { MarkdownText } from "@/shared/ui/MarkdownText";
 
@@ -175,6 +176,7 @@ export function QuestionCard({
       {feedback && (
         <Explanation question={question} heading="h2" shortcut="E" />
       )}
+      <FeedbackLink question={question} />
     </form>
   );
 }

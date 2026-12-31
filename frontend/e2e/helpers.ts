@@ -157,6 +157,10 @@ export async function answer(page: Page, { pick, multiple }: Question) {
   }
 }
 
+/** The last line of every question. It leads to GitHub, so a test that clicks it has to answer for GitHub. */
+export const feedbackLink = (page: Page) =>
+  page.getByRole("link", { name: "Suggest a change to this question" });
+
 /** Presses the key that the screen shows for a control, as a visitor would who reads it there. */
 export async function pressKeyOf(control: Locator) {
   // A checkbox has it next to it, in its label.
