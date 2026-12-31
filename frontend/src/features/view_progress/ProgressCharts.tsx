@@ -9,6 +9,8 @@ interface ProgressChartsProps {
   total: number;
   /** The place in `steps` that the upright line marks. */
   shown: number;
+  /** Said after "Score of each quiz": " in this topic", or nothing. */
+  where: string;
   /** Called while the visitor points at a step, and with `null` when they no longer do. */
   onPoint: (step: number | null) => void;
   /** Called after a click on a step, or a drag to it. */
@@ -23,6 +25,7 @@ export function ProgressCharts({
   steps,
   total,
   shown,
+  where,
   onPoint,
   onChoose,
 }: ProgressChartsProps) {
@@ -55,7 +58,7 @@ export function ProgressCharts({
     >
       <KnownChart steps={steps} total={total} shown={shown} />
       <p>
-        Score of each quiz:
+        Score of each quiz{where}:
         <Dot exam /> exam
         <Dot exam={false} /> practice
       </p>

@@ -76,10 +76,16 @@ Who the user is comes from the session ([sign-in.md](sign-in.md)).
 - **Questions that the bank no longer has in the same wording** come from `GET /api/question-revisions`, and then stay in the browser.
 
 ## The progress
-"Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI).
+"Your progress", next to "Your history" on the start page, shows how a visitor gets better from quiz to quiz (task 5AI), and with each question (5AJ).
 
 - **What counts is how many questions they know.** A question is known if the most recent answer to it, in any finished quiz of either mode, was right. That's the opposite of a missed one ([quiz-modes.md](quiz-modes.md)). So every question is known, missed, or not asked yet. The scores alone wouldn't show progress, because they jump up and down with the topics of each quiz.
 - **There is one step for each quiz, and one before the first.** The visitor can go back to any of them. It shows the numbers right after that quiz, its score, and a link to its results.
+- **The page can be about a single topic.** Then it has only the quizzes that asked something in it, with their scores in this topic alone.
+- **Below that is every question, by topic,** with each answer that the visitor gave to it, and a link to the answer's quiz. The list is always about today, whichever step is chosen.
+- **Each question is one of five kinds,** and the visitor can look at one of them alone:
+  - "Improved" was wrong before, and right the last time. "Always right" was never wrong. These two are the known ones.
+  - "Slipped back" was right before, and wrong the last time. "Never right yet" was always wrong. These two are the missed ones.
+  - "Not asked yet"
 - **Only the questions that are published now count,** also in the past. A retired one is left out, and a new one was "not asked yet" in every earlier step.
 - **Nothing is stored for it.** It is worked out from the history and the question bank, both of which the browser has. So it also works offline.
 

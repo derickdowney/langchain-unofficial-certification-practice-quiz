@@ -65,3 +65,13 @@ The owner can change any of these. The list was tried in a throwaway drawing, in
 - With the real questions and 200 quizzes, a change of topic or kind shows at once.
 - In windows of 320, 390 and 720 px and in both themes, nothing scrolls sideways, also with a long question that has eight answers. Look at it in Chromium, Firefox and WebKit.
 - The owner has seen it.
+
+## Outcome
+As decided, in files of their own: `TopicSelect`, `QuestionList`, `QuestionItem` and `Panel`. What the decisions left open:
+- The course has no line, because it's the same as every topic. A topic without subtopics has none either while the page is about it: its questions are there directly.
+- A kind opens all of its topics, because its questions are what the visitor wants to see then. What is open is kept for each kind by itself.
+- If the topic has no question of the chosen kind, the page shows every question. In the next topic with some, the kind is chosen again.
+- A topic that no quiz has asked about has no charts.
+- **Not planned:** the browser's history keeps the topic, the kind and what is open (`useEntryState`). Otherwise the Back button from a quiz would lead to a closed list. It doesn't keep the slider: Safari allows only 100 such changes in ten seconds, and a drag makes more.
+- **The closed `<select>` is drawn by hand, with the browser's own on top, invisible.** That one shows the spaces before a name. Chromium drops em spaces, and Firefox applies a `text-indent` twice.
+- With 200 quizzes, the page reacts within 50 ms, and the list follows after 0.2 to 0.6 seconds (`useDeferredValue`).

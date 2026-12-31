@@ -1,20 +1,22 @@
 import "fake-indexeddb/auto";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ProgressPage } from "@/features/view_progress/ProgressPage";
+import {
+  bankWith,
+  day,
+  known,
+  numbers,
+  quiz,
+  quizLine,
+  renderPage,
+  slider,
+  slideTo,
+} from "@/features/view_progress/test-helpers";
 import type { Attempt } from "@/shared/attempts/attempt";
 import { readAttempts } from "@/shared/attempts/store";
-import {
-  BANK_FORMAT,
-  type BankQuestion,
-  type QuestionBank,
-} from "@/shared/question_bank/bank";
 import { saveBank } from "@/shared/question_bank/store";
-import { DEFAULT_SETTINGS } from "@/shared/quiz_settings";
 
 vi.mock(import("@/shared/attempts/store"), () => ({ readAttempts: vi.fn() }));
 
@@ -33,39 +35,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const IDS = ["a", "b", "c", "d"];
-
-const bank: QuestionBank = {
-  format: BANK_FORMAT,
-  version: "a",
-  topics: [["Course"]],
-  questions: IDS.map((id) => ({ id }) as BankQuestion),
-};
-
-/** A quiz that asked these questions, and whether each answer was right. */
-function quiz(
-  id: string,
-  day: number,
-  answers: Record<string, boolean>,
-  topic?: string,
-): Attempt {
-  return {
-    id,
-    mode: topic ? "practice" : "exam",
-    settings: topic
-      ? { ...DEFAULT_SETTINGS, topics: [["Course", topic]] }
-      : null,
-    bank_version: "a",
-    started_at: `2026-12-${day}T12:00:00.000Z`,
-    finished_at: `2026-12-${day}T12:30:00.000Z`,
-    answers: Object.entries(answers).map(([question_id, correct]) => ({
-      question_id,
-      revision_id: 1,
-      selected: [0],
-      correct,
-    })),
-  };
-}
+const BANK = bankWith(["Course"], {
+  a: "Course",
+  b: "Course",
+  c: "Course",
+  d: "Course",
+});
 
 /** The newest first, as in the browser's database. After them, 0, 1, 3 and 2 of the questions are known. */
 const QUIZZES = [
@@ -74,45 +49,7 @@ const QUIZZES = [
   quiz("first", 14, { a: true, b: false }),
 ];
 
-const day = (number: number) =>
-  new Date(2026, 11, number).toLocaleDateString(undefined, {
-    dateStyle: "medium",
-  });
-
-function Elsewhere() {
-  return <main>Now at {useLocation().pathname}</main>;
-}
-
-function renderPage(
-  quizzes: Attempt[] = QUIZZES,
-  respond: () => Promise<Response> = async () => Response.json(bank),
-) {
-  vi.mocked(readAttempts).mockResolvedValue(quizzes);
-  vi.stubGlobal("fetch", vi.fn(respond));
-  // retry: false, because the default retries would outlast the test's timeout.
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/progress"]}>
-        <Routes>
-          <Route path="/progress" element={<ProgressPage />} />
-          <Route path="*" element={<Elsewhere />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
-
-const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
-const numbers = () =>
-  screen.getAllByRole("listitem").map((item) => item.textContent);
-const slider = () => screen.getByRole<HTMLInputElement>("slider");
-const slideTo = (step: number) =>
-  fireEvent.change(slider(), { target: { value: step } });
 const charts = () => document.querySelector(".progress-charts")!;
-const quizLine = () => document.querySelector(".progress-quiz")!;
 /** Where the upright line is in each chart. */
 const lines = () =>
   [...document.querySelectorAll(".chart-now")].map((line) =>
@@ -135,13 +72,13 @@ async function comeBackTo(quizzes: Attempt[]) {
 
 test("says how many questions the visitor knows now, and links to the latest quiz", async () => {
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  renderPage();
+  renderPage(QUIZZES, BANK);
   expect(screen.getByRole("heading", { name: "Your progress" })).toHaveFocus();
   // Or the browser's Back button would lose the place.
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   await screen.findByRole("slider");
 
-  expect(heading()).toBe("You know 2 of 4 questions");
+  expect(known()).toBe("You know 2 of 4 questions");
   expect(numbers()).toEqual([
     "2 right last time",
     "1 wrong last time",
@@ -161,12 +98,11 @@ test("says how many questions the visitor knows now, and links to the latest qui
 });
 
 test("the slider goes back to any quiz, and to before the first one", async () => {
-  const user = userEvent.setup();
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
 
   slideTo(1);
-  expect(heading()).toBe("You knew 1 of 4 questions");
+  expect(known()).toBe("You knew 1 of 4 questions");
   expect(numbers()).toEqual([
     "1 right last time",
     "1 wrong last time",
@@ -181,22 +117,23 @@ test("the slider goes back to any quiz, and to before the first one", async () =
   expect(charts()).toHaveAttribute("aria-hidden", "true");
 
   slideTo(0);
-  expect(heading()).toBe("You knew 0 of 4 questions");
+  expect(known()).toBe("You knew 0 of 4 questions");
   expect(quizLine()).toHaveTextContent(/^Before the first quiz$/);
   expect(slider().getAttribute("aria-valuetext")).toMatch(
     /^Before the first quiz\. You knew 0 of 4/,
   );
 
   slideTo(3);
-  expect(heading()).toBe("You know 2 of 4 questions");
+  expect(known()).toBe("You know 2 of 4 questions");
 
   slideTo(2);
-  await user.click(screen.getByRole("link", { name: "Practice quiz: MCP" }));
-  expect(screen.getByText("Now at /history/second")).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Practice quiz: MCP" }),
+  ).toHaveAttribute("href", "/history/second");
 });
 
 test("the charts have a line for the known and one for all asked questions, and a dot for each quiz", async () => {
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
   const points = (name: string) =>
     document.querySelector(name)!.getAttribute("points");
@@ -233,27 +170,27 @@ test("the charts have a line for the known and one for all asked questions, and 
 });
 
 test("pointing at the charts only shows a quiz, and a click chooses it", async () => {
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
 
   fireEvent.pointerMove(charts(), at(1.2));
-  expect(heading()).toBe("You knew 1 of 4 questions");
+  expect(known()).toBe("You knew 1 of 4 questions");
   expect(lines()).toEqual([`${100 / 3}%`, `${100 / 3}%`]);
   expect(quizLine()).toHaveTextContent(/^Exam/);
   expect(slider()).toHaveValue("3");
   expect(slider().getAttribute("aria-valuetext")).toMatch(/Tools/);
 
   fireEvent.pointerLeave(charts());
-  expect(heading()).toBe("You know 2 of 4 questions");
+  expect(known()).toBe("You know 2 of 4 questions");
   expect(lines()).toEqual(["100%", "100%"]);
 
   fireEvent.pointerDown(charts(), at(1.8));
   expect(slider()).toHaveValue("3"); // Not yet: a finger may be about to scroll.
   fireEvent.pointerUp(charts(), at(1.8));
   expect(slider()).toHaveValue("2");
-  expect(heading()).toBe("You knew 3 of 4 questions");
+  expect(known()).toBe("You knew 3 of 4 questions");
   fireEvent.pointerLeave(charts());
-  expect(heading()).toBe("You knew 3 of 4 questions");
+  expect(known()).toBe("You knew 3 of 4 questions");
 
   // With another button of the mouse, nothing is chosen.
   fireEvent.pointerDown(charts(), { ...at(1), button: 2 });
@@ -265,7 +202,7 @@ test("a drag goes on outside the charts, and ends at the first or the last quiz"
   const capture = vi
     .spyOn(Element.prototype, "setPointerCapture")
     .mockReturnValue();
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
 
   fireEvent.pointerDown(charts(), at(2));
@@ -283,7 +220,7 @@ test("a drag goes on outside the charts, and ends at the first or the last quiz"
 
 test("after a click on a chart, the arrow keys move the slider, and the page follows it", async () => {
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
   fireEvent.pointerDown(charts(), at(1));
   fireEvent.pointerUp(charts(), at(1));
@@ -294,36 +231,36 @@ test("after a click on a chart, the arrow keys move the slider, and the page fol
   // The mouse is still there, and a small move of it shows that quiz.
   fireEvent.pointerMove(charts(), at(1));
   slideTo(2);
-  expect(heading()).toBe("You knew 3 of 4 questions");
+  expect(known()).toBe("You knew 3 of 4 questions");
 });
 
 test("when another tab finishes a quiz, the page goes on to it, unless the visitor has chosen one", async () => {
-  renderPage(QUIZZES.slice(2));
+  renderPage(QUIZZES.slice(2), BANK);
   await screen.findByRole("slider");
-  expect(heading()).toBe("You know 1 of 4 questions");
+  expect(known()).toBe("You know 1 of 4 questions");
   await comeBackTo(QUIZZES.slice(1));
   expect(slider()).toHaveValue("2");
-  expect(heading()).toBe("You know 3 of 4 questions");
+  expect(known()).toBe("You know 3 of 4 questions");
 
   slideTo(1);
   await comeBackTo(QUIZZES);
   expect(slider()).toHaveAttribute("max", "3");
   expect(slider()).toHaveValue("1");
-  expect(heading()).toBe("You knew 1 of 4 questions");
+  expect(known()).toBe("You knew 1 of 4 questions");
 });
 
 test("the slider moves to the latest quiz if the chosen one is gone", async () => {
-  renderPage();
+  renderPage(QUIZZES, BANK);
   await screen.findByRole("slider");
   slideTo(2);
   fireEvent.pointerMove(charts(), at(3)); // And so is the one under the mouse.
   await comeBackTo(QUIZZES.slice(2)); // Another tab has cleared the history, and finished one quiz.
   expect(slider()).toHaveValue("1");
-  expect(heading()).toBe("You know 1 of 4 questions");
+  expect(known()).toBe("You know 1 of 4 questions");
 });
 
 test("before the first finished quiz, it says that the history is empty", async () => {
-  renderPage([]);
+  renderPage([], BANK);
   expect(screen.queryByText(/is empty/)).not.toBeInTheDocument(); // It doesn't know yet.
   expect(await screen.findByText("Your history is empty.")).toBeVisible();
   expect(
@@ -335,20 +272,20 @@ test("before the first finished quiz, it says that the history is empty", async 
 test("without the questions it says so, and a button tries again", async () => {
   const user = userEvent.setup();
   let respond: () => Promise<Response> = () => Promise.reject(Error());
-  renderPage(QUIZZES, () => respond());
+  renderPage(QUIZZES, BANK, () => respond());
   expect(await screen.findByText("Loading the questions…")).toBeVisible();
   expect(
     await screen.findByText("The questions couldn't be loaded."),
   ).toBeVisible();
 
-  respond = async () => Response.json(bank);
+  respond = async () => Response.json(BANK);
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("slider")).toHaveValue("3");
 });
 
 test("offline, the browser's own copy of the questions is enough", async () => {
-  await saveBank({ bank, etag: null });
-  renderPage(QUIZZES, () => Promise.reject(Error()));
+  await saveBank({ bank: BANK, etag: null });
+  renderPage(QUIZZES, BANK, () => Promise.reject(Error()));
   await screen.findByRole("slider");
-  expect(heading()).toBe("You know 2 of 4 questions");
+  expect(known()).toBe("You know 2 of 4 questions");
 });

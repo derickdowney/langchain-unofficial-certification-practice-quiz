@@ -110,7 +110,7 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await page.reload();
   const known = page.getByRole("heading", { name: /^You kn[eo]w/ });
   await expect(known).toHaveText("You know 9 of 10 questions");
-  await expect(page.getByRole("listitem")).toHaveText([
+  await expect(page.locator(".progress-numbers > li")).toHaveText([
     "9 right last time",
     "1 wrong last time", // As many as on the start page.
     "0 not asked yet",
@@ -121,6 +121,27 @@ test("after an exam, the questions that were wrong can be practiced until they'r
   await page.keyboard.press("ArrowRight");
   await expect(known).toHaveText("You knew 8 of 10 questions");
   await page.getByRole("link", { name: "Exam: all topics" }).click();
+  await expect(page.getByText("Your score: 80%")).toBeVisible();
+
+  // The question that was right the second time has improved. Each of its answers leads to its quiz.
+  await page.goBack();
+  const improved = page.getByRole("radio", { name: "Improved (1)" });
+  await improved.check();
+  const question = page.locator(".question-progress > li");
+  await expect(question).toHaveCount(1);
+  await expect(question.getByRole("img")).toHaveAccessibleName("wrong, right");
+  await question.locator("summary").click();
+  const quizzes = question.getByRole("link");
+  await expect(quizzes).toHaveText([
+    /The ones I got wrong$/,
+    "Exam: all topics",
+  ]);
+  await quizzes.first().click();
+  await expect(page.getByText("Your score: 50%")).toBeVisible();
+  // The Back button finds the question still open.
+  await page.goBack();
+  await expect(improved).toBeChecked();
+  await quizzes.last().click();
   await expect(page.getByText("Your score: 80%")).toBeVisible();
 });
 

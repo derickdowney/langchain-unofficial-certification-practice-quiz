@@ -57,7 +57,7 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - **While an account's quizzes are loading for the first time on a device,** plain words say so. If that fails, there's a sentence and a button "Try again", as with the questions.
 
 ## The progress
-Its link is next to the one to the history. The page has two charts, one above the other, and a slider below them. What they show is in [history.md](history.md#the-progress).
+Its link is next to the one to the history. The page starts with the choice of a topic, which changes everything below it. Then come two charts, one above the other, with a slider, and the list of questions. What they show is in [history.md](history.md#the-progress).
 - **All three have the same steps, right below each other.** A thin upright line marks the chosen step in both charts, and the slider's handle is at its end.
 - **In the first chart, the questions that were wrong are on top of the known ones.** The line at the top stands for all questions, so what is still empty hasn't been asked yet.
 - **In the second one, each quiz is a dot:** a filled one for an exam, and a hollow one for a practice quiz.
@@ -65,6 +65,9 @@ Its link is next to the one to the history. The page has two charts, one above t
 - **Pointing at a chart only shows a step.** A click or a drag chooses it. Otherwise the mouse would choose other quizzes on its way to the link below.
 - **Nothing jumps while the slider moves.** Each number has a place of its own.
 - **The page's words say everything that the charts show,** so screen readers skip the charts, and get it all from the slider.
+- **The list starts as an overview:** a line for each topic, with "38 of 43" and a thin bar in the look of the chart. It's solid green for the known questions, striped red for the missed ones, and empty for the others. A topic opens to its questions. If the visitor chooses a kind, such as "Slipped back (3)", its questions are there at once.
+- **A question has a ✓ or ✗ above it for each of its latest eight answers,** the oldest at the left. It opens to show all of them, the newest first.
+- **After a look at a quiz, the Back button finds the topic, the kind and what was open as they were.** Only the slider starts at the latest quiz again.
 
 ## Signing in and out
 - **"Sign out" is in the row below "Start quiz",** after the links to the history and the progress, and looks like them. The owner chose this place too over a line at the top of every page, from pictures. "Sign in" will be in the same place, for everybody else (6L). The study coach has no place yet.
