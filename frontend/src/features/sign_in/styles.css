@@ -1,0 +1,4 @@
+/* Only "Sign in" looks like the links next to it (SignInNote). */
+.sign-in-note {
+  color: var(--faint);
+}

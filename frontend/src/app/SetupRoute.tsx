@@ -5,7 +5,7 @@ import { DeletedNotice } from "@/features/delete_account/DeletedNotice";
 import { ImportDialog } from "@/features/import_local_history/ImportDialog";
 import { useLocalQuizzes } from "@/features/import_local_history/useLocalQuizzes";
 import { readBestScore } from "@/features/play_minigame/store";
-import { SignInLink } from "@/features/sign_in/SignInLink";
+import { SignInNote } from "@/features/sign_in/SignInNote";
 import { SignInNotice } from "@/features/sign_in/SignInNotice";
 import { SignOut } from "@/features/sign_out/SignOut";
 import { ContinueQuizzes } from "@/features/take_quiz/ContinueQuiz";
@@ -39,7 +39,7 @@ export function SetupRoute() {
           </>
         }
         accountControl={
-          account ? <SignOut account={account} /> : <SignInLink />
+          account ? <SignOut account={account} /> : <SignInNote />
         }
         continueQuiz={unfinished && <ContinueQuizzes quizzes={unfinished} />}
         hasQuizzesToMove={local.quizzes.length > 0}

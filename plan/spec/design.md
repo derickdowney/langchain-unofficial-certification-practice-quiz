@@ -55,7 +55,7 @@ A thin line at the bottom of every page, or of the window if the page is short. 
 - **Each quiz in the list is one link of two lines,** so that it's easy to tap: at the left what it was about and when, and at the right its score. The chosen topics and tags stand alone, because "Practice quiz" in front of each would only repeat itself. Only an exam says what it was, as in "Exam: MCP".
 - **"Clear history" is at the top right,** a small button with a thin border. There, it's on the screen however long the list is.
 - **A past quiz looks just like the results right after it.** Below the heading, it also says which quiz it was, and when.
-- **A small gray line below the list says where it's kept:** in the account, with its email address, or in the browser. Then it has the second link to sign in, because that's the place that says why.
+- **A small gray line below the list says where it's kept:** in the account, with its email address, or in the browser. Then it has a link to sign in too, and says what a browser's history lacks.
 - **If this browser has quizzes that aren't in the account, a line above the list says how many,** with a small button that moves them. On a phone, the button is below it.
 - **While an account's quizzes are loading for the first time on a device,** plain words say so. If that fails, there's a sentence and a button "Try again", as with the questions.
 
@@ -73,7 +73,8 @@ Its link is next to the one to the history. The page starts with the choice of a
 - **After a look at a quiz, the Back button finds the topic, the kind and what was open as they were.** Only the slider starts at the latest quiz again.
 
 ## Signing in and out
-- **"Sign in" is in the row below "Start quiz",** after the links to the history and the progress. On a first visit it's alone there, small, and nothing explains it. For a signed-in visitor, "Sign out" is in its place, and looks the same. The owner chose this place too over a line at the top of every page, from pictures. The study coach has no place yet.
+- **"Sign in" is in the row below "Start quiz",** after the links to the history and the progress. For a signed-in visitor, "Sign out" is in its place, and looks the same. The owner chose this place too over a line at the top of every page, from pictures. The study coach has no place yet.
+- **The row also says why:** "Sign in to track your progress across devices." Only "Sign in" is a link, and the rest is gray. On a phone, the sentence has a line of its own below the two links. From pictures, the owner preferred it here to a place right below the site's name.
 - **While it takes a moment, plain words say so:** "Signing you in…" in place of the settings, below the site's name, and "Signing out…" in place of the button.
 - **If it didn't work, one sentence says so:** above the settings after signing in, and below the row after signing out. The first one looks like the notice in a quiz, and is gone on the next page. "Your account was deleted." is in the same place, and looks the same. So is "Your account is full. Clear your history to save more quizzes.", which is on the history page too, and stays until there is room.
 - **After signing in, a dialog asks whether to move the quizzes in this browser into the account** ([history.md](history.md#from-the-browser-into-an-account)). One sentence says what there is, and names the gold stars: "There are 12 finished quizzes with 3 gold stars, and an unfinished exam." While they move, "Yes" says how many are left.

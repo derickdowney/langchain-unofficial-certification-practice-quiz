@@ -8,7 +8,6 @@ import {
   feedbackLink,
   QUESTIONS,
   questionOnScreen,
-  signInLink,
 } from "./helpers.ts";
 
 test("a phone shows no keys, apart from the numbers of the choices and the arrows", async ({
@@ -146,7 +145,9 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   const { height } = (await banner.boundingBox())!;
   expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
   // The start page fits in the window, down to its last row. Where the font is very wide, the footer can be below it.
-  await expect(signInLink(page)).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByText("Sign in to track your progress across devices."),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 // Only an iPhone enlarges text, so this can't see it happen. It sees whether the page still forbids it.

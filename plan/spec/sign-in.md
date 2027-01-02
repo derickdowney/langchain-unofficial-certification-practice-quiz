@@ -4,7 +4,7 @@ What a signed-in user's account keeps is in [history.md](history.md#in-an-accoun
 
 - **Signing in is optional.** It's for a history that lasts, and for going on with a quiz on another device. Everything else works without an account, and while the API is down.
 - **WorkOS AuthKit does it,** on a page of theirs: with a six-digit code by email, or with GitHub. The first time with GitHub, it asks for a code by email too. There are no passwords. The page's title says that the site is unofficial ([disclaimer.md](disclaimer.md)).
-- **"Sign in" is on the start page and on the history page** ([design.md](design.md#signing-in-and-out)). Nothing else on the site asks a visitor to sign in, and no dialog does.
+- **"Sign in" is on the start page and on the history page** ([design.md](design.md#signing-in-and-out)). Both say in one sentence what it's for. Nothing else on the site asks a visitor to sign in, and no dialog does.
 - **The links are there while the API is down too,** because the page can't know that beforehand. The browser then shows its own error, and the Back button leads back.
 
 ## The addresses

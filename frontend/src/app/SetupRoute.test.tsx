@@ -17,6 +17,7 @@ import { saveAccount } from "@/shared/account/store";
 import { SITE_NAME } from "@/shared/disclaimer";
 import { saveBank } from "@/shared/question_bank/store";
 
+const SIGN_IN = "Sign in to track your progress across devices.";
 const FAILED = "Signing in didn't work. Please try again.";
 
 startEachTestAfresh();
@@ -29,12 +30,12 @@ const row = () => {
 };
 
 test.each([
-  ["the way to sign in, for a new visitor", false, null, ["Sign in"]],
+  ["the way to sign in, for a new visitor", false, null, [SIGN_IN]],
   [
     "the way to sign in, after the history",
     true,
     null,
-    ["Your history", "Your progress", "Sign in"],
+    ["Your history", "Your progress", SIGN_IN],
   ],
   ["the way to sign out, without a history", false, ADA, ["Sign out"]],
   [
@@ -80,7 +81,7 @@ test("if the server then doesn't know the visitor, it says that signing in didn'
   await screen.findByRole("button", { name: "Start quiz" });
 
   expect(await screen.findByText(FAILED)).toBeVisible();
-  await waitFor(() => expect(row()).toEqual(["Sign in"])); // For another try.
+  await waitFor(() => expect(row()).toEqual([SIGN_IN])); // For another try.
 });
 
 test("once a session has ended by itself, the way to sign in is back", async () => {
@@ -94,7 +95,7 @@ test("once a session has ended by itself, the way to sign in is back", async () 
 
   release(); // The server knows nobody.
 
-  await waitFor(() => expect(row()).toEqual(["Sign in"]));
+  await waitFor(() => expect(row()).toEqual([SIGN_IN]));
   expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
     "/api/sign-in",
