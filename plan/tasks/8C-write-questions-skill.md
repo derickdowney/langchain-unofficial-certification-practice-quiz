@@ -9,8 +9,8 @@
 One command turns the owner's drafts for a topic into finished questions. Write the rules for hard and accurate questions, the list of tags, and a skill that the owner starts with, for example, `/write-questions MCP`. Then use it on one topic. Every other topic follows the same path (8D), so quality matters more than speed here.
 
 ## Good to know
-- **This was written for MCP, which is finished by now.** So are the rest of "Building the Agent" and the first three topics of "Running the Agent": 284 questions, and no drafts (`make check-content`, December 2026). So the task waits until the owner has new notes. Ask which topic to start with.
-- `content/README.md` describes the format, and `content/SECTIONS.md` (8A) the exam sections. The owner's wishes are under `# NOTES` in `content/questions/langchain-academy.md`.
+- **This was written for MCP, which is finished by now.** So are the rest of "Building the Agent" and the first four topics of "Running the Agent": 311 questions, and no drafts (`make check-content`, January 2027). So the task waits until the owner has new notes. Ask which topic to start with.
+- `content/README.md` describes the format, and `content/SECTIONS.md` (8A) the exam sections.
 - `.claude/skills/next-task/SKILL.md` is an example of a skill.
 - **Only two slips change other questions without an error:** a changed `id:`, and a heading that is changed, deleted or pasted in. The import shows them as `retired` or `revised`, so look at those two numbers.
 - The explanation, and a title for each source, are part of finishing a question. Without them the import stops.
@@ -24,7 +24,7 @@ One command turns the owner's drafts for a topic into finished questions. Write 
 
 ## Steps
 1. Replace the last section of `content/README.md` with these rules, and take what it already says from there:
-   - **Keep the meaning.** Make the question and its right answer clear and exact, but ask about the same fact as the draft. Follow the owner's wishes under `# NOTES`. An `F:` line becomes a question about that fact.
+   - **Keep the meaning.** Make the question and its right answer clear and exact, but ask about the same fact as the draft. Always write "Deep Agents harness", with these capitals. An `F:` line becomes a question about that fact.
    - **Short answers.** Cut a long right answer down to the fact that is asked.
    - **Lists** make good "select all that apply" questions, with one `A:` for each part. Aim for roughly 60% single choice, 25% multiple select and 15% true/false in the whole bank.
    - **Believable wrong answers:** take them from related concepts. Examples: skill metadata vs. skill instructions, `.env` vs. `instructions.md`, `include_tools` vs. `interrupt_on`. Make them the same length and style as the right answer, because a longer, more careful one gives the answer away. Keep the owner's own `W:` lines if they fit.
@@ -43,7 +43,7 @@ One command turns the owner's drafts for a topic into finished questions. Write 
 3. Write `.claude/skills/write-questions/SKILL.md`, with a topic or an `id` as its argument and `disable-model-invocation: true`, so only the owner can start it. It says to:
    1. Stop if `git status` shows changes in `content/`, and ask the owner to stage them for a commit first.
    2. Run `make import-questions`, so that the database matches the files.
-   3. Find the topic with `grep -n '^#'`, and read only that part of the file, plus `# NOTES`, `content/README.md` and `content/SECTIONS.md`.
+   3. Find the topic with `grep -n '^#'`, and read only that part of the file, plus `content/README.md` and `content/SECTIONS.md`.
    4. Finish each draft in place by following the rules. Every page of the docs has a text version, `https://docs.langchain.com/<path>.md`, and https://docs.langchain.com/llms.txt lists them.
    5. Change nothing else in the file: not a question with an `id`, not another topic.
    6. Run `make check-content`, then `make import-questions` again. It must report only added questions: 0 revised, retagged and retired. That proves no finished question changed.

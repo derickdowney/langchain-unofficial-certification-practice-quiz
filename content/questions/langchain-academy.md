@@ -3525,99 +3525,327 @@ source: [Managed Agents: connections](https://docs.langchain.com/langsmith/pytho
 
 ### Schedules
 
-Q: What is a "schedule" under the hood?
-A: A cron job on the LangSmith Agent Server
-W: A cron job on the LangSmith Workspace
+Q: Under the hood, what is a **schedule** in Managed Agents?
+A: A cron job on Agent Server
+W: A cron job in your LangSmith workspace
+W: A timer in the Deep Agents harness
+W: A background process in the agent's sandbox
+E: A *cron job* is a task that a server starts at set times, such as every morning at 8:00. *Agent Server*, the software that runs your agent, does this. The *workspace* is a team's own area in LangSmith.
+id: schedule-is-a-cron-job
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Agent Server: cron jobs](https://docs.langchain.com/langsmith/cron-jobs)
+source: [LangSmith: workspaces](https://docs.langchain.com/langsmith/administration-overview)
 
-Q: You have a schedule set for 8am. It is now 8am. What happens?
-A: The Agent Server starts a new run of your agent with a message you've written in advance
+Q: Your project has a schedule for 8:00, and it's 8:00 now. What happens?
+A: Agent Server starts a run with a message that you wrote in advance
+W: Agent Server starts a run with the last message that a user wrote
+W: Agent Server starts a run without any message for the agent
+W: Agent Server starts the agent, which then waits for a message
+E: *Agent Server*, the software that runs your agent, starts a *run*: the agent works on one message until it's done. The message is the *prompt* from your schedule, and arrives as if a user had just sent it.
+id: what-happens-when-a-schedule-is-due
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Agent Server: cron jobs](https://docs.langchain.com/langsmith/cron-jobs)
 
-Q: What are the two types of schedules that a Managed Agent can work with?
-A: Declared Schedules and Runtime Schedules
+Q: What's the difference between **declared** and **runtime** schedules?
+A: You write declared ones, and the agent creates runtime ones
+W: Declared ones repeat, and runtime ones run only once
+W: Declared ones belong to a user, and runtime ones to the agent
+W: Declared ones run on Agent Server, and runtime ones in a sandbox
+E: A *declared* schedule is a file in your project, fixed until you deploy again. The agent sets up a *runtime* schedule while it's running, for example when a user asks for a daily reminder. Both can repeat.
+id: declared-vs-runtime-schedules
+section: deploy
+tags: deployment, terminology
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: How do you create a "declared schedule"?
-A: Write a schedule file in `schedules/`, with a `cron` expression, a `timezone`, and a `prompt`.
+Q: How do you create a **declared schedule**?
+A: Add a file to `schedules/` that calls `define_schedule(...)`
+W: Pass a `schedules` argument to `define_deep_agent(...)`
+W: Write a tool that calls `runtime.schedules.create(...)`
+W: Run `mda schedules create` in your project's folder
+E: The file says when the agent should start, with `cron`, and what it should do, with `prompt`. A time zone is optional. `runtime.schedules.create(...)` creates a *runtime* schedule instead, one that the agent sets up while it's running.
+id: how-to-create-a-declared-schedule
+section: deploy
+tags: deployment, project-structure
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: If you create a brand new schedule file, when does the `cron` job actually get created?
-A: After you run `mda deploy`
+Q: You add a new file to `schedules/`. When does your deployed agent get the cron job for it?
+A: At the end of `mda deploy`, once the new version is live
+W: At the start of `mda deploy`, before the new version is built
+W: As soon as you save the file, without another deploy
+W: When a user first writes to the agent after the deploy
+E: A *cron job* starts your agent at set times. It's created on the server that runs your agent, so this server has to be live first. With `--no-wait`, `mda deploy` ends before that, and creates no job.
+id: when-a-new-schedule-gets-its-cron-job
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Managed Agents: deploy an agent](https://docs.langchain.com/langsmith/python/managed-agents-deploy)
 
-Q: Everytime you deploy your agent, your cron jobs are recreated in the server.
-A: False
-E: The cron jobs are fixed until you change their corresponding `schedule/` file. Running `mda deploy` multiple times does nothing to your cron jobs, unless the code in their corresponding `schedule/` file was modified.
-
-Q: Agents can create brand new schedules themselves at runtime.
+Q: By default, `mda deploy` replaces the cron jobs of all your declared schedules, even if you haven't changed any of them.
 A: True
+E: A *cron job* starts your agent at set times. At the end of `mda deploy`, the jobs of the last deploy are deleted, and new ones are created from the files in `schedules/`. Schedules that the agent created itself stay.
+id: mda-deploy-replaces-the-cron-jobs
+section: deploy
+tags: cli, defaults, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: Who keeps track of the time for schedules?
-A: LangSmith Agent Server
-W: LangSmith Workspace
+Q: A deployed agent can create new schedules while it's running.
+A: True
+E: If the agent has a tool for it, a user can ask for a reminder every Monday, and the agent sets up the schedule itself. That's a *runtime schedule*. Schedules from your project's files are fixed when you deploy.
+id: agents-can-create-schedules
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: Scheduled prompts arrive to the agent as what type of message?
-A: User message
-W: System message
+Q: What keeps track of the time, and starts a scheduled run when it's due?
+A: Agent Server
+W: The Deep Agents harness
+W: The LangSmith workspace
+W: The agent's sandbox
+E: The agent doesn't watch the clock itself. *Agent Server*, the software that runs it, keeps the schedule, and starts the agent when it's time. The *harness* is the loop that then works on the message.
+id: agent-server-keeps-track-of-the-time
+section: deploy
+tags: deployment
+source: [Agent Server: cron jobs](https://docs.langchain.com/langsmith/cron-jobs)
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [LangChain: runtimes, frameworks, and harnesses](https://docs.langchain.com/oss/python/concepts/products)
 
-Q: By default, a schedule's runs all happen in the same thread.
+Q: As what kind of message does the agent get a schedule's `prompt`?
+A: A user message
+W: A system message
+W: A tool message
+W: An AI message
+E: For the agent, it looks as if a person had just written to it. A *system message* holds the agent's standing instructions, a *tool message* the result of a tool, and an *AI message* the model's own answer.
+id: schedule-prompt-is-a-user-message
+section: deploy
+tags: context-engineering, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [LangChain: messages](https://docs.langchain.com/oss/python/langchain/messages)
+
+Q: By default, all runs of a declared schedule take place in the same thread.
 A: False
-E: After the agent responds to the user, its thread is deleted, so tomorrow's run starts with a clean slate and won't see today's conversation.
+E: A *thread* is one conversation, with its own history. By default, each run gets a new one, which is deleted afterward, so tomorrow's run doesn't see today's conversation. If it should, give the schedule a *persistent* thread.
+id: scheduled-runs-get-new-threads
+section: deploy
+tags: defaults, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: Schedules created by an agent at runtime require the agent to be redeployed before they take effect.
+Q: When your agent creates a schedule while it's running, you have to deploy the agent again before the schedule works.
 A: False
-E: After an agent runs the `runtime.schedules.create` function, the schedule becomes a cron job on the Agent Server immediately.
+E: The agent creates the *cron job*, the server's timer for it, right away. A deploy is what a *declared* schedule needs, because that one is a file in your project. Later deploys don't affect schedules created at runtime.
+id: runtime-schedules-need-no-deploy
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What's the function to create a schedule at runtime?
-A: `runtime.schedules.create(...)`
+Q: In a tool, which code creates a schedule for the user?
+A:
+```python
+await runtime.schedules.create(
+    owner={"type": "user"},
+    cron="0 9 * * 1",
+    prompt="List my open tasks.",
+)
+```
+W:
+```python
+await runtime.schedules.create(
+    cron="0 9 * * 1",
+    prompt="List my open tasks.",
+)
+```
+W:
+```python
+await runtime.crons.create(
+    owner={"type": "user"},
+    cron="0 9 * * 1",
+    prompt="List my open tasks.",
+)
+```
+W:
+```python
+await define_schedule(
+    owner={"type": "user"},
+    cron="0 9 * * 1",
+    prompt="List my open tasks.",
+)
+```
+E: `runtime` is what a tool gets from Managed Agents while it runs, and `runtime.schedules` manages the schedules. Each call has to name the `owner`. `define_schedule(...)` is for files in `schedules/`, and there's no `runtime.crons`.
+id: valid-schedules-create-call
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What does the developer have to do to allow an agent to create schedules during runtime?
-A: Create a custom tool for the agent that ultimately calls `runtime.schedules.create(...)`
-W: Nothing. The Managed Agents system comes with a built-in scheduling tool.
+Q: What do you have to do so that your agent can create schedules while it's running?
+A: Give it a tool that creates schedules
+W: Add a `schedules/` folder to your project
+W: Set `schedules=True` in `define_deep_agent(...)`
+W: Nothing, because every managed agent can do it
+E: A *tool* is a function that the agent can call. Managed Agents has ready-made ones for schedules, `schedule_tools()`, but you have to add them to your agent's `tools` yourself. You can also write your own.
+id: agent-needs-a-tool-for-schedules
+section: deploy
+tags: agent-definition, deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Managed Agents: tools](https://docs.langchain.com/langsmith/python/managed-agents-tools)
 
-Q: What feature is enabled if you create a schedule with `owner={"type": "user"}`?
-A: The agent can utilize the user's credentials via their connections
+Q: Your agent creates a schedule with `owner={"type": "user"}`. What can it then do in the scheduled runs?
+A: Use the accounts that this user has connected
+W: Use the accounts that any of its users has connected
+W: Use the accounts that this user hasn't connected yet
+W: Use the accounts that are saved anywhere in your workspace
+E: The schedule belongs to the person who asked for it. In each run, the agent acts as them, so it can use the accounts that they have connected, such as GitHub. With `{"type": "agent"}`, it would act as itself.
+id: user-owned-schedule-runs-as-the-user
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: How many schedules can exist in a single `schedules/` file?
-A: Only one schedule per file
-W: No limit
-W: A maximum of 10 schedules
+Q: How many schedules can one file in `schedules/` define?
+A: One
+W: Up to 10
+W: Up to 20
+W: Any number
+E: Managed Agents looks in each file for one variable with the name `schedule`. So a second schedule needs a file of its own. The limit of 20 is for *runtime* schedules, which the agent creates itself.
+id: one-schedule-per-file
+section: deploy
+tags: deployment, project-structure
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: A declared schedule's name is determined by what?
-A: Its file name
+Q: What decides the name of a declared schedule?
+A: The name of its file
 W: Its `name` argument
+W: The name of its variable
+W: The first line of its `prompt`
+E: A schedule in `schedules/daily_digest.py` gets its name from the file. The variable inside is always called `schedule`, so it can't tell two schedules apart, and `define_schedule(...)` has no argument for a name.
+id: declared-schedule-is-named-after-its-file
+section: deploy
+tags: deployment, project-structure
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: How do you delete the cron job of a declared schedule?
-A: Delete its `schedule/` file and redeploy the agent
+Q: Your deployed agent has a declared schedule. How do you delete its cron job?
+A: Delete its file, and run `mda deploy`
+W: Delete its file, and wait until its next run
+W: Call `runtime.schedules.delete(...)` in a tool
+W: Run `mda schedules delete` in your project's folder
+E: The file and the *cron job*, the server's timer for it, are two things. Deleting the file changes only your project, until `mda deploy` removes the job too. `runtime.schedules.delete(...)` is only for schedules created at runtime.
+id: how-to-delete-a-declared-schedule
+section: deploy
+tags: cli, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: It's possible for a schedule's runs to all happen in the same thread.
+Q: All runs of a schedule can share one thread.
 A: True
-E: If you use a persistent thread, then every run lands on the same thread and the history carries over from one run to the next.
+E: By default, each run gets a new *thread*, a conversation without any history. But you can give the schedule a *persistent* thread. Then all of its runs go on in the same conversation, and each one sees what came before.
+id: scheduled-runs-can-share-a-thread
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: How do you set up a **persistent thread** for your schedule?
-A: Create the thread in your deployments LangSmith Studio, then pass the thread ID in the schedule's thread setting with mode set to "persistent"
-W: You can't. Scheduled runs can only happen in brand new threads.
+Q: How do you make all runs of a declared schedule share one thread?
+A: Set `thread={"mode": "persistent"}` in its file
+W: Set `new_thread=False` in its file
+W: Create a thread with the schedule's name in Studio
+W: You can't, because each run needs its own thread
+E: `mda deploy` then creates one *thread*, one conversation, for all runs of this schedule. You only add an `id` if it should be a certain thread. `new_thread` is an option for schedules that the agent creates at runtime.
+id: persistent-thread-for-a-schedule
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: If the user asks their agent to create a schedule for them, what information must the user provide to the agent?
-A: What to do
-A: When to do it
-A: Which time zone
+Q: What does a tool always have to pass to `runtime.schedules.create(...)`?
+A: Who owns the schedule
+A: When it should run
+A: What the agent should do then
+W: Which time zone it uses
+W: Which thread it runs in
+W: What the schedule is called
+E: Those are `owner`, `cron` or `at`, and `prompt` or `input`. A time zone is optional, but without one, 9:00 means 9:00 in *UTC*, the world's standard time, and not in the user's city.
+id: what-a-runtime-schedule-needs
+type: multiple_select
+section: deploy
+tags: defaults, deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What happens if you create a schedule with the owner set to `{"type": "agent"}`?
-A: The run only has access to connections that belong to the agent, and not the user
+Q: A user asks for a schedule, and your agent creates it with `owner={"type": "agent"}`. Whose credentials can its runs use?
+A: Only the agent's own
+W: Only the user's
+W: The agent's own, and the user's
+W: The agent's own, and those of all its users
+E: There's no person behind such a run: the agent acts as itself. So it can use its own *credentials*, such as an API key that everyone shares, but nobody's personal account. That would take `owner={"type": "user"}`.
+id: agent-owned-schedule-uses-the-agents-credentials
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: Declared schedules can only run as the agent's own service identity.
+Q: A declared schedule always runs as the agent itself, and never as one of its users.
 A: True
+E: Schedules in your project's files belong to the agent, so they run under its *service identity*, an account of its own. To act as a user, the agent can create a schedule at runtime, with that user as its owner.
+id: declared-schedules-run-as-the-agent
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: User-owned schedules can only be created at runtime by the agent itself.
-A: True
+Q: Every Monday, a user wants a report from their own Notion account. Which schedule can do that?
+A: One that the agent creates at runtime, with the user as its owner
+W: One that the agent creates at runtime, with the agent as its owner
+W: One that you declare in `schedules/`, with the user as its owner
+W: One that you declare in `schedules/`, with the user's ID in its `prompt`
+E: Each run has to act as the user, or it can't open their Notion. So the user has to own the schedule. A file in `schedules/` belongs to the agent, and a user's ID in the text gives no access.
+id: schedule-for-a-users-own-account
+section: deploy
+tags: deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
+source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
 
-Q: How do you get a runtime schedule to only happen once instead of being recurring?
-A: Use the `at` argument instead of the `cron` argument
+Q: How does a tool create a schedule that runs only once?
+A: It passes `at` instead of `cron`
+W: It passes `date` instead of `cron`
+W: It passes `once=True` with `cron`
+W: It passes `new_thread=False` with `cron`
+E: `at` is one point in time, such as `2027-03-01T09:00:00Z`, so the schedule runs just once. `cron` is a rule that repeats, such as every Monday at 9:00. `new_thread` only says in which conversation the run takes place.
+id: one-time-schedule-uses-at
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What operations does `runtime.schedules` have for managing schedules?
-A: `create`, `list`, `get`, `update`, and `delete`
+Q: Which operations does `runtime.schedules` have?
+A: `create`
+A: `list`
+A: `get`
+A: `update`
+A: `delete`
+W: `pause`
+W: `run`
+W: `search`
+E: Tools use `runtime.schedules` to manage schedules. `list` returns the schedules of one owner, and `get` a single one. There's no `pause`, because that's an `update` with `{"paused": True}`.
+id: operations-of-runtime-schedules
+type: multiple_select
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What `runtime.schedules` operations are exposed to users?
-A: Only those which are called within a custom tool
-W: Only `create` and `list`
-W: All operations are exposed to users via built-in tools
+Q: Which operations of `runtime.schedules` can a user reach by talking to the agent?
+A: Those that one of the agent's tools calls
+W: All of them, as soon as the agent is deployed
+W: Only `create` and `list`, until you allow more
+W: None, because they only work in middleware
+E: A user talks to the agent, and it acts through its *tools*, functions that you give it. Without a tool that deletes schedules, nobody can cancel one in the chat. The built-in `schedule_tools()` can create, list, update, and delete.
+id: users-reach-schedules-through-tools
+section: deploy
+tags: deployment, tool-calling
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
 
-Q: What's the maximum number of runtime schedules an agent can have at once?
-A: 20
+Q: By default, how many runtime schedules can an agent have at once?
+A: 20 for each owner
+W: 20 in total
+W: 100 for each owner
+W: 100 in total
+E: An *owner* is one user, or the agent itself. So each user can have 20, no matter how many the others have. Paused schedules count too, but those in `schedules/` don't.
+id: runtime-schedule-limit
+section: deploy
+tags: defaults, deployment
+source: [Managed Agents: schedules](https://docs.langchain.com/langsmith/python/managed-agents-schedules)
