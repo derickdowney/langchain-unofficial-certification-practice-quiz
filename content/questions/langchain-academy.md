@@ -1,6 +1,3 @@
-# NOTES
-- Revise all of these questions so that it consistently uses the term "Deep Agents harness" with that specific capitalization and such
-
 # Building and Deploying Managed Agents
 
 ## Building the Agent
@@ -3525,3 +3522,102 @@ id: missing-agent-owned-credential
 section: deploy
 tags: deployment
 source: [Managed Agents: connections](https://docs.langchain.com/langsmith/python/managed-agents-connections)
+
+### Schedules
+
+Q: What is a "schedule" under the hood?
+A: A cron job on the LangSmith Agent Server
+W: A cron job on the LangSmith Workspace
+
+Q: You have a schedule set for 8am. It is now 8am. What happens?
+A: The Agent Server starts a new run of your agent with a message you've written in advance
+
+Q: What are the two types of schedules that a Managed Agent can work with?
+A: Declared Schedules and Runtime Schedules
+
+Q: How do you create a "declared schedule"?
+A: Write a schedule file in `schedules/`, with a `cron` expression, a `timezone`, and a `prompt`.
+
+Q: If you create a brand new schedule file, when does the `cron` job actually get created?
+A: After you run `mda deploy`
+
+Q: Everytime you deploy your agent, your cron jobs are recreated in the server.
+A: False
+E: The cron jobs are fixed until you change their corresponding `schedule/` file. Running `mda deploy` multiple times does nothing to your cron jobs, unless the code in their corresponding `schedule/` file was modified.
+
+Q: Agents can create brand new schedules themselves at runtime.
+A: True
+
+Q: Who keeps track of the time for schedules?
+A: LangSmith Agent Server
+W: LangSmith Workspace
+
+Q: Scheduled prompts arrive to the agent as what type of message?
+A: User message
+W: System message
+
+Q: By default, a schedule's runs all happen in the same thread.
+A: False
+E: After the agent responds to the user, its thread is deleted, so tomorrow's run starts with a clean slate and won't see today's conversation.
+
+Q: Schedules created by an agent at runtime require the agent to be redeployed before they take effect.
+A: False
+E: After an agent runs the `runtime.schedules.create` function, the schedule becomes a cron job on the Agent Server immediately.
+
+Q: What's the function to create a schedule at runtime?
+A: `runtime.schedules.create(...)`
+
+Q: What does the developer have to do to allow an agent to create schedules during runtime?
+A: Create a custom tool for the agent that ultimately calls `runtime.schedules.create(...)`
+W: Nothing. The Managed Agents system comes with a built-in scheduling tool.
+
+Q: What feature is enabled if you create a schedule with `owner={"type": "user"}`?
+A: The agent can utilize the user's credentials via their connections
+
+Q: How many schedules can exist in a single `schedules/` file?
+A: Only one schedule per file
+W: No limit
+W: A maximum of 10 schedules
+
+Q: A declared schedule's name is determined by what?
+A: Its file name
+W: Its `name` argument
+
+Q: How do you delete the cron job of a declared schedule?
+A: Delete its `schedule/` file and redeploy the agent
+
+Q: It's possible for a schedule's runs to all happen in the same thread.
+A: True
+E: If you use a persistent thread, then every run lands on the same thread and the history carries over from one run to the next.
+
+Q: How do you set up a **persistent thread** for your schedule?
+A: Create the thread in your deployments LangSmith Studio, then pass the thread ID in the schedule's thread setting with mode set to "persistent"
+W: You can't. Scheduled runs can only happen in brand new threads.
+
+Q: If the user asks their agent to create a schedule for them, what information must the user provide to the agent?
+A: What to do
+A: When to do it
+A: Which time zone
+
+Q: What happens if you create a schedule with the owner set to `{"type": "agent"}`?
+A: The run only has access to connections that belong to the agent, and not the user
+
+Q: Declared schedules can only run as the agent's own service identity.
+A: True
+
+Q: User-owned schedules can only be created at runtime by the agent itself.
+A: True
+
+Q: How do you get a runtime schedule to only happen once instead of being recurring?
+A: Use the `at` argument instead of the `cron` argument
+
+Q: What operations does `runtime.schedules` have for managing schedules?
+A: `create`, `list`, `get`, `update`, and `delete`
+
+Q: What `runtime.schedules` operations are exposed to users?
+A: Only those which are called within a custom tool
+W: Only `create` and `list`
+W: All operations are exposed to users via built-in tools
+
+Q: What's the maximum number of runtime schedules an agent can have at once?
+A: 20
