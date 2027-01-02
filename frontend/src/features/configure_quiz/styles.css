@@ -1,3 +1,20 @@
+/* Above the modes, and always with room for two. So nothing below it moves when one comes from another device, or
+   goes, and the page is the same with and without an account. */
+.unfinished-quizzes {
+  display: grid;
+  gap: 0.5rem;
+  align-content: end;
+  min-height: 3.5rem;
+  padding-bottom: 0.75rem;
+  margin-top: -0.5rem;
+}
+
+/* The modes are between two lines: this one, and the one above "Start quiz". */
+.quiz-setup {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
 .quiz-setup fieldset {
   min-width: 0;
   padding: 0;

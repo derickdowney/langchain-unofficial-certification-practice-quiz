@@ -396,11 +396,12 @@ summary .key {
 
 /* The site's name on the start page, and on the one right after signing in (SigningIn). */
 .site-title {
-  margin: 1.25rem 0 0;
+  margin: 0.6em 0 0.15em;
 
-  /* As large as two lines allow, down to a window of 320 px. */
-  font-size: clamp(1.0625rem, (100vw - 2rem) / 12.7, 1.75rem);
-  line-height: 1.25;
+  /* As large as two lines allow, down to a window of 320 px. Above 3rem, a very wide font would need a third line.
+     In a low window, as on a phone held sideways, it's smaller, and leaves room for the modes. */
+  font-size: clamp(1.0625rem, min((100vw - 2rem) / 12.7, 8vh), 3rem);
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -408,7 +409,7 @@ summary .key {
 .site-status {
   width: fit-content;
   padding: 0 0.5rem;
-  margin: 0.25rem 0 1.75rem;
+  margin: 0 0 1.25rem;
   font-size: 0.875rem;
   color: var(--on-notice);
   background: var(--notice);

@@ -23,8 +23,3 @@
   border: 1px solid var(--gold-edge);
   border-radius: 0.25rem;
 }
-
-/* The unfinished quizzes are above the form of the start page, which is another slice (SetupRoute). */
-.continue-quiz + .quiz-setup {
-  margin-top: 2rem;
-}

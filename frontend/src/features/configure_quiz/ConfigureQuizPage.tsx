@@ -63,7 +63,8 @@ export function ConfigureQuizPage({
       <h1 className="site-title">{SITE_NAME}</h1>
       <p className="site-status">{SITE_STATUS}</p>
       {notice}
-      {continueQuiz}
+      {/* The place is always there, with and without an account, so that nothing below it ever moves. */}
+      <div className="unfinished-quizzes">{continueQuiz}</div>
       <BankStatus {...setup} waiting={continueQuiz === undefined} />
     </main>
   );

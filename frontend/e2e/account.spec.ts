@@ -304,6 +304,20 @@ test("an unfinished quiz that is replaced or deleted goes from the account too",
   await expect.poll(ids).toEqual([]);
 });
 
+test("the start page has everything in the same place with and without an account", async ({
+  page,
+}) => {
+  const modes = page.getByRole("group", { name: "Mode" });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  await expect(modes).toBeVisible();
+  const place = await modes.boundingBox();
+
+  await signIn(page);
+  await expect(modes).toBeVisible();
+  expect(await modes.boundingBox()).toEqual(place);
+});
+
 test("a signed-in visitor has only their own quizzes, and leaves none of them behind", async ({
   page,
 }) => {

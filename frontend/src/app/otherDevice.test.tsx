@@ -164,7 +164,7 @@ test("an exam from another device has its topics in the results", async () => {
 
 const LOADING = "Loading your quizzes…";
 /** Where the unfinished quizzes are, with nothing below them moving. Its height is a matter of the styles. */
-const place = () => document.querySelector(".continue-quizzes");
+const place = () => document.querySelector(".unfinished-quizzes");
 
 test("until a new device has the account's quizzes, the start page keeps a place for them, and says so", async () => {
   elsewhere(quiz("practice", 20, [1]));
@@ -220,18 +220,20 @@ test("if the first load fails, the start page doesn't go on waiting", async () =
   expect(screen.getByRole("link", { name: "Your history" })).toBeVisible();
 });
 
-test("without an account, there's a place only for a quiz that is here", async () => {
+test("without an account, the start page has the same place, from the start", async () => {
   saveAccount(null);
   server.signedIn = null;
   openSite("/");
+  expect(screen.getByText("Loading the questions…")).toBeVisible();
+  expect(place()).toBeEmptyDOMElement();
   await screen.findByRole("button", { name: "Start quiz" });
   await everythingLoaded();
-  expect(place()).toBeNull();
+  expect(place()).toBeEmptyDOMElement();
 
   await writeQuiz(null, quiz("practice", 10, [0]));
   openSite("/");
-  await screen.findByRole("link", { name: /^Continue/ });
-  expect(place()).toBeInTheDocument();
+  const link = await screen.findByRole("link", { name: /^Continue/ });
+  expect(place()).toContainElement(link);
 });
 
 test("a quiz keeps the questions that it began with, whatever has become of them", async () => {

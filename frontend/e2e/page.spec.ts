@@ -14,6 +14,20 @@ test("the browser tab has an icon", async ({ page }) => {
   expect(icon.headers()["content-type"]).toBe("image/png");
 });
 
+// As large as two lines allow. So with a wider font, as on GitHub, it could need a third one.
+test("on a computer, the site's name takes two lines", async ({ page }) => {
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  const widths = await page.evaluate<number[]>(`
+    const name = document.createRange();
+    name.selectNodeContents(document.querySelector("h1"));
+    Array.from(name.getClientRects(), ({ width }) => width); // One for each line.
+  `);
+  expect(widths).toHaveLength(2);
+  // "Unofficial LangChain", and below it the longer "Certification Practice Quiz".
+  expect(widths[0]).toBeLessThan(widths[1]);
+});
+
 test("the footer's button changes the theme, and the browser remembers it", async ({
   page,
 }) => {

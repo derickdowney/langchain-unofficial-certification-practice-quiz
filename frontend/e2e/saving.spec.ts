@@ -149,7 +149,7 @@ test("with the same quiz in two tabs, the first answer counts, and no tab stays 
   await context.close();
 });
 
-test("a visitor deletes both unfinished quizzes, and the page moves up", async ({
+test("a visitor deletes both unfinished quizzes, and nothing below them moves", async ({
   page,
 }) => {
   const start = page.getByRole("button", { name: "Start quiz" });
@@ -189,12 +189,11 @@ test("a visitor deletes both unfinished quizzes, and the page moves up", async (
   await deleteExam.click();
   await dialog.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(links).toHaveText([/practice quiz/]);
-  const withOne = await top();
-  expect(withOne).toBe(withBoth); // There's always room for both.
+  expect(await top()).toBe(withBoth);
   await page.getByRole("button", { name: "Delete the practice quiz" }).click();
   await dialog.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(links).toHaveCount(0);
-  expect(await top()).toBeLessThan(withOne);
+  expect(await top()).toBe(withBoth); // There's always room for both.
 
   // They stay deleted. This looks in a second tab, because the first one may still be saving that, and
   // a reload would stop it. The links would be there by the time the button is.

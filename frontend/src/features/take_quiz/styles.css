@@ -190,24 +190,8 @@ html:has(.quiz-arrows) {
   }
 }
 
-/* On the start page: the unfinished quizzes. It has room for two, so that nothing below it moves when one comes
-   from another device, or goes. */
-.continue-quizzes {
-  display: grid;
-  gap: 0.5rem;
-  align-content: end;
-  min-height: 3.5rem;
-  padding-bottom: 1rem;
-  margin-top: -1rem;
-}
-
-/* A notice above it leaves less room than the site's name does. */
-.notice + .continue-quizzes {
-  margin-top: 0;
-}
-
-/* Only if it takes a while. */
-.continue-quizzes > p {
+/* On the start page, in place of the unfinished quizzes, and only if it takes a while. */
+.quizzes-loading {
   margin: 0;
   color: var(--faint);
   animation: appear 0s 0.5s both;
@@ -219,7 +203,7 @@ html:has(.quiz-arrows) {
   }
 }
 
-/* A link to one of them, and the button that deletes it. */
+/* A link to an unfinished quiz, and the button that deletes it. */
 .continue-quiz {
   display: flex;
   gap: 0.25rem;
