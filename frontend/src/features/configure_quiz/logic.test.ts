@@ -270,45 +270,43 @@ describe("missedQuestions", () => {
 });
 
 describe("describeSettings", () => {
-  const described = (changes: Partial<QuizSettings>) =>
-    describeSettings({ ...DEFAULT_SETTINGS, ...changes });
+  const described = (changes: Partial<QuizSettings>, hasTags = true) =>
+    describeSettings({ ...DEFAULT_SETTINGS, ...changes }, hasTags);
 
-  test("nothing, for what a visitor starts with", () => {
-    expect(described({})).toBe("");
+  test("everything, also what a visitor starts with", () => {
+    expect(described({})).toBe("no limit, shuffled, all tags, all topics");
   });
 
-  test("one topic by its own name, several by how many", () => {
-    expect(described({ topics: [S1] })).toBe("Sub 1");
-    expect(described({ topics: [S1, T3, T4] })).toBe("3 topics");
+  test("the limit and the order", () => {
+    expect(described({ length: 20, order: "by_topic" })).toBe(
+      "at most 20, by topic, all tags, all topics",
+    );
   });
 
-  test("one tag by its name, several by how many, after the topics", () => {
-    expect(described({ tags: ["mcp"] })).toBe("mcp");
-    expect(described({ topics: [S1], tags: ["cli", "mcp"] })).toBe(
-      "Sub 1, 2 tags",
+  test("one tag or topic by its own name, several by how many", () => {
+    expect(described({ tags: ["mcp"], topics: [S1] })).toBe(
+      "no limit, shuffled, mcp, Sub 1",
+    );
+    expect(described({ tags: ["cli", "mcp"], topics: [S1, T3, T4] })).toBe(
+      "no limit, shuffled, 2 tags, 3 topics",
     );
   });
 
   test("only the missed ones, before everything else", () => {
-    expect(described({ only: "missed" })).toBe("the ones I got wrong");
-    expect(described({ only: "missed", topics: [S1], length: 5 })).toBe(
-      "the ones I got wrong, Sub 1, at most 5 questions",
+    expect(described({ only: "missed" })).toBe(
+      "only the ones I got wrong, no limit, shuffled, all tags, all topics",
     );
   });
 
-  test("the order and the most questions", () => {
-    expect(described({ order: "by_topic" })).toBe("in course order");
-    expect(described({ length: 1 })).toBe("at most 1 question");
-    expect(described({ topics: [S1], order: "by_topic", length: 20 })).toBe(
-      "Sub 1, in course order, at most 20 questions",
-    );
+  test("no tags, if the bank has none", () => {
+    expect(described({}, false)).toBe("no limit, shuffled, all topics");
   });
 });
 
 test("inShort names a single choice, and counts several", () => {
-  expect(inShort([])).toBe("");
-  expect(inShort(["MCP"])).toBe("MCP");
-  expect(inShort(["MCP", "Tools"])).toBe("2 chosen");
+  expect(inShort([], "All")).toBe("All");
+  expect(inShort(["MCP"], "All")).toBe("MCP");
+  expect(inShort(["MCP", "Tools"], "All")).toBe("2 chosen");
 });
 
 describe("topicTree", () => {

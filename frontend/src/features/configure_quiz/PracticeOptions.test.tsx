@@ -80,10 +80,8 @@ test("a topic goes by its own name, also when it's the only one in its course", 
 
   await user.click(topic(/^Topic Four/));
   expect(topic(/^Course B/)).toBeChecked();
-  await user.click(sectionLine("Topics"));
   expect(sectionLine("Topics")).toHaveTextContent(/^Topics: Topic Four$/);
-  await user.click(optionsLine());
-  expect(optionsLine()).toHaveTextContent(/^Practice options: Topic Four$/);
+  expect(optionsLine()).toHaveTextContent(/, Topic Four$/);
 
   await user.click(start());
   expect(onStart.mock.lastCall?.[0].settings.topics).toEqual([FOUR]);
@@ -102,20 +100,15 @@ test("chosen tags change the number, the lines and the quiz", async () => {
 
   await user.click(tag(/^skills/));
   expect(status()).toHaveTextContent(/^1 question$/);
-  await user.click(sectionLine("Tags"));
   expect(sectionLine("Tags")).toHaveTextContent(/^Tags: skills$/);
-  await user.click(sectionLine("Tags"));
+  expect(optionsLine()).toHaveTextContent(/, skills, all topics$/);
 
   await user.click(tag(/^mcp/));
   expect(tag(/^mcp/)).toBeChecked();
   expect(tag(/^cli/)).not.toBeChecked();
   expect(status()).toHaveTextContent(/^3 questions$/);
-  await user.click(sectionLine("Tags"));
   expect(sectionLine("Tags")).toHaveTextContent(/^Tags: 2 chosen$/);
-  expect(optionsLine()).toHaveTextContent(/Practice options$/);
-  await user.click(optionsLine());
-  expect(optionsLine()).toHaveTextContent(/: 2 tags$/);
-  await user.click(optionsLine());
+  expect(optionsLine()).toHaveTextContent(/, 2 tags, all topics$/);
 
   await user.click(topic(/^Topic One/));
   expect(status()).toHaveTextContent(/^2 questions$/);
@@ -197,14 +190,16 @@ test("the order and the most questions reach onStart", async () => {
 });
 
 // jsdom also finds what is in a closed panel, so only toBeVisible can tell whether it is open.
-test("the practice options are closed at first, and their line says what was changed", async () => {
+test("the practice options are closed at first, and their line always says what is chosen", async () => {
   const user = userEvent.setup();
   stubBank();
   renderPage();
   await settings();
   const options = [group("Order"), most(), group("Topics")];
 
-  expect(optionsLine()).toHaveTextContent(/^Practice options$/);
+  expect(optionsLine()).toHaveTextContent(
+    /^Practice options: no limit, shuffled, all topics$/,
+  );
   for (const option of options) {
     expect(option).not.toBeVisible();
   }
@@ -227,37 +222,40 @@ test("the practice options are closed at first, and their line says what was cha
   await user.click(topic(/^Topic One/));
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
   await user.type(most(), "2");
-  await user.click(optionsLine());
+  const line = /^Practice options: at most 2, by topic, Topic One$/;
+  expect(optionsLine()).toHaveTextContent(line);
 
+  await user.click(optionsLine());
   expect(most()).not.toBeVisible();
-  expect(optionsLine()).toHaveTextContent(
-    /^Practice options: Topic One, in course order, at most 2 questions$/,
-  );
+  expect(optionsLine()).toHaveTextContent(line);
 });
 
-test("each section closes by itself, and then says what is chosen in it", async () => {
+test("each section closes by itself, and always says what is chosen in it", async () => {
   const user = userEvent.setup();
   stubBank(taggedBank);
   renderPage();
   await settings();
   await openEverything(user);
 
-  for (const name of ["Limit", "Order", "Tags", "Topics"]) {
-    expect(sectionLine(name)).toHaveTextContent(new RegExp(`^${name}$`));
+  for (const [name, line] of [
+    ["Limit", "Limit: None"],
+    ["Order", "Order: Shuffled"],
+    ["Tags", "Tags: All"],
+    ["Topics", "Topics: All"],
+  ]) {
+    expect(sectionLine(name).textContent).toBe(line);
     expect(group(name)).toBeVisible();
     await user.click(sectionLine(name));
     expect(group(name)).not.toBeVisible();
-    expect(sectionLine(name)).toHaveTextContent(new RegExp(`^${name}$`)); // Nothing is chosen.
+    expect(sectionLine(name).textContent).toBe(line);
   }
 
   await user.click(button("Expand all"));
   await user.click(screen.getByRole("radio", { name: /^By topic/ }));
   await user.click(topic(/^Topic One/));
-  expect(sectionLine("Order")).toHaveTextContent(/^Order$/); // It's there to see.
-  await user.click(sectionLine("Order"));
+  expect(sectionLine("Order").textContent).toBe("Order: By topic");
+  expect(sectionLine("Topics").textContent).toBe("Topics: Topic One");
   await user.click(sectionLine("Topics"));
-  expect(sectionLine("Order")).toHaveTextContent(/^Order: by topic$/);
-  expect(sectionLine("Topics")).toHaveTextContent(/^Topics: Topic One$/);
   expect(group("Tags")).toBeVisible();
 
   for (const [typed, line] of [
@@ -265,10 +263,7 @@ test("each section closes by itself, and then says what is chosen in it", async 
     ["2", "Limit: 12 questions"],
   ]) {
     await user.type(most(), typed);
-    expect(sectionLine("Limit")).toHaveTextContent(/^Limit$/);
-    await user.click(sectionLine("Limit"));
     expect(sectionLine("Limit").textContent).toBe(line);
-    await user.click(sectionLine("Limit"));
   }
 
   // They stay as they are, whatever the visitor looks at in the meantime.
@@ -416,9 +411,7 @@ test("the questions of the last quiz that were wrong can be practiced on their o
 
   await user.keyboard(" ");
   expect(status()).toHaveTextContent(/^2 questions$/);
-  await user.click(optionsLine());
-  expect(optionsLine()).toHaveTextContent(/: the ones I got wrong$/);
-  await user.click(optionsLine());
+  expect(optionsLine()).toHaveTextContent(/: only the ones I got wrong, /);
 
   // With a topic as well, a question must match both.
   await user.click(sectionLine("Topics"));

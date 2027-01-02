@@ -46,7 +46,10 @@ export function ExamTopics({
       chosen={
         hasMinigame && playing
           ? "Minigame"
-          : inShort(picker.chosen.map((path) => path.at(-1)!))
+          : inShort(
+              picker.chosen.map((path) => path.at(-1)!),
+              "none",
+            )
       }
       shown={shown}
       corner={

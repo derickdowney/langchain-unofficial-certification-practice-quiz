@@ -183,7 +183,7 @@ test("the start page has the best score, and Start quiz opens the game", async (
   saveScore(14);
   open("/");
   await user.click(await screen.findByRole("radio", { name: /^Exam Mode/ }));
-  await user.click(screen.getByText("Exam topics"));
+  await user.click(screen.getByText(/^Exam topics/));
   await user.click(await screen.findByRole("checkbox", { name: "Minigame" }));
   expect(screen.getByText("Best score: 14")).toBeVisible();
 

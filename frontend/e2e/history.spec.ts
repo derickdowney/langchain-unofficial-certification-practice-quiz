@@ -17,7 +17,7 @@ test("a finished quiz is in the history, with the same results, even with the AP
   await page.getByText("Practice options").click();
   const history = page.getByRole("link", { name: "Your history" });
   await expect(history).toBeHidden();
-  await page.getByText("Limit", { exact: true }).click();
+  await page.getByText(/^Limit:/).click();
   await page.getByRole("spinbutton").fill("3");
   await page.keyboard.press("Enter");
   for (const number of [1, 2, 3]) {
@@ -161,7 +161,7 @@ test("a visitor clears the history, and only the unfinished quiz stays", async (
   ).toBeVisible();
   await page.goto("/");
   await page.getByText("Practice options").click();
-  await page.getByText("Limit", { exact: true }).click();
+  await page.getByText(/^Limit:/).click();
   await page.getByRole("spinbutton").fill("1");
   await start.click();
   await expect(

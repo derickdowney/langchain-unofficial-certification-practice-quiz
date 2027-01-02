@@ -132,12 +132,12 @@ test("the practice options stay hidden until a visitor opens them", async ({
   await expect(most).toBeHidden();
 
   // Then only the lines of its sections are there.
-  const limit = page.getByText("Limit", { exact: true });
+  const limit = page.getByText(/^Limit:/);
   await line.click();
   await isAboveLastRow(limit);
   await expect(topic).toBeHidden();
   await expect(most).toBeHidden();
-  await page.getByText("Topics", { exact: true }).click();
+  await page.getByText(/^Topics:/).click();
   await isAboveLastRow(page.getByRole("checkbox", { name: /^Subtopic Alpha/ }));
 
   await limit.click();
@@ -154,4 +154,33 @@ test("the practice options stay hidden until a visitor opens them", async ({
   await expect(
     page.getByRole("heading", { name: "Question 1 of 3" }),
   ).toBeVisible();
+});
+
+// Their line sums up every choice, and a longer text would need more room. Only a real browser has lines.
+test("on a phone, no practice option moves the ones below it", async ({
+  page,
+}) => {
+  // Here, the text at first needs one line, and the one at the end would need two.
+  await page.setViewportSize({ width: 393, height: 660 });
+  await page.goto("/");
+  await acceptDisclaimer(page);
+  const line = page.getByText("Practice options");
+  await expect(line).toHaveText(
+    "Practice options: no limit, shuffled, all tags, all topics",
+  );
+  await line.click();
+  await page.getByRole("button", { name: "Expand all" }).click();
+  const lastSection = page.getByText(/^Topics:/);
+  const heightAbove = async () =>
+    (await lastSection.boundingBox())!.y - (await line.boundingBox())!.y;
+  const before = await heightAbove();
+
+  await page.getByRole("spinbutton").fill("3");
+  await page.getByRole("radio", { name: /^By topic/ }).check();
+  await page.getByRole("checkbox", { name: /^placeholder-numbers/ }).check();
+  await page.getByRole("checkbox", { name: /^Topic Three/ }).check();
+  await expect(line).toHaveText(
+    "Practice options: at most 3, by topic, placeholder-numbers, Topic Three",
+  );
+  expect(await heightAbove()).toBeCloseTo(before);
 });

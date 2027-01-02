@@ -56,11 +56,38 @@
 }
 
 .options-panel > summary {
-  padding: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 1.25rem;
+  text-indent: -1rem; /* A second line starts below the name, and not below the triangle. */
 }
 
 .options-panel[open] > summary {
   margin-bottom: 0.5rem;
+}
+
+/* While it's open, no choice may make its line higher, or what the visitor wants to press next would move. What has
+   no room is cut off, because it's right below too. The same goes for a section. */
+.options-panel[open] > summary,
+.options-panel[open] > summary > span,
+.option-section[open] > summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.options-panel[open] > summary:has(+ .star-count) {
+  padding-right: 6rem;
+}
+
+/* In a narrow window, what is chosen gets a line of its own, because the button is at the end of the first one. */
+@media (max-width: 40rem) {
+  .options-panel > summary:has(+ .collapse-all) {
+    padding-right: 0.25rem;
+  }
+
+  .options-panel > summary:has(+ .collapse-all) > span {
+    display: block;
+    text-indent: 0;
+  }
 }
 
 /* The other mode, below an open panel. */
@@ -102,7 +129,7 @@
   font-weight: bold;
 }
 
-/* What is chosen in it, while it's closed. */
+/* What is chosen in it. */
 .option-section > summary > span {
   font-weight: normal;
 }

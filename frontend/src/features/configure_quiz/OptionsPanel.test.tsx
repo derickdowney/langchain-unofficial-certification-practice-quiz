@@ -26,13 +26,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The panels of both modes, each with its line, and with the first thing in it that Tab goes to. */
+/** The panels of both modes, each with its line, what it says at first, and the first thing in it for Tab. */
 const PANELS = [
   {
     name: "Exam topics",
     own: "Exam Mode",
     other: "Practice Mode",
     line: examLine,
+    says: "Exam topics: none",
     first: () => topic(/^Course A/),
   },
   {
@@ -40,11 +41,12 @@ const PANELS = [
     own: "Practice Mode",
     other: "Exam Mode",
     line: optionsLine,
+    says: "Practice options: no limit, shuffled, all topics",
     first: () => sectionLine("Limit"),
   },
 ] as const;
 
-describe.each(PANELS)("$name", ({ name, own, other, line, first }) => {
+describe.each(PANELS)("$name", ({ name, own, other, line, says, first }) => {
   test("is right below its mode, and closed at first", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -53,11 +55,12 @@ describe.each(PANELS)("$name", ({ name, own, other, line, first }) => {
 
     const panel = line().closest("details");
     expect(mode(own).closest("label")!.nextElementSibling).toBe(panel);
-    expect(line().textContent).toBe(name);
+    expect(line().textContent).toBe(says);
     expect(first()).not.toBeVisible();
     expect(start()).toBeVisible();
 
     await user.click(line());
+    expect(line().textContent).toBe(says);
     expect(first()).toBeVisible();
     await user.click(line());
     expect(first()).not.toBeVisible();

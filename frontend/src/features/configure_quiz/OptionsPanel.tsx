@@ -7,7 +7,7 @@ import {
 
 export interface OptionsPanelProps {
   name: string;
-  /** What is chosen in it, in a few words, or "" for nothing. */
+  /** What is chosen in it, in a few words. Its line always says so, open or closed. */
   chosen: string;
   /** False while the other mode is chosen. The panel then keeps what was opened in it. */
   shown: boolean;
@@ -59,12 +59,7 @@ export function OptionsPanel({
   return (
     <details className="options-panel" open={open} onToggle={toggle}>
       <summary>
-        {name}
-        {!open && chosen && (
-          <>
-            : <strong>{chosen}</strong>
-          </>
-        )}
+        {name}: <span>{chosen}</span>
       </summary>
       {corner}
       <fieldset tabIndex={-1} aria-label={name}>

@@ -96,28 +96,31 @@ export function inWords(questionCount: number): string {
   return `${questionCount} ${questionCount === 1 ? "question" : "questions"}`;
 }
 
-/** What differs from `DEFAULT_SETTINGS`, in a few words, such as "MCP, at most 20 questions". */
-export function describeSettings({
-  topics,
-  tags = [],
-  only,
-  order,
-  length,
-}: QuizSettings): string {
+/**
+ * All that is chosen, in a few words, such as "at most 20, shuffled, all tags, MCP". It's in the order of the
+ * sections. Without tags in the bank, there is no section for them.
+ */
+export function describeSettings(
+  { only, length, order, tags, topics }: Required<QuizSettings>,
+  hasTags: boolean,
+): string {
+  const tagsInShort = tags.length > 1 ? `${tags.length} tags` : tags[0];
   return [
-    only === "missed" && "the ones I got wrong",
-    topics.length > 1 ? `${topics.length} topics` : topics[0]?.at(-1),
-    tags.length > 1 ? `${tags.length} tags` : tags[0],
-    order === "by_topic" && "in course order",
-    length !== null && `at most ${inWords(length)}`,
+    only === "missed" && "only the ones I got wrong",
+    length === null ? "no limit" : `at most ${length}`,
+    order === "by_topic" ? "by topic" : "shuffled",
+    hasTags && (tagsInShort ?? "all tags"),
+    topics.length > 1
+      ? `${topics.length} topics`
+      : (topics[0]?.at(-1) ?? "all topics"),
   ]
     .filter(Boolean)
     .join(", ");
 }
 
-/** The name of a single choice, or how many there are, for the line of what is closed. */
-export function inShort(names: readonly string[]): string {
-  return names.length > 1 ? `${names.length} chosen` : (names[0] ?? "");
+/** The name of a single choice, how many there are, or what it means that there is none. */
+export function inShort(names: readonly string[], none: string): string {
+  return names.length > 1 ? `${names.length} chosen` : (names[0] ?? none);
 }
 
 /** A tag to choose. */

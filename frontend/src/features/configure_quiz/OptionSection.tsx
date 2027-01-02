@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 
 interface OptionSectionProps {
   name: string;
-  /** What is chosen in it, in a few words, or "" for nothing. */
+  /** What is chosen in it, in a few words. */
   chosen: string;
   hint?: string;
   open: boolean;
@@ -11,7 +11,7 @@ interface OptionSectionProps {
   children: ReactNode;
 }
 
-/** A group of practice options that opens and closes. While it's closed, its line says what is chosen in it. */
+/** A group of practice options that opens and closes. Its line always says what is chosen in it. */
 export function OptionSection({
   name,
   chosen,
@@ -29,7 +29,7 @@ export function OptionSection({
     >
       <summary>
         {name}
-        {!open && chosen && <span>: {chosen}</span>}
+        <span>: {chosen}</span>
       </summary>
       <fieldset aria-label={name} aria-describedby={hint && hintId}>
         {hint && <p id={hintId}>{hint}</p>}

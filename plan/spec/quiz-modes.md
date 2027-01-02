@@ -13,7 +13,7 @@ Every quiz runs in one of two modes. The user picks the mode before starting. Ex
 ## Exam Mode
 - **It's something to work through, topic by topic.** Nobody has to answer hundreds of questions at once. Each topic is a level to win: see [below](#gold-stars-and-passes).
 - **Pick the topics:** one or more, at any level, as in Practice Mode. All of their questions are asked, shuffled together. Ticking the course ticks everything in it. A checkbox of its own for that, "Nightmare Mode", did the same, so the owner removed it.
-- **The topics stay out of the way,** like the options of Practice Mode. They are in one panel, "Exam topics", right below "Exam Mode". It is closed until the visitor opens it. While it's closed, its line also says what is ticked, e.g. "MCP" or "5 chosen".
+- **The topics stay out of the way,** like the options of Practice Mode. They are in one panel, "Exam topics", right below "Exam Mode". It is closed until the visitor opens it. Its line always says what is ticked, e.g. "none", "MCP", or "5 chosen".
 - **An exam starts only with a topic.** Until one is ticked, the start page says "Choose a topic", and "Start quiz" can't be pressed.
 - There are no other options, such as a limit or tags: an exam always tests whole topics.
 - There is no way back to earlier questions.
@@ -49,8 +49,9 @@ A gold star for every topic wins a small game, "Jump over the wrong answers".
 
 ## Practice Mode
 - **Its topics are its own.** Each mode keeps its choice while the other one is picked.
-- **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it. While it's closed, its line also says what they have changed, e.g. "MCP, at most 20 questions".
-- **Inside it, the sections "Limit", "Order", "Tags" and "Topics" are closed at first, and the visitor opens what they need.** Each topic with subtopics opens and closes too, and is open at first. A closed section says what is chosen in it, e.g. "Tags: 2 chosen". "Collapse all" leaves only the lines of the sections, and "Expand all" opens everything. Only the choice to practice just the questions that were wrong is above the sections and always there.
+- **The options stay out of the way.** The start page has them in one panel, "Practice options", right below "Practice Mode". It is closed until the visitor opens it.
+- **The current choice is always shown,** open or closed, and also if nothing was changed. The owner wants it that way. The line of the panel sums up everything: "Practice options: no limit, shuffled, all tags, all topics". Inside, each section has its own part: "Limit: None", "Order: Shuffled", "Tags: All", and "Topics: All".
+- **The sections are closed at first, and the visitor opens what they need.** Each topic with subtopics opens and closes too, and is open at first. "Collapse all" leaves only the lines of the sections, and "Expand all" opens everything. Only the choice to practice just the questions that were wrong is above the sections and always there.
 - **Filter by topic:** pick one or more topics at any level, from a whole course down to a single subtopic.
 - **Filter by tag:** pick one or more tags to get the questions that have at least one of them. With both filters set, a question must match both: one of the chosen topics and one of the chosen tags. Only tags that a published question uses are offered.
 - **If no question matches,** the start page says so, and "Start quiz" can't be pressed.

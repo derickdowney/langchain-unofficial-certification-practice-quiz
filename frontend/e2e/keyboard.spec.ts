@@ -115,7 +115,7 @@ test("once the practice options are open, Tab and Enter are enough for them", as
     page.getByRole("group", { name: "Practice options" }),
   ).toBeFocused();
   await pressTab(page);
-  await expect(page.locator("summary:focus")).toHaveText("Limit");
+  await expect(page.locator("summary:focus")).toHaveText("Limit: None");
   await page.keyboard.press("Enter"); // At first, the sections are closed.
   await pressTab(page);
   await page.keyboard.press("3");
@@ -135,7 +135,7 @@ test("once the practice options are open, Tab and Enter are enough for them", as
 
   await page.getByRole("button", { name: "Collapse all" }).click();
   await expect(order).toBeHidden();
-  await expect(page.getByText("Order: by topic")).toBeVisible();
+  await expect(page.getByText("Order: By topic")).toBeVisible();
   await expect(page.getByText("Limit: 3 questions")).toBeVisible();
   await page.keyboard.press("Enter");
 
@@ -155,7 +155,7 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await expect(page.getByRole("dialog")).toBeHidden();
 
   const options = page.getByText("Practice options");
-  const limit = page.getByText("Limit", { exact: true });
+  const limit = page.getByText(/^Limit:/);
   for (const open of [true, false]) {
     await options.click();
     await expect(limit).toBeVisible({ visible: open });
@@ -163,7 +163,7 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   await options.click();
   await page.getByRole("button", { name: "Expand all" }).click();
   for (const control of [
-    page.getByText("Order", { exact: true }),
+    page.getByText(/^Order:/),
     page.getByLabel("Placeholder Course A", { exact: true }), // Its triangle.
     page.getByRole("button", { name: "Collapse all" }),
   ]) {
@@ -174,7 +174,7 @@ test("after a click with the mouse, the keys still do what the screen says", asy
   // A click elsewhere ends typing.
   await page.getByRole("button", { name: "Expand all" }).click();
   await page.getByRole("spinbutton").fill("30");
-  await page.getByText("Order", { exact: true }).click();
+  await page.getByText(/^Order:/).click();
   await page.keyboard.press("5");
   await page.getByRole("button", { name: "Collapse all" }).click();
   await expect(page.getByText("Limit: 30 questions")).toBeVisible();

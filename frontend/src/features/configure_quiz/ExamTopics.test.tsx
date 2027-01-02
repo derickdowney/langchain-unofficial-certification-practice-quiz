@@ -39,7 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("while the topics are closed, their line says what is chosen", async () => {
+test("the line of the topics always says what is chosen", async () => {
   const user = userEvent.setup();
   stubBank();
   renderPage();
@@ -50,7 +50,7 @@ test("while the topics are closed, their line says what is chosen", async () => 
     [/^Course B/, "Exam topics: 2 chosen"],
   ] as const) {
     await user.click(topic(name));
-    expect(examLine().textContent).toBe("Exam topics"); // It's there to see.
+    expect(examLine().textContent).toBe(line);
     await user.click(examLine());
     expect(examLine().textContent).toBe(line);
     await user.click(examLine());

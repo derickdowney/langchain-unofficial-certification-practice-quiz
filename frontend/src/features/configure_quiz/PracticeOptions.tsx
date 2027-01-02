@@ -87,7 +87,7 @@ export function PracticeOptions({
   return (
     <OptionsPanel
       name="Practice options"
-      chosen={describeSettings(settings)}
+      chosen={describeSettings(settings, tags.length > 0)}
       shown={shown}
       corner={
         <button
@@ -118,7 +118,7 @@ export function PracticeOptions({
       )}
       <OptionSection
         {...section("Limit")}
-        chosen={settings.length === null ? "" : inWords(settings.length)}
+        chosen={settings.length === null ? "None" : inWords(settings.length)}
       >
         <label className="setup-length">
           How many questions at most?
@@ -134,7 +134,7 @@ export function PracticeOptions({
       </OptionSection>
       <OptionSection
         {...section("Order")}
-        chosen={settings.order === "by_topic" ? "by topic" : ""}
+        chosen={settings.order === "by_topic" ? "By topic" : "Shuffled"}
       >
         {(
           [
@@ -154,7 +154,10 @@ export function PracticeOptions({
         ))}
       </OptionSection>
       {tags.length > 0 && (
-        <OptionSection {...section("Tags")} chosen={inShort(settings.tags)}>
+        <OptionSection
+          {...section("Tags")}
+          chosen={inShort(settings.tags, "All")}
+        >
           <ul className="tag-list">
             {tags.map(({ tag, questionCount }) => (
               <li key={tag}>
@@ -180,7 +183,10 @@ export function PracticeOptions({
       )}
       <OptionSection
         {...section("Topics")}
-        chosen={inShort(settings.topics.map((path) => path.at(-1)!))}
+        chosen={inShort(
+          settings.topics.map((path) => path.at(-1)!),
+          "All",
+        )}
         hint="Leave all empty to practice every topic."
       >
         <TopicPicker
