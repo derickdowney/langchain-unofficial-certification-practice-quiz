@@ -129,6 +129,9 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
 }) => {
   await page.setViewportSize(SMALL_PHONE);
   await page.goto("/");
+  // As wide as a phone's own font. On GitHub's computers, the site's font is wider than on any phone.
+  const style = 'body { font-family: Arial, "Liberation Sans" }';
+  await page.addStyleTag({ content: style });
   await expect(page.getByRole("status")).toHaveText("10 questions");
   const dialog = page.getByRole("dialog");
   for (const part of [
@@ -143,8 +146,8 @@ test("on a small phone, the disclaimer fits, and then leaves room for the page",
   const banner = page.getByRole("complementary", { name: "Disclaimer" });
   await expect(banner).toHaveText(/^Not affiliated with LangChain/);
   const { height } = (await banner.boundingBox())!;
-  expect(height).toBeLessThan(70); // One line, or two where the font is very wide.
-  // The start page fits in the window, down to its last row. Where the font is very wide, the footer can be below it.
+  expect(height).toBeLessThan(45); // One line.
+  // The start page fits in the window, down to its last row. Only the footer is below that.
   await expect(
     page.getByText("Sign in to track your progress across devices."),
   ).toBeInViewport({ ratio: 1 });

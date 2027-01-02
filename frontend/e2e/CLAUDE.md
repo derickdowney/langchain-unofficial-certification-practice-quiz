@@ -13,7 +13,7 @@ Playwright runs the built app and the real API. `make e2e` runs all of it and ne
 - **They run in Chromium,** and so does CI. Safari and Firefox differ in focus, scrolling and what sticks to the window's edge. After a change to one of these, also run `make e2e browser=webkit` and `make e2e browser=firefox`. The first run downloads that browser.
 - **A test that fails leaves a recording** in `frontend/test-results/`, and the next run deletes it. If the failure is a rare one, copy it first: `npx playwright show-trace` opens it.
 - **Press Tab with `pressTab`:** Safari needs ⌥Tab.
-- **GitHub's font is wider than a Mac's,** by about an eighth. A text that just fits here can need another line there, and then everything below it moves. Verdana is as wide: put it in `app/base.css` for a moment to try it.
+- **GitHub's font is wider than a Mac's,** by about an eighth. A text that just fits here can need another line there, and then everything below it moves. Verdana is as wide: after a change to a text or to the layout, put it in `app/base.css` for a moment, and run the tests in Chromium. A failure there would stop the deploy. What has to fit on a phone is tested in Arial, because no phone has such a wide font.
 - **The Back button always loads the page anew here,** because Playwright switches the browser's page memory off. What a page does when it comes back from there (`pageshow`) is in the unit tests.
 - **Test here what jsdom can't show:** layout, scrolling, what covers what, the browser's own keys, and a reload. Everything else belongs in a unit test, which is much faster.
 - They are type-checked without the DOM's types. `toHaveCSS` reads a style, also of `::before` with `{ pseudo: "before" }`.
